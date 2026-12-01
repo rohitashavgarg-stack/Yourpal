@@ -71,7 +71,7 @@ export default function MetricDetail() {
   const action = k === 'steps' ? <Button label="Add steps" onPress={() => openSheet(<StepsSheet />, { label: 'Add steps' })} />
     : k === 'water' ? <Button label="Log water" onPress={() => openSheet(<WaterSheet />, { label: 'Water' })} />
     : k === 'diet' ? <Button label="Log a meal" onPress={() => openSheet(<QuickLogSheet mealId={nextMeal(d) ?? 'sn'} mode="write" />, { label: 'Log a meal' })} />
-    : (k === 'hr' || k === 'sleep' || k === 'meas' || k === 'cons') ? <Button label={LOG_SHEETS[k].button} onPress={() => openSheet(<ManualLogSheet {...LOG_SHEETS[k].props} />, { label: LOG_SHEETS[k].props.title })} />
+    : (k === 'hr' || k === 'sleep' || k === 'meas') ? <Button label={LOG_SHEETS[k].button} onPress={() => openSheet(<ManualLogSheet {...LOG_SHEETS[k].props} />, { label: LOG_SHEETS[k].props.title })} />
     : k === 'weight' && !paused ? <Button label="Log weight" onPress={() => router.push('/log-weight')} />
     : null;
 
