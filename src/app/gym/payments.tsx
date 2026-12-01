@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Download } from '@/lib/icons';
-import { Button, Row, Txt } from '@/components/ui';
+import { IconButton, Row, Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -10,7 +10,8 @@ import { SubPage } from '@/design-system/primitives/SubPage';
 import { LineRow, ListCard } from '@/features/shell/parts';
 import { Chip } from '@/design-system/primitives/Chip';
 import { useMemberships } from '@/features/gym/memberships';
-import { shareStatement } from '@/features/reports/invoice';
+import { shareInvoice } from '@/features/reports/invoice';
+import type { Payment } from '@/features/reports/payments';
 import { rupees } from '@/features/reports/payments';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -27,13 +28,13 @@ export default function AllPayments() {
   const upcoming = ms.filter((m) => m.next && m.status === 'Active').map((m) => ({ m, n: m.next! }));
   const paid = ms.flatMap((m) => m.payments.map((p) => ({ m, p }))).sort((a, b) => when(b.p.date) - when(a.p.date));
 
-  // one download for every payment, not one for each
-  const download = async () => {
-    setBusyId('all');
+  // one invoice for the payment you tap
+  const download = async (p: Payment) => {
+    setBusyId(p.id);
     try {
-      const ok = await shareStatement(paid.map((x) => x.p), state.profile.name || 'Member', 'All memberships');
+      const ok = await shareInvoice(p, state.profile.name || 'Member');
       if (!ok) toast('Saving a file is not available on this phone');
-    } catch { toast('Could not make the PDF. Try again'); }
+    } catch { toast('Could not make the invoice. Try again'); }
     setBusyId(null);
   };
 
@@ -56,12 +57,11 @@ export default function AllPayments() {
         <ListCard>
           {paid.map(({ m, p }, i) => (
             <LineRow key={p.id} title={p.item} sub={`${m.name}, ${p.date}`} last={i === paid.length - 1}
-              right={amount(p.amount)} />
+              right={<Row style={{ gap: 10 }}>{amount(p.amount)}<IconButton label={`Download invoice for ${p.item}`} size={36} radius={18} bg={c.surface2} hitSlop={4} disabled={busyId === p.id} onPress={() => download(p)}><Download size={16} color={c.ink} /></IconButton></Row>} />
           ))}
         </ListCard>
       ) : <Txt muted style={{ paddingHorizontal: 6 }}>No payments yet.</Txt>}
-      {paid.length > 0 && <Button kind="secondary" small label={busyId === 'all' ? 'Making your PDF' : 'Download all payments'} icon={<Download size={17} color={c.ink} />} disabled={busyId === 'all'} onPress={download} />}
-      <Hint>Payments are taken at the front desk. One download has all of them.</Hint>
+      <Hint>Payments are taken at the front desk.</Hint>
     </SubPage>
   );
 }
