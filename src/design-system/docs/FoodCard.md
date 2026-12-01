@@ -19,6 +19,8 @@ One food as its own card. It replaces the old food rows on the Plans diet page a
 |---|---|---|---|
 | `state` | `'todo' \| 'eaten' \| 'skipped'` | required | Which look |
 | `solid` | boolean | false | A not-eaten card drawn solid: no dashed line, a 40 px tick circle. The Plans diet page uses it |
+| `checked` | boolean | false | Ticks the circle of a todo card and changes nothing else: same dotted card, same text. The food library page uses it |
+| `compact` | boolean | false | A smaller dotted card for a suggested food ("You often eat"): name with amount and calories on one line under it, a small tick that adds it in one tap. Todo state only |
 | `pick` | boolean | false | The look for a list that is ticked and then saved: solid card, tick circle on the right, no dashed line |
 | `name` | string | required | The food |
 | `type` | `'veg' \| 'egg' \| 'nv'` | none | The veg, egg or non-veg mark. Left out, no mark |
