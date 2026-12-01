@@ -24,6 +24,7 @@ Every component in `src/design-system/`, with its variants and states. Each has 
 | [ScanBracket](../src/design-system/docs/ScanBracket.md) | `primitives/ScanBracket.tsx` | One corner of the plate-photo viewfinder | pos tl, tr, bl, br; size small, large |
 | [SectionLabel](../src/design-system/docs/SectionLabel.md) | `primitives/SectionLabel.tsx` | Small heading above a group of cards, announced as a header | overline, quiet, label; `inset` |
 | [Sheet, SheetFooter](../src/design-system/docs/Sheet.md) | `primitives/Sheet.tsx` | The bottom sheet; SheetFooter pins the main button under the scroll | opening, open, glow, with footer, keyboard up, dragging, closing |
+| [ContextMenu](../src/design-system/docs/ContextMenu.md) | `primitives/ContextMenu.tsx` | The menu that opens when you hold something, like the iPhone: blurred screen, the item lifted, a small menu beside it | open (below or above the item); destructive row (warning colour); one or more rows; opened with `useOverlay().openMenu` |
 | [Snackbar](../src/design-system/docs/Snackbar.md) | `primitives/Snackbar.tsx` | The message bar, with optional Undo (44 px tap area) | plain, with undo, raised (sheet open), lifted |
 | [StatusDot](../src/design-system/docs/StatusDot.md) | `primitives/StatusDot.tsx` | A small solid dot: status, legend key, unread, grid cell | none; colour is the state |
 | [Stepper](../src/design-system/docs/Stepper.md) | `primitives/Stepper.tsx` | Minus, value, plus for numbers | card, row, inline (scrub, `min`, `block`) |

@@ -18,23 +18,24 @@ import { Option } from '@/design-system/primitives/Option';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
 
 // ============ Day | Week | Month | Year, with ‹ date › you can also swipe ============
-export function RangeBar() {
+export function RangeBar({ ranges = RANGES }: { ranges?: { value: Range; label: string }[] }) {
   const { c } = useTheme();
   const { openSheet } = useOverlay();
   const ps = progressStore.use();
+  const range: Range = ranges.some((r) => r.value === ps.range) ? ps.range : ranges[0].value; // a period this page does not have falls back to its first
   const anchor = new Date(ps.anchor);
-  const win = windowOf(ps.range, anchor);
+  const win = windowOf(range, anchor);
   const go = (n: number) => {
     if ((n > 0 && !win.canNext) || (n < 0 && !win.canPrev)) { haptic.warn(); return; }
     haptic.tick();
-    progressStore.set({ anchor: shift(ps.range, anchor, n).getTime() });
+    progressStore.set({ anchor: shift(range, anchor, n).getTime() });
   };
   // Swipe the date row: left = later, right = earlier.
   const swipe = Gesture.Pan().runOnJS(true).activeOffsetX([-14, 14]).failOffsetY([-12, 12])
     .onEnd((e) => { if (e.translationX < -40) go(1); else if (e.translationX > 40) go(-1); });
   return (
     <View style={{ gap: 10 }}>
-      <Segmented<Range> accessibilityLabel="Period" value={ps.range} onChange={(range) => progressStore.set({ range })} options={RANGES} />
+      <Segmented<Range> accessibilityLabel="Period" value={range} onChange={(r) => progressStore.set({ range: r })} options={ranges} />
       <GestureDetector gesture={swipe}>
         <Row collapsable={false} style={{ gap: 8 }}>
           <IconButton label="Earlier" disabled={!win.canPrev} onPress={() => go(-1)} style={{ opacity: win.canPrev ? 1 : 0.35 }}>
@@ -243,3 +244,4 @@ export function MiniBars({ vals, color, w = 112, h = 44 }: { vals: (number | nul
     </View>
   );
 }
+

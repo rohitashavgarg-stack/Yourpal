@@ -10,10 +10,12 @@ import { font, spring } from '@/theme/tokens';
 import { haptic } from '@/lib/haptics';
 import { Sheet } from '@/design-system/primitives/Sheet';
 import { Snackbar } from '@/design-system/primitives/Snackbar';
+import { ContextMenu, MenuAnchor, MenuItem } from '@/design-system/primitives/ContextMenu';
 
 // One overlay host for bottom sheets and toasts, rendered inside the phone.
 type SheetOpts = { label?: string; glow?: string; fixed?: boolean }; // glow: a soft radial colour bleeding in from the top-right corner
 type ToastOpts = { undo?: () => void };
+type MenuOpts = { anchor: MenuAnchor; preview: React.ReactNode; items: MenuItem[]; label?: string };
 type Ctx = {
   setToastLift: (px: number) => void;
   openSheet: (content: React.ReactNode, opts?: SheetOpts) => void;
@@ -21,8 +23,11 @@ type Ctx = {
   /** Remove the sheet at once, with no slide down: used when a page grows out of the sheet and takes its place. */
   closeSheetNow: () => void;
   toast: (msg: string, opts?: ToastOpts) => void;
+  /** The hold menu, like the iPhone: the screen blurs, the held item lifts and a small menu opens beside it. */
+  openMenu: (opts: MenuOpts) => void;
+  closeMenu: () => void;
 };
-const OverlayCtx = createContext<Ctx>({ setToastLift: () => {}, openSheet: () => {}, closeSheet: () => {}, closeSheetNow: () => {}, toast: () => {} });
+const OverlayCtx = createContext<Ctx>({ setToastLift: () => {}, openSheet: () => {}, closeSheet: () => {}, closeSheetNow: () => {}, toast: () => {}, openMenu: () => {}, closeMenu: () => {} });
 export const useOverlay = () => useContext(OverlayCtx);
 
 // Raise toasts above screen chrome (check-in bar, rest panel) while mounted.
@@ -36,6 +41,7 @@ export function OverlayProvider({ children }: { children: React.ReactNode }) {
   const [sheet, setSheet] = useState<{ node: React.ReactNode; opts: SheetOpts; key: string } | null>(null);
   const [toastMsg, setToastMsg] = useState<{ msg: string; undo?: () => void; key: string } | null>(null);
   const [lift, setToastLift] = useState(0);
+  const [menu, setMenu] = useState<(MenuOpts & { key: string }) | null>(null);
   const closer = useRef<((after?: () => void) => void) | null>(null);
   // Keys for the sheet and the toast. Never Date.now(): a toast and a sheet opened in the same millisecond (logging a meal does both) got the
   // same key, React then lost track of one of them and the old sheet and its dark layer stayed on top of the screen, blocking every tap.
@@ -48,7 +54,9 @@ export function OverlayProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const closeSheetNow = useCallback(() => { closer.current = null; setSheet(null); }, []);
   const toast = useCallback((msg: string, opts: ToastOpts = {}) => setToastMsg({ msg, undo: opts.undo, key: `toast-${++seq.current}` }), []);
-  const value = useMemo(() => ({ setToastLift, openSheet, closeSheet, closeSheetNow, toast }), [openSheet, closeSheet, closeSheetNow, toast]);
+  const openMenu = useCallback((o: MenuOpts) => setMenu({ ...o, key: `menu-${++seq.current}` }), []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const value = useMemo(() => ({ setToastLift, openSheet, closeSheet, closeSheetNow, toast, openMenu, closeMenu }), [openSheet, closeSheet, closeSheetNow, toast, openMenu, closeMenu]);
 
   return (
     <OverlayCtx.Provider value={value}>
@@ -58,6 +66,7 @@ export function OverlayProvider({ children }: { children: React.ReactNode }) {
           {sheet.node}
         </Sheet>
       )}
+      {menu && <ContextMenu key={menu.key} anchor={menu.anchor} preview={menu.preview} items={menu.items} label={menu.label} onClose={closeMenu} />}
       {toastMsg && <Snackbar key={toastMsg.key} msg={toastMsg.msg} undo={toastMsg.undo} onGone={() => setToastMsg(null)} raised={!!sheet} lift={lift} />}
     </OverlayCtx.Provider>
   );
