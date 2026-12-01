@@ -3,7 +3,7 @@ import { Keyboard, Platform, ScrollView, View, type ScrollViewInstance } from 'r
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useReduce } from '@/lib/motionSafe';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronRight, Ellipsis, X } from '@/lib/icons';
+import { ChevronLeft, ChevronRight, Phone, X } from '@/lib/icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { PersonAvatar } from '@/components/Brand';
 import { coachStore, TOPICS } from '@/features/coach/coach';
@@ -21,7 +21,6 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';
 import { haptic } from '@/lib/haptics';
 import { gymStore, useGymScenarios } from '@/features/gym/state';
-import { ChatOptionsSheet } from '@/features/gym/sheets';
 import { cardShadow } from '@/features/progress/parts';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';
 import { Callout } from '@/design-system/primitives/Callout';
@@ -57,7 +56,7 @@ export default function CoachChat() {
   const insets = useSafeAreaInsets();
   const { d, set } = useDomain();
   const { state } = useStore();
-  const { openSheet } = useOverlay();
+  const { toast } = useOverlay();
   const g = gymStore.use();
   const isPT = state.sc.member === 'PT member';
   const params = useLocalSearchParams<{ ctx?: string; draft?: string }>();
@@ -138,7 +137,7 @@ export default function CoachChat() {
           <RoundBtn label="Back" onPress={back} glass style={cardShadow(isDark)}><ChevronLeft size={20} color={c.ink} /></RoundBtn>
         </View>
         <View style={{ position: 'absolute', right: 16, top: insets.top + 8 }}>
-          <RoundBtn label="Chat options" glass style={cardShadow(isDark)} onPress={() => openSheet(<ChatOptionsSheet />, { label: 'Chat options' })}><Ellipsis size={20} color={c.ink} /></RoundBtn>
+          <RoundBtn label="Call Coach Vikram" glass style={cardShadow(isDark)} onPress={() => { if (d.offline) { haptic.error(); toast('No connection. Try the call again when you are back online'); return; } haptic.tap(); toast('Calling Coach Vikram in the app'); }}><Phone size={20} color={c.ink} /></RoundBtn>
         </View>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: 8, paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
