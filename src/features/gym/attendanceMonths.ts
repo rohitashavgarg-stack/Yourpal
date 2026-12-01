@@ -21,3 +21,25 @@ export function pastMonth(back: number): PastMonth {
 
 /** The day's name in that month, like "Fri 28". */
 export const dayName = (m: PastMonth, d: number) => `${DOW[(m.lead + d - 1) % 7]} ${d}`;
+
+// The check-in and check-out time of a visit. The phone or the biometric device checks the member in; they check out themselves, and a member who does not is checked out
+// automatically 90 minutes after check in. Sample times made from the day, until the gym's own log is connected.
+export const AUTO_OUT_MIN = 90;
+export type VisitInfo = { inAt: number; outAt: number; auto: boolean; tag: 'Location' | 'Front desk'; logged: boolean };
+const KNOWN: Record<number, { inAt: number; outAt: number; auto: boolean; tag: 'Location' | 'Front desk'; logged: boolean }> = {
+  24: { inAt: 18 * 60 + 42, outAt: 20 * 60 + 3, auto: false, tag: 'Location', logged: true },
+  20: { inAt: 19 * 60 + 5, outAt: 20 * 60 + 35, auto: true, tag: 'Front desk', logged: true },
+  18: { inAt: 18 * 60 + 10, outAt: 19 * 60 + 22, auto: false, tag: 'Location', logged: true },
+  13: { inAt: 18 * 60 + 50, outAt: 20 * 60 + 20, auto: true, tag: 'Location', logged: false },
+};
+/** A visit on day d. month 0 is September, 1 is August and so on. */
+export function visitInfo(month: number, d: number): VisitInfo {
+  if (month === 0 && KNOWN[d]) return KNOWN[d];
+  const inAt = 17 * 60 + ((d * 37 + month * 11) % 150);
+  const dur = 50 + ((d * 13 + month * 7) % 60);
+  const auto = dur >= AUTO_OUT_MIN || d % 4 === 0;
+  return { inAt, outAt: inAt + (auto ? AUTO_OUT_MIN : dur), auto, tag: d % 2 ? 'Location' : 'Front desk', logged: true };
+}
+/** 1110 becomes "6:30 pm". */
+export const clock = (m: number) => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 === 0 ? 12 : h % 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+export const DOW_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
