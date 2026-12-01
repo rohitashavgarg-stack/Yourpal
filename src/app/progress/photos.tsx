@@ -1,19 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { ChevronsLeftRight, Lock, Plus } from '@/lib/icons';
+import { ChevronsLeftRight, Eye, Lock, Plus, Trash2 } from '@/lib/icons';
 import { fade } from '@/theme/motion';
 import { Button, Pressy, Row, Txt } from '@/components/ui';
 import { Tag } from '@/components/bits';
 import { useOverlay } from '@/components/Overlay';
+import type { MenuAnchor } from '@/design-system/primitives/ContextMenu';
 import { useTheme } from '@/theme/ThemeProvider';
 import { haptic } from '@/lib/haptics';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { TopGlow } from '@/design-system/primitives/TopGlow';
 import { useLook } from '@/features/progress/look';
 import { progressStore } from '@/features/progress/store';
-import { AFTER_PHOTO, BEFORE_PHOTO, photoFor } from '@/features/progress/photoAssets';
+import { AFTER_PHOTO, BEFORE_PHOTO, photoOf } from '@/features/progress/photoAssets';
 import { useProgressScenarios } from '@/features/progress/scenarios';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';
 import { IconBadge } from '@/design-system/primitives/IconBadge';
@@ -21,19 +23,28 @@ import { FadeIn } from '@/design-system/primitives/FadeIn';
 
 const SCRIM = 'rgba(0,0,0,0.55)';
 
-function PhotoTile({ d, i, zoomed, onDouble }: { d: string; i: number; zoomed: boolean; onDouble: () => void }) {
+function PhotoTile({ d, shared, zoomed, onDouble, onHold }: { d: string; shared: boolean; zoomed: boolean; onDouble: () => void; onHold: (a: MenuAnchor) => void }) {
   const { c } = useTheme();
   const s = useSharedValue(1);
   const last = useRef(0);
+  const box = useRef<ViewInstance>(null);
   useEffect(() => { s.value = withTiming(zoomed ? 1.8 : 1, { duration: 350, easing: Easing.bezier(0.22, 1, 0.36, 1) }); }, [zoomed]);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  // Holding lifts the photo where it is: its place on the window goes to the menu layer.
+  const hold = () => box.current?.measureInWindow((x, y, w, h) => { haptic.medium(); onHold({ x, y, w, h }); });
   const tap = () => { const now = Date.now(); if (now - last.current < 320) { last.current = 0; onDouble(); } else last.current = now; };
   return (
-    <Pressy accessibilityRole="imagebutton" accessibilityLabel={`Progress photo ${d}${zoomed ? ', zoomed' : ''}. Double tap to zoom`} accessibilityHint="Double tap to zoom" onPress={tap} haptics={false}
+    <View ref={box} collapsable={false}>
+    <Pressy accessibilityRole="imagebutton" accessibilityLabel={`Progress photo ${d}, ${shared ? 'shared with Coach Vikram' : 'private'}${zoomed ? ', zoomed' : ''}. Double tap to zoom`} accessibilityHint="Double tap to zoom. Hold for more actions" accessibilityActions={[{ name: 'longpress', label: 'Photo actions' }]} onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'longpress') hold(); }} onPress={tap} onLongPress={hold} delayLongPress={380} haptics={false}
       style={{ height: 210, borderRadius: radii.lg, backgroundColor: c.surface, overflow: 'hidden' }}>
-      <Animated.View style={[{ flex: 1 }, a]}><Image source={photoFor(i)} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /></Animated.View>
+      <Animated.View style={[{ flex: 1 }, a]}><Image source={photoOf(d)} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /></Animated.View>
       <Tag label={d} bg={SCRIM} fg={fixed.white} style={{ position: 'absolute', left: 10, bottom: 10 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', right: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, paddingHorizontal: 8, borderRadius: radii.pill, backgroundColor: shared ? fixed.white : SCRIM }}>
+        {shared ? <Eye size={12} color={fixed.dark} /> : <Lock size={12} color={fixed.white} />}
+        <Txt style={{ fontSize: fontSizes.xs, lineHeight: 16, color: shared ? fixed.dark : fixed.white }}>{shared ? 'Shared' : 'Private'}</Txt>
+      </View>
     </Pressy>
+    </View>
   );
 }
 
@@ -74,7 +85,7 @@ function Compare({ latest }: { latest: string }) {
 
 export default function Photos() {
   const { c } = useTheme();
-  const { toast } = useOverlay();
+  const { toast, openMenu } = useOverlay();
   const ps = progressStore.use();
   const [zoom, setZoom] = useState<number | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -84,28 +95,43 @@ export default function Photos() {
   ], [], [comparing, ps.photos.length]);
 
   const add = () => { progressStore.set({ photos: [...ps.photos, { d: 'Today', fresh: true }] }); haptic.success(); toast('Photo saved privately on this phone'); };
+  // Each photo is private until you share it. Sharing shows that one photo to Coach Vikram; the rest stay private.
+  const setShared = (i: number, shared: boolean) => {
+    const before = ps.photos;
+    progressStore.set({ photos: before.map((p, k) => (k === i ? { ...p, shared } : p)) });
+    haptic.success();
+    toast(shared ? 'Shared with Coach Vikram' : 'Photo is private again', { undo: () => progressStore.set({ photos: before }) });
+  };
+  const nShared = ps.photos.filter((p) => p.shared).length;
+  // Deleting keeps the photo for a moment: Undo puts it back where it was.
+  const remove = (i: number) => {
+    const before = ps.photos;
+    progressStore.set({ photos: before.filter((_, k) => k !== i) });
+    setZoom(null);
+    toast('Photo deleted', { undo: () => progressStore.set({ photos: before }) });
+  };
   const latest = ps.photos[ps.photos.length - 1]?.d ?? 'Sep 30';
-  const rows: { d: string; i: number }[][] = [];
-  ps.photos.forEach((p, i) => { if (i % 2 === 0) rows.push([]); rows[rows.length - 1].push({ d: p.d, i }); });
+  const rows: { d: string; i: number; shared: boolean }[][] = [];
+  ps.photos.forEach((p, i) => { if (i % 2 === 0) rows.push([]); rows[rows.length - 1].push({ d: p.d, i, shared: !!p.shared }); });
 
   const look = useLook('photos'); // the purple of the Photos card
   return (
-    <SubPage title="Photos" fallback="/progress" backdrop={<TopGlow color={look.tint} />} onBack={() => { if (comparing) { setComparing(false); return true; } return false; }}
-      right={<View style={{ width: 64, alignItems: 'flex-end' }}><Tag label="Private" bg={c.surface2} fg={c.muted} /></View>}>
-      <Row style={{ gap: 6, paddingHorizontal: 6 }}><Lock size={14} color={c.muted} /><Txt muted style={{ fontSize: fontSizes.md, flex: 1 }}>Only you can see these. Your trainer can’t.</Txt></Row>
+    <SubPage title="Photos" fallback="/progress" backdrop={<TopGlow color={look.tint} />} onBack={() => { if (comparing) { setComparing(false); return true; } return false; }}>
+      <Row style={{ gap: 6, paddingHorizontal: 6 }}><Lock size={14} color={c.muted} /><Txt muted style={{ fontSize: fontSizes.md, flex: 1 }}>{nShared ? `Coach Vikram sees ${nShared} of ${ps.photos.length} photos. The rest are private.` : 'Every photo is private until you share it with Coach Vikram.'}</Txt></Row>
       {!comparing ? (
         <>
           {rows.map((r, ri) => (
             <Row key={ri} style={{ gap: 10 }}>
               {r.map((p) => (
                 <Animated.View key={p.i} entering={ps.photos[p.i].fresh ? fade() : undefined} style={{ flex: 1 }}>
-                  <PhotoTile d={p.d} i={p.i} zoomed={zoom === p.i} onDouble={() => setZoom((z) => (z === p.i ? null : p.i))} />
+                  <PhotoTile d={p.d} shared={p.shared} zoomed={zoom === p.i} onDouble={() => setZoom((z) => (z === p.i ? null : p.i))} onHold={(a) => openMenu({ anchor: a, label: 'Photo actions', items: [{ label: p.shared ? 'Make private' : 'Share with Coach Vikram', icon: (col) => (p.shared ? <Lock size={20} color={col} /> : <Eye size={20} color={col} />), onPress: () => setShared(p.i, !p.shared) }, { label: 'Delete', destructive: true, icon: (col) => <Trash2 size={20} color={col} />, onPress: () => remove(p.i) }],
+                    preview: <View style={{ width: '100%', height: '100%', borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface }}><Image source={photoOf(p.d)} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /><Tag label={p.d} bg={SCRIM} fg={fixed.white} style={{ position: 'absolute', left: 10, bottom: 10 }} /></View> })} />
                 </Animated.View>
               ))}
               {r.length === 1 && <View style={{ flex: 1 }} />}
             </Row>
           ))}
-          <Hint style={{ fontSize: fontSizes.xs }}>Double tap a photo to zoom</Hint>
+          <Hint style={{ fontSize: fontSizes.xs }}>Hold a photo to share it or delete it</Hint>
           <Button kind="secondary" label="Add photo" icon={<Plus size={18} color={c.ink} />} onPress={add} />
           <Button label="Compare" disabled={ps.photos.length < 2} onPress={() => setComparing(true)} />
           {ps.photos.length < 2 && <Hint>Add one more photo to compare.</Hint>}
