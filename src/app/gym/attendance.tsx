@@ -57,7 +57,7 @@ export default function Attendance() {
   const shown = sel != null ? rows.filter((r) => r.d === sel) : rows;
 
   return (
-    <SubPage title="Attendance" fallback="/gym" backdrop={<TopGlow color={c.accent} />}>
+    <SubPage title="Attendance" fallback="/gym" backdrop={<TopGlow color={c.ink} />}>
       <View style={[{ backgroundColor: c.cardLift, borderRadius: radii.xl, padding: 16 }, cardShadow(isDark)]}>
 <CardEdge radius={radii.xl} />
         <Row style={{ justifyContent: 'space-between', marginBottom: 10, gap: 8 }}>
