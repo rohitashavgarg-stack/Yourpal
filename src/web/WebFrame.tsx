@@ -28,6 +28,7 @@ import { subStore } from '@/features/subscriptions/data';
 import { otherWkStore } from '@/features/today/OtherWorkouts';
 import { timeMin } from '@/features/plans/store';
 import { planStore } from '@/lib/planState';
+import { trackerDataStore } from '@/features/trackers/emptyState';
 import { setP as setPlans } from '@/features/plans/store';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';
 
@@ -134,6 +135,7 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
   const shell = useShell();
   const { isDark } = useTheme();
   const plan = planStore.use();
+  const trkData = trackerDataStore.use();
   const { d, set } = useDomain();
   const steps = stepsStore.use();
   const wk = workoutUiStore.use();
@@ -218,6 +220,8 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
         else { rows.find((r) => r.label === 'Missed')!.onPick('Missed workout'); if (v !== 'Missed') missedWkStore.set({ answer: v === 'Moved' ? 'moved' : 'skipped' }); }
         said(`${L1}: ${v}`);
       } },
+    // The trackers on Today with something logged, or on a day when nothing has been logged yet (empty states).
+    { label: 'Tracker data', options: ['Logged', 'Nothing logged'], value: trkData.none ? 'Nothing logged' : 'Logged', onPick: (v: string) => trackerDataStore.set({ none: v === 'Nothing logged' }) },
     { label: 'Plans', options: ['Assigned', 'Not assigned'], value: plan.assigned ? 'Assigned' : 'Not assigned', onPick: (v: string) => { planStore.set({ assigned: v === 'Assigned' }); setPlans({ noPlan: v !== 'Assigned' }); } },
     // The gym waiver: signed (the card is gone from Today) or not signed (the Sign your gym waiver card shows).
     { label: 'Waiver', options: ['Signed', 'Not signed'], value: state.profile.waiver ? 'Signed' : 'Not signed', onPick: (v: string) => setProfile({ waiver: v === 'Signed' ? { signedAt: '10 Nov 2026', path: 'M8 38 C 22 4, 40 66, 56 30 S 88 12, 112 36', w: 120, h: 60 } : undefined }) },
@@ -310,6 +314,7 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
       {dd('Membership')}
       {dd('Goal type')}
       {dd('Plans')}
+      {dd('Tracker data')}
       {dd('Subscription payment')}
       {d.hasGym && dd('Waiver')}
       {dd('Meals today')}

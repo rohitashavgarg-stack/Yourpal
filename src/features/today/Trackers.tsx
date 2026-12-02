@@ -23,6 +23,7 @@ import { HEALTH_NAME } from '@/lib/health';
 import { useLogGate, useLogsPaused } from '@/lib/logGate';
 import { StepsDesign, StepsPreview, StepsTile } from './StepsCards';
 import { TrackerKey, designStore } from '@/features/trackers/designs';
+import { trackerDataStore } from '@/features/trackers/emptyState';
 import { AddButton, EnergyDot, EnergyStack, HrDot, SleepDot, SleepStages, WaterDot, WaterGlasses, WeightDot, WeightRuler } from '@/features/trackers/Widgets';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';
 import { BottleFigma, BottleRipple as Ripple, ConnectTile, HealthTile, TrackerRow, WaterTile, WeightTile } from '@/design-system/patterns/TrackerRow';
@@ -119,14 +120,16 @@ export function BottleArt({ litres, w, h, id = 'bottleBody', onLight, live = fal
 export function WaterCard() {
   const { openSheet } = useOverlay();
   const { water, change, hit } = useWater();
-  return <WaterTile litres={water} hit={hit} onPress={() => openSheet(<WaterSheet />, { label: 'Water' })} onAdd={() => change(0.25)} />;
+  const none = trackerDataStore.use().none;
+  return <WaterTile litres={none ? 0 : water} empty={none} hit={hit} onPress={() => openSheet(<WaterSheet />, { label: 'Water' })} onAdd={() => change(0.25)} />;
 }
 
 export function WeightCard() {
   const paused = useLogsPaused();
   const { d } = useDomain();
   const diff = Math.round((d.weight - SPARK[0]) * 10) / 10;
-  return <WeightTile kg={d.weight} delta={diff} series={[...SPARK, d.weight]} onPress={() => (paused ? router.push({ pathname: '/progress/metric', params: { k: 'weight' } }) : router.push('/log-weight'))} />;
+  const none = trackerDataStore.use().none;
+  return <WeightTile empty={none} kg={d.weight} delta={diff} series={[...SPARK, d.weight]} onPress={() => (paused ? router.push({ pathname: '/progress/metric', params: { k: 'weight' } }) : router.push('/log-weight'))} />;
 }
 
 function Sneaker({ w }: { w: number }) {
@@ -146,12 +149,13 @@ function Sneaker({ w }: { w: number }) {
 type HK = 'hr' | 'sleep' | 'kcal';
 export function HealthCards({ only }: { only?: HK } = {}) {
   const { openSheet } = useOverlay();
+  const none = trackerDataStore.use().none;
   const open = (k: HK) => openSheet(<HealthSheet k={k} />, { label: 'Health data' });
   return (
     <>
-      {(!only || only === 'hr') && <HealthTile kind="hr" onPress={() => open('hr')} />}
-      {(!only || only === 'sleep') && <HealthTile kind="sleep" onPress={() => open('sleep')} />}
-      {(!only || only === 'kcal') && <HealthTile kind="kcal" onPress={() => open('kcal')} />}
+      {(!only || only === 'hr') && <HealthTile kind="hr" empty={none} onPress={() => open('hr')} />}
+      {(!only || only === 'sleep') && <HealthTile kind="sleep" empty={none} onPress={() => open('sleep')} />}
+      {(!only || only === 'kcal') && <HealthTile kind="kcal" empty={none} onPress={() => open('kcal')} />}
     </>
   );
 }
@@ -168,6 +172,7 @@ export function ConnectCard() {
 export function TileFor({ tracker, design, interactive = true }: { tracker: TrackerKey; design: string; interactive?: boolean }) {
   const { d } = useDomain();
   const { water, change } = useWater();
+  const none = trackerDataStore.use().none;
   const { openSheet } = useOverlay();
   const press = (fn: () => void) => (interactive ? fn : undefined);
   const health = (k: HK) => press(() => openSheet(<HealthSheet k={k} />, { label: 'Health data' }));
@@ -189,7 +194,7 @@ export function TileFor({ tracker, design, interactive = true }: { tracker: Trac
       return <HealthCards only="sleep" />;
     case 'energy':
       if (design === 'Dot matrix') return <EnergyDot onPress={health('kcal')} />;
-      if (design === 'Stack') return <EnergyStack onPress={health('kcal')} />;
+      if (design === 'Stack') return <EnergyStack onPress={health('kcal')} empty={none} />;
       return <HealthCards only="kcal" />;
   }
 }
