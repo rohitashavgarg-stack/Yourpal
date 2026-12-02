@@ -3,11 +3,11 @@ import { STEPS_DESIGNS } from '@/features/today/StepsCards';
 
 export type TrackerKey = 'steps' | 'energy' | 'water' | 'weight' | 'hr' | 'sleep';
 
-// The widgets shown on Profile → Tracker designs, by category. The first design of each tracker is the one the app already has.
+// The widgets shown on Profile → Tracker designs, by category. The first design of each tracker is the one the app starts with (Active energy starts with Stack, the orange tile with the pills).
 export const CATALOG: { category: string; trackers: { key: TrackerKey; title: string; designs: string[] }[] }[] = [
   { category: 'Activity', trackers: [
     { key: 'steps', title: 'Steps', designs: STEPS_DESIGNS as string[] },
-    { key: 'energy', title: 'Active energy', designs: ['Current', 'Dot matrix', 'Stack'] },
+    { key: 'energy', title: 'Active energy', designs: ['Stack', 'Current', 'Dot matrix'] },
   ] },
   { category: 'Hydration and body', trackers: [
     { key: 'weight', title: 'Weight', designs: ['Current', 'Dot matrix', 'Ruler'] },
@@ -21,5 +21,5 @@ export const CATALOG: { category: string; trackers: { key: TrackerKey; title: st
 
 // The chosen design for each tracker except steps (steps keep their own store, shared with the edge-case panel).
 export const designStore = createStore(() => ({
-  energy: 'Current', water: 'Current', weight: 'Current', hr: 'Current', sleep: 'Current',
+  energy: 'Stack', water: 'Current', weight: 'Current', hr: 'Current', sleep: 'Current',
 } as Record<Exclude<TrackerKey, 'steps'>, string>));
