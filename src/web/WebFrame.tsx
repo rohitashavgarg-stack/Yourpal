@@ -281,7 +281,6 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
   const row = (label: string) => rows.find((r) => r.label === label)!;
   const seg = (label: string) => { const r = row(label); return <Choice key={label} label={r.label} options={r.options} value={r.value} onPick={r.onPick} />; };
   const path = usePathname();
-  const [open, setOpen] = useState(true);
   const hour = Math.floor(d.min / 60);
   const period = hour >= 21 || hour < 5 ? { label: 'Night', icon: Moon } : hour < 12 ? { label: 'Morning', icon: Sunrise } : hour < 17 ? { label: 'Afternoon', icon: Sun } : { label: 'Evening', icon: Sunset };
   const go = (to: string, name: string) => { router.navigate(to as any); said(`Opened ${name}`); };
@@ -388,18 +387,8 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
   );
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ backgroundColor: fixed.white, borderRadius: radii.md, borderWidth: 1, borderColor: P.line, paddingVertical: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}><SlidersHorizontal size={15} color={fixed.white} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: font.semibold, fontSize: fontSizes.md, lineHeight: 19, letterSpacing: -0.2, color: P.ink }}>Demo controls</Text>
-          <Text style={{ fontFamily: font.regular, fontSize: fontSizes.xs2, lineHeight: 15, color: P.muted }}>Drive the prototype</Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Collapse the controls' : 'Expand the controls'} onPress={() => setOpen((o) => !o)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: P.tint, alignItems: 'center', justifyContent: 'center' }}>
-          {open ? <Minus size={18} color={P.muted} /> : <Plus size={18} color={P.muted} />}
-        </Pressable>
-      </View>
       {!!note && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 20, backgroundColor: '#E6F6EE', borderRadius: radii.sm, paddingVertical: 8, paddingHorizontal: 12, shadowColor: fixed.shadow, shadowOpacity: 0.15, shadowRadius: 8 }}><Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 18, color: '#0F8A5F' }}>✓ {note}</Text></View>}
-      {open && (
+      {(
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           {columnsOf.map((items, i) => <View key={i} style={{ flex: 1, gap: 8, minWidth: 0 }}>{items.map((x, k) => <React.Fragment key={k}>{x}{k === 0 ? tabs : null}</React.Fragment>)}</View>)}
         </View>
