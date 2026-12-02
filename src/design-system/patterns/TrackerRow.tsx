@@ -185,7 +185,7 @@ export function WeightTile({ kg, delta, series, onPress, empty }: WeightTileProp
     <View style={{ width: 160 }}>
     <TrackerTile bg={isDark ? 'rgba(255,255,255,0.05)' : c.surface} shadow={!isDark} label="Weight" a11y={`Weight ${fmt1(kg)} kg, ${delta <= 0 ? 'down' : 'up'} ${Math.abs(delta)} kg this week. Log weight`} onPress={onPress}
       right={<View style={{ height: 32, minWidth: 32, paddingHorizontal: 8, borderRadius: radii.card, backgroundColor: isDark ? GLASS : c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Plus size={16} color={isDark ? fixed.white : c.accentText} /></View>}>
-      <Txt style={{ ...NUM, color: c.ink }}>{empty ? '--' : fmt1(kg)}{empty ? null : <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.basePlus, lineHeight: 22, color: c.muted }}> kg</Txt>}</Txt>
+      <Txt style={{ ...NUM, color: c.ink }}>{empty ? '--' : fmt1(kg)}<Txt style={{ fontFamily: font.regular, fontSize: fontSizes.basePlus, lineHeight: 22, color: c.muted }}> kg</Txt></Txt>
       {empty ? null : <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: delta <= 0 ? c.good : c.warn }}>{sign} {Math.abs(delta)} kg this week</Txt>}
       {empty ? (
         // where the weight line will be drawn: a dashed line across the tile that starts in an empty ring, with a soft fade under it
