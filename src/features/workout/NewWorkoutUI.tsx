@@ -240,7 +240,7 @@ export function NewList({ s, list, now, cool, onToggle, onMain, onBack, onFinish
         </Row>
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 4 }}>
         <Button kind={allDone || cool ? 'accent' : 'primary'} label={cool ? 'Finish workout' : 'Start main workout'} onPress={cool ? onFinishNow : onMain} />
-        {cool && onBack && <Button kind="outline" label="Back to main workout" onPress={onBack} />}
+        {cool && onBack && <Button kind="outline" label="Back" onPress={onBack} />}
         {!cool && (
           <Pressy accessibilityRole="button" onPress={onMain} scaleTo={0.96} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
             <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 21, color: c.ink, opacity: 0.7 }}>Skip warm-up</Txt>
