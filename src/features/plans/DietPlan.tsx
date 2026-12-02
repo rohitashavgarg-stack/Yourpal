@@ -11,7 +11,7 @@ import { ArrowRightLeft, ChevronDown, Clock, Minus, MoreHorizontal, Plus } from 
 import { Button, Card, IconButton, Pressy, Row, Txt } from '@/components/ui';
 import { FoodMark, Tag } from '@/components/bits';
 import { useOverlay } from '@/components/Overlay';
-import { KCAL_TARGET, MACRO_TARGET, MealId, MEALS } from '@/lib/data';
+import { CATALOG, KCAL_TARGET, MACRO_TARGET, MealId, MEALS, OFTEN } from '@/lib/data';
 import { mealLog, totals, useDomain } from '@/lib/domain';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';
@@ -27,7 +27,8 @@ import { fmtClock, TimeSheet } from './TimeSheet';
 import { FoodActionsSheet } from './FoodActionsSheet';
 import { isOffTime, suggestAt } from './mealTime';
 import { fmtNum, fmtQty, Qty, splitFood, stepFor, unitLabel } from './qty';
-import { DItem, dietItems, dietTotals, setP, useCountUp, usePlans } from './store';
+import { DItem, dietItems, dietTotals, relDay, setP, useCountUp, usePlans } from './store';
+import { PastDiet } from './PastDiet';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';
 import { Chevron } from '@/design-system/primitives/Chevron';
 import { AmountStepper } from '@/design-system/primitives/AmountStepper';
@@ -38,7 +39,7 @@ import { FoodCard } from '@/design-system/patterns/FoodCard';
 const ACircle = Animated.createAnimatedComponent(Circle);
 
 // ---------- Summary: kcal ring + macro bars ----------
-function KcalRing({ k }: { k: number }) {
+export function KcalRing({ k }: { k: number }) {
   const C = 2 * Math.PI * 48;
   const v = useSharedValue(0);
   useEffect(() => { v.value = withTiming(Math.min(1, k / KCAL_TARGET), { duration: 900, easing: Easing.out(Easing.cubic) }); }, [k]);
@@ -60,7 +61,7 @@ function KcalRing({ k }: { k: number }) {
   );
 }
 
-function MacroBar({ l, v, target, col }: { l: string; v: number; target: number; col: string }) {
+export function MacroBar({ l, v, target, col }: { l: string; v: number; target: number; col: string }) {
   const shown = useCountUp(Math.round(v), 700);
   const w = useSharedValue(0);
   useEffect(() => { w.value = withTiming(Math.min(100, (v / target) * 100), { duration: 800, easing: Easing.out(Easing.cubic) }); }, [v, target]);
@@ -156,10 +157,11 @@ function ItemRow({ mid, it, simple }: { mid: MealId; it: DItem; simple: boolean 
 // ---------- Meal accordion card ----------
 function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
   const { c } = useTheme();
-  const { d } = useDomain();
+  const { d, set } = useDomain();
   const { p } = usePlans();
   const A = useDietActions();
-  const { openSheet } = useOverlay();
+  const { openSheet, toast } = useOverlay();
+  const { gate } = useLogGate();
   const m = MEALS.find((x) => x.id === mid)!;
   const items = dietItems(d, p, mid);
   const simple = p.detail === 'Simple';
@@ -170,6 +172,18 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
   const sub = (all ? 'All eaten' : eaten ? `${eaten} of ${total} eaten` : `${items.length} items`) + (simple ? '' : ` · ~${Math.round(kc)} kcal · P ${Math.round(mp)} g`);
   const paused = useLogsPaused();
   const addElse = () => openSheet(<QuickLogSheet mealId={mid} mode="scan" />, { label: 'Ate something else' });
+  // Foods the member often eats, for one-tap logging: the ones that suit this meal first, then the rest of the most eaten. Never one already in this meal.
+  const base = (n: string) => n.split(',')[0].trim().toLowerCase();
+  const taken = new Set(items.map((i) => base(i.n)));
+  const oftenAll = CATALOG.filter((x) => OFTEN.includes(x.n) && !taken.has(base(x.n)));
+  const often = [...oftenAll.filter((x) => x.meals.includes(mid)), ...oftenAll.filter((x) => !x.meals.includes(mid))].slice(0, 3);
+  const addOften = gate((x: (typeof CATALOG)[number]) => {
+    const prev = d.meals;
+    const cur = mealLog(d, mid);
+    set({ meals: { ...d.meals, [mid]: { ...cur, extra: [...cur.extra, { n: x.n, k: x.k, p: x.p, est: false, type: x.type ?? 'veg' }], at: cur.at ?? d.min, skip: false } } });
+    haptic.success();
+    toast(`Added ${base(x.n)} to ${m.n.toLowerCase()}. Coach sees what changed`, { undo: () => set({ meals: prev }) });
+  });
   // The meal has no check of its own: foods are checked one by one. The time it was eaten shows once a food is checked, and can be changed.
   const at = mealLog(d, mid).at;
   const pickTime = () => openSheet(<TimeSheet title={`When did you eat ${m.n}?`} initial={at ?? d.min} max={d.min} onSave={(v) => A.setMealTime(mid, v)} />, { label: 'Ate at' });
@@ -197,6 +211,17 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
       {open && (
         <FadeIn style={{ gap: 6, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6 }}>
           {items.map((it) => <ItemRow key={it.key} mid={mid} it={it} simple={simple} />)}
+          {!paused && often.length > 0 && (
+            <View style={{ gap: 8, paddingHorizontal: 6, paddingTop: 6 }}>
+              <Txt v="caption">You often eat</Txt>
+              {often.map((x) => {
+                const cut = x.n.lastIndexOf(', ');
+                const nm = cut > 0 ? x.n.slice(0, cut) : x.n;
+                const am = cut > 0 ? x.n.slice(cut + 2) : '';
+                return <FoodCard key={x.n} compact state="todo" name={nm} type={x.type ?? 'veg'} amountText={am} kcal={`${x.k} kcal`} onPress={() => addOften(x)} onCheck={() => addOften(x)} checkLabel={`Add ${x.n}`} label={`${x.n}, ${x.k} kcal. Tap to add to ${m.n.toLowerCase()}`} />;
+              })}
+            </View>
+          )}
           {!paused && <AteElse onPress={addElse} />}
         </FadeIn>
       )}
@@ -230,6 +255,9 @@ export function DietPlan() {
       </FadeIn>
     );
   }
+
+  // a day that has gone by shows what was logged on it, to read
+  if (relDay(p) < 0) return <PastDiet week={p.week} day={p.day} />;
 
   const t = dietTotals(d, p);
   const openId = p.openMeal === 'none' ? null : p.openMeal ?? nextMeal(d) ?? 'lu';

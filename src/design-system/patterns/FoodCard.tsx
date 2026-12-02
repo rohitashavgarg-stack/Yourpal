@@ -22,6 +22,8 @@ import { Tag } from '../primitives/Tag';
  *   skipped  the same card faded, name struck through
  * `solid` draws a todo card as a solid card (no dashed line) with a larger tick circle: the diet page uses it. Everything else about the card is the same.
  * `pick` is for a list the member ticks and then saves (the meal log sheet): a solid card with the tick circle on the right in both states, no dashed line and no macros strip.
+ * `compact` is a smaller dotted card for a food that is only suggested ("You often eat"): the name with the amount and calories on one line under it, and a small tick circle that adds it in one tap.
+ * `checked` ticks the circle of a todo card and changes nothing else: the card keeps its dotted look and its text (the food library page uses it, so picking a food only shows the tick).
  * Swipe left on a todo card (when `onSwap` and `onSkip` are set) to reveal Swap and Skip, 44 px each. Hold the card for the food page (`onHold`).
  */
 export type FoodCardState = 'todo' | 'eaten' | 'skipped';
@@ -32,6 +34,10 @@ export type FoodCardProps = {
   solid?: boolean;
   /** A list that is ticked and then saved: solid card, tick circle on the right, no dashed line. */
   pick?: boolean;
+  /** Tick the circle of a todo card and leave the card as it is. */
+  checked?: boolean;
+  /** A smaller dotted card for a suggested food: one line of amount and calories, a small tick. Only for a card that is not eaten yet. */
+  compact?: boolean;
   name: string;
   /** The veg, egg or non-veg mark. Left out, no mark. */
   type?: FoodType;
@@ -71,7 +77,7 @@ const SKIP_W = 64;
 const GAP = 8;
 const REVEAL = ACTION + SKIP_W + GAP * 3;
 
-export function FoodCard({ state, pick, solid, name, type, amount, amountText, kcal, macros, tag, note, onPress, onCheck, onMenu, onMore, onHold, onSwap, onSkip, skipLabel = 'Skip', checkLabel, label }: FoodCardProps) {
+export function FoodCard({ state, pick, compact, checked, solid, name, type, amount, amountText, kcal, macros, tag, note, onPress, onCheck, onMenu, onMore, onHold, onSwap, onSkip, skipLabel = 'Skip', checkLabel, label }: FoodCardProps) {
   const { c } = useTheme();
   const tx = useSharedValue(0);
   const base = useSharedValue(0);
@@ -107,6 +113,19 @@ export function FoodCard({ state, pick, solid, name, type, amount, amountText, k
   );
   const common = { accessibilityRole: 'button' as const, accessibilityLabel: spoken, accessibilityActions: actions, onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => onAction(e.nativeEvent.actionName),
     onPress, onLongPress: onHold, delayLongPress: 480, scaleTo: 0.99, haptics: false };
+
+  if (compact && state === 'todo') {
+    const line = [amountText, kcal].filter(Boolean).join(', ');
+    return (
+      <Pressy {...common} style={{ borderRadius: radii.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.chipLine, backgroundColor: c.surface, minHeight: 52, paddingVertical: 8, paddingLeft: 12, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          {title}
+          {line ? <Txt v="caption">{line}</Txt> : null}
+        </View>
+        <CheckCircle on={false} size={30} tone="good" label={checkLabel ?? `Add ${name}`} onPress={onCheck ?? onPress ?? (() => {})} />
+      </Pressy>
+    );
+  }
 
   if (pick) {
     return (
@@ -189,7 +208,7 @@ export function FoodCard({ state, pick, solid, name, type, amount, amountText, k
                 </>
               )}
             </View>
-            {onMore ? <IconButton label={`More for ${name}`} onPress={onMore} size={36} radius={radii.pill} borderWidth={1.5} borderColor={c.chipLine} hitSlop={4}><MoreHorizontal size={18} color={c.ink} /></IconButton> : onCheck ? <CheckCircle on={false} size={solid ? 40 : 34} tone="good" label={checkLabel ?? `Mark ${name}`} onPress={onCheck} /> : null}
+            {onMore ? <IconButton label={`More for ${name}`} onPress={onMore} size={36} radius={radii.pill} borderWidth={1.5} borderColor={c.chipLine} hitSlop={4}><MoreHorizontal size={18} color={c.ink} /></IconButton> : onCheck ? <CheckCircle on={!!checked} size={solid ? 40 : 34} tone="good" label={checkLabel ?? `Mark ${name}`} onPress={onCheck} /> : null}
           </Pressy>
         </Animated.View>
       </GestureDetector>

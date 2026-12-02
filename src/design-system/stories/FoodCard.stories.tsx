@@ -22,6 +22,8 @@ export const NonVeg: S = { args: { type: 'nv', name: 'Chicken curry', kcal: '210
 export const AddedByYou: S = { args: { state: 'eaten', tag: 'Yours', name: 'Poha', amountText: '1 plate', kcal: '180 kcal', macros: undefined } };
 export const DeleteInsteadOfSkip: S = { args: { amount: stepper, tag: 'Yours', skipLabel: 'Delete', onCheck: () => {}, onSwap: () => {}, onSkip: () => {} } };
 export const NotEatenSolid: S = { args: { solid: true, amount: stepper, onCheck: () => {}, onSwap: () => {}, onSkip: () => {}, onHold: () => {} } };
+export const TodoChecked: S = { args: { checked: true, name: 'Banana, 1', kcal: '105 kcal', macros: 'P 1 g', onCheck: () => {} } };
+export const Compact: S = { args: { compact: true, name: 'Poha', type: 'veg', amountText: '1 plate', kcal: '250 kcal', onCheck: () => {} } };
 export const PickTicked: S = { args: { pick: true, state: 'eaten', amountText: '1 plate', onCheck: () => {} } };
 export const PickNotTicked: S = { args: { pick: true, amount: stepper, onCheck: () => {} } };
 export const PickList: S = {

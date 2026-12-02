@@ -6,7 +6,7 @@ import { Plus } from '@/lib/icons';
 import { QuickLogSheet } from './QuickLogSheet';
 import { SheetFooter } from '@/design-system/primitives/Sheet';
 import { CheckCircle, FoodMark, Tag } from '@/components/bits';
-import { MealId, MEALS } from '@/lib/data';
+import { CATALOG, MealId, MEALS, OFTEN } from '@/lib/data';
 import { Extra, mealLog, useDomain, useMeals } from '@/lib/domain';
 import { useLogGate } from '@/lib/logGate';
 import { useOverlay } from '@/components/Overlay';
@@ -46,6 +46,12 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
   // something that is not on the plan: scan the plate, write it or pick from the catalogue; then back here with what was ticked so far
   const elseFood = gate(() => closeSheet(() => openSheet(<QuickLogSheet mealId={mealId} mode="scan" backTo={() => openSheet(<LogMealsSheet mealId={mealId} draft={{ eaten: dr.eaten, por: dr.por }} />, { label: 'Log meal' })} />, { label: 'Log a meal' })));
   const openFood = (k: number, extra: boolean) => closeSheet(() => router.push({ pathname: '/food', params: { mid: mealId, k: String(k), extra: extra ? '1' : '0' } }));
+  // foods this member often eats: the ones that suit this meal first, then the rest of the most eaten, never one already on the plan or already added
+  const base = (n: string) => n.split(',')[0].trim().toLowerCase();
+  const taken = new Set([...m.items.map((it) => base(it.n)), ...dr.extra.map((e) => base(e.n))]);
+  const oftenAll = CATALOG.filter((x) => OFTEN.includes(x.n) && !taken.has(base(x.n)));
+  const often = [...oftenAll.filter((x) => x.meals.includes(mealId)), ...oftenAll.filter((x) => !x.meals.includes(mealId))].slice(0, 3);
+  const addOften = gate((x: (typeof CATALOG)[number]) => { haptic.light(); setDr((s) => ({ ...s, extra: [...s.extra, { n: x.n, k: x.k, p: x.p, est: false, type: x.type ?? 'veg' }] })); });
   const anyEaten = dr.eaten.length > 0 || dr.extra.length > 0;
   const commit = (at?: number) => {
     const prev = d.meals;
@@ -114,6 +120,17 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
               onPress={() => removeExtra(j)} onCheck={() => removeExtra(j)} checkLabel={`Remove ${e.n}`} onHold={() => { haptic.medium(); openFood(j, true); }} label={`${e.n}, added by you. Tap to remove, hold for details`} />
           );
         })}
+        {often.length ? (
+          <View style={{ gap: 8 }}>
+            <Txt v="caption">You often eat</Txt>
+            {often.map((x) => {
+              const cut = x.n.lastIndexOf(', ');
+              const nm = cut > 0 ? x.n.slice(0, cut) : x.n;
+              const am = cut > 0 ? x.n.slice(cut + 2) : '';
+              return <FoodCard key={x.n} compact state="todo" name={nm} type={x.type ?? 'veg'} amountText={am} kcal={`${x.k} kcal`} onPress={() => addOften(x)} onCheck={() => addOften(x)} checkLabel={`Add ${x.n}`} label={`${x.n}, ${x.k} kcal. Tap to add to ${m.n.toLowerCase()}`} />;
+            })}
+          </View>
+        ) : null}
         <Row style={{ gap: 8 }}>
           <Button kind="dashed" size="fill" label="Ate something else?" accessibilityLabel="Ate something else? Log it" icon={<Plus size={16} color={c.ink} />} onPress={elseFood} style={{ flex: 1.5 }} />
           <Button kind="quiet" size="fill" muted={!x.skip} label={x.skip ? 'Undo skip' : 'Skip meal'} onPress={skip} style={{ flex: 1 }} />
