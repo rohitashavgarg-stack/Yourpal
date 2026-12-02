@@ -33,7 +33,7 @@ import { FadeIn } from '@/design-system/primitives/FadeIn';
 const JUMP: [string, number][] = [['Today (Wed)', TODAY_IDX], ['Past day (Mon)', 0], ['Rest day (Tue)', 1], ['Future (Thu)', 3]];
 
 const WEEKS = [-2, -1, 0, 1, 2, 3]; // two back, this week, three ahead
-const CARD_W = 52, MONTH_W = 44, GAP = 8, CARD_H = 80;
+const CARD_W = 54, CARD_H = 72, MONTH_W = 44, MONTH_SPACE = 6, GAP = 6; // the day cards are 54 by 72; the month card has a little more room on both sides
 
 // Every day of those weeks in one row, with a month card (NOV, DEC) where a new month starts. x is where each one begins, to scroll a week to the left edge.
 type StripItem = { k: 'month'; label: string; x: number } | { k: 'day'; wk: number; i: number; x: number };
@@ -42,7 +42,7 @@ const STRIP: StripItem[] = (() => {
   let x = 0, last = -1;
   for (const wk of WEEKS) for (let i = 0; i < 7; i++) {
     const dt = dayDate(i, wk);
-    if (dt.getMonth() !== last) { out.push({ k: 'month', label: dt.toLocaleString('en-US', { month: 'short' }).toUpperCase(), x }); x += MONTH_W + GAP; last = dt.getMonth(); }
+    if (dt.getMonth() !== last) { out.push({ k: 'month', label: dt.toLocaleString('en-US', { month: 'short' }).toUpperCase(), x }); x += MONTH_W + 2 * MONTH_SPACE + GAP; last = dt.getMonth(); }
     out.push({ k: 'day', wk, i, x }); x += CARD_W + GAP;
   }
   return out;
@@ -80,7 +80,7 @@ function DayStrip() {
         {STRIP.map((it) => {
           if (it.k === 'month') {
             return (
-              <View key={'m' + it.x} accessible accessibilityLabel={it.label} style={{ width: MONTH_W, height: CARD_H, borderRadius: radii.lg, backgroundColor: c.surface3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <View key={'m' + it.x} accessible accessibilityLabel={it.label} style={{ width: MONTH_W, height: CARD_H, marginHorizontal: MONTH_SPACE, borderRadius: radii.md, backgroundColor: c.surface3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 <Txt style={{ width: CARD_H, textAlign: 'center', transform: [{ rotate: '-90deg' }], fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 19, letterSpacing: 1.5, color: c.muted }}>{it.label}</Txt>
               </View>
             );
@@ -101,7 +101,7 @@ function DayStrip() {
             <Pressy key={`${wk}:${i}`} accessibilityRole="button" accessibilityState={{ selected: on }}
               accessibilityLabel={`${DAYL[i]} ${dateOf(i, wk)} ${monthOf(i, wk)}${isToday ? ', today' : ''}${isW ? (plan ? `${locked ? '' : ', ' + plan.name}${logged ? ', logged' : locked ? ', locked' : missed ? ', not logged' : ''}` : ', rest day') : ''}`}
               onPress={() => setP({ day: i, week: wk, wi: -1 })} scaleTo={0.94}
-              style={{ width: CARD_W, height: CARD_H, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? c.ink : c.surface2, borderWidth: isToday ? 1.5 : 0, borderColor: c.accent }}>
+              style={{ width: CARD_W, height: CARD_H, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? c.ink : c.surface2, borderWidth: isToday ? 1.5 : 0, borderColor: c.accent }}>
               <Txt style={{ fontSize: fontSizes.xs2, lineHeight: 14, color: on ? c.bg : c.muted }}>{DAYL[i]}</Txt>
               <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24, color: on ? c.bg : c.ink }}>{dateOf(i, wk)}</Txt>
               {/* the mark under the date always gets the same 16 px slot, so a check, a lock or a dot never moves the numbers */}
