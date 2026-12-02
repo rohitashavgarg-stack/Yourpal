@@ -137,12 +137,12 @@ export function WaterTile({ litres, hit = 0, onPress, onAdd, empty }: WaterTileP
       <Pressy accessibilityRole="button" accessibilityLabel={`Water ${ml} of 3,000 millilitres. Open details`} onPress={onPress} scaleTo={0.97} style={SQ}>
         <LinearGradient colors={gradients.water} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.md, lineHeight: 20, color: 'rgba(255,255,255,0.6)', marginTop: 6 }}>Water</Txt>
-        {empty ? <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: 'rgba(255,255,255,0.6)' }}>Nothing yet</Txt> : null}
         <View style={{ position: 'absolute', left: 16, bottom: 16, width: 32, height: 95 }}>
           <BottleFigma litres={litres} id="bottleCard" />
           {hit > 0 && <Ripple key={hit} size={40} color={onDark.ripple} width={2} />}
         </View>
         <View style={{ position: 'absolute', right: 16, bottom: 16, alignItems: 'flex-end' }}>
+          {empty ? <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: 'rgba(255,255,255,0.6)' }}>Nothing yet</Txt> : null}
           <Txt style={{ fontFamily: font.displayBold, fontSize: fontSizes.xl3Plus, lineHeight: 39, letterSpacing: -0.8, color: 'rgba(255,255,255,0.9)' }}>{ml.toLocaleString('en-IN')}</Txt>
           <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xl, lineHeight: 26, color: fixed.white }}>ml</Txt>
         </View>
@@ -187,7 +187,7 @@ export function WeightTile({ kg, delta, series, onPress, empty }: WeightTileProp
       right={<View style={{ height: 32, minWidth: 32, paddingHorizontal: 8, borderRadius: radii.card, backgroundColor: isDark ? GLASS : c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Plus size={16} color={isDark ? fixed.white : c.accentText} /></View>}>
       <Txt style={{ ...NUM, color: c.ink }}>{empty ? '--' : fmt1(kg)}<Txt style={{ fontFamily: font.regular, fontSize: fontSizes.basePlus, lineHeight: 22, color: c.muted }}> kg</Txt></Txt>
       {empty ? <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: c.muted }}>Log your first weight</Txt> : <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: delta <= 0 ? c.good : c.warn }}>{sign} {Math.abs(delta)} kg this week</Txt>}
-      {empty ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 14, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: c.chipLine }} /> : <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+      {empty ? <View style={{ position: 'absolute', left: 14, right: 14, bottom: 16, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: c.chipLine }} /> : <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
         <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           <Defs><SvgGradient id="wArea" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.accent} stopOpacity={0.28} /><Stop offset="1" stopColor={c.accent} stopOpacity={0} /></SvgGradient></Defs>
           <AArea d={area} fill="url(#wArea)" />
