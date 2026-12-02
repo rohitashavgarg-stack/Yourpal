@@ -58,7 +58,7 @@ export function PastDiet({ week, day }: { week: number; day: number }) {
             <Card style={{ padding: 6, borderRadius: radii.card }}>
               <Row style={{ gap: 6, minHeight: 56, paddingHorizontal: 10 }}>
                 <View style={{ flex: 1 }}>
-                  <Txt style={{ fontFamily: font.semibold, fontSize: 16 }}>{m.name}</Txt>
+                  <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.lg }}>{m.name}</Txt>
                   <Txt muted style={{ fontSize: fontSizes.sm }}>{sub}</Txt>
                 </View>
                 {m.at != null ? <Txt muted style={{ fontFamily: font.medium, fontSize: fontSizes.sm }}>{fmtClock(m.at)}</Txt> : null}
