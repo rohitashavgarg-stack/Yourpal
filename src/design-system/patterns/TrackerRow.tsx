@@ -185,14 +185,16 @@ export function WeightTile({ kg, delta, series, onPress, empty }: WeightTileProp
     <View style={{ width: 160 }}>
     <TrackerTile bg={isDark ? 'rgba(255,255,255,0.05)' : c.surface} shadow={!isDark} label="Weight" a11y={`Weight ${fmt1(kg)} kg, ${delta <= 0 ? 'down' : 'up'} ${Math.abs(delta)} kg this week. Log weight`} onPress={onPress}
       right={<View style={{ height: 32, minWidth: 32, paddingHorizontal: 8, borderRadius: radii.card, backgroundColor: isDark ? GLASS : c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Plus size={16} color={isDark ? fixed.white : c.accentText} /></View>}>
-      <Txt style={{ ...NUM, color: c.ink }}>{empty ? '--' : fmt1(kg)}<Txt style={{ fontFamily: font.regular, fontSize: fontSizes.basePlus, lineHeight: 22, color: c.muted }}> kg</Txt></Txt>
-      {empty ? <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: c.muted }}>Log your first weight</Txt> : <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: delta <= 0 ? c.good : c.warn }}>{sign} {Math.abs(delta)} kg this week</Txt>}
+      <Txt style={{ ...NUM, color: c.ink }}>{empty ? '--' : fmt1(kg)}{empty ? null : <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.basePlus, lineHeight: 22, color: c.muted }}> kg</Txt>}</Txt>
+      {empty ? null : <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: delta <= 0 ? c.good : c.warn }}>{sign} {Math.abs(delta)} kg this week</Txt>}
       {empty ? (
-        // the line that will be drawn once there are readings: a row of faint dots that ends in an empty ring where the first weight will land
+        // where the weight line will be drawn: a dashed line across the tile that starts in an empty ring, with a soft fade under it
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
           <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-            <Path d={`M0 ${H - 18} C ${W * 0.25} ${H - 18}, ${W * 0.4} ${H - 28}, ${W * 0.6} ${H - 24} S ${W - 30} ${H - 22}, ${W - 14} ${H - 26}`} fill="none" stroke={c.chipLine} strokeWidth={3} strokeLinecap="round" strokeDasharray="0.1 8" />
-            <Circle cx={W - 14} cy={H - 26} r={5} fill="none" stroke={c.chipLine} strokeWidth={2} />
+            <Defs><SvgGradient id="wEmpty" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.muted} stopOpacity={0.28} /><Stop offset="1" stopColor={c.muted} stopOpacity={0} /></SvgGradient></Defs>
+            <Path d={`M0 ${H - 32} H${W} V${H} H0 Z`} fill="url(#wEmpty)" />
+            <Path d={`M12 ${H - 32} H${W}`} fill="none" stroke={c.muted} strokeWidth={2} strokeDasharray="6 4" strokeLinecap="round" />
+            <Circle cx={8} cy={H - 32} r={5} fill={isDark ? c.bg : c.surface} stroke={c.muted} strokeWidth={2} />
           </Svg>
         </View>
       ) : <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
