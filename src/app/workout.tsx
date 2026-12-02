@@ -187,13 +187,15 @@ export default function Workout() {
     scroll.current?.scrollTo({ y: 0, animated: true });
   };
   const nextName = s.exIdx < s.ex.length - 1 ? s.ex[s.exIdx + 1].name : 'Cool-down';
+  // Back from the first exercise goes to the warm-up; back from the cool-down goes to the last exercise.
   const prevEx = () => {
-    if (s.exIdx <= 0) return;
     setActiveRow(null); setReveal(null); setNoteFor(null);
+    if (s.exIdx <= 0) { A.phase('warmup'); return; }
     A.goEx(s.exIdx - 1);
     scroll.current?.scrollTo({ y: 0, animated: true });
   };
-  const prevName = s.exIdx > 0 ? s.ex[s.exIdx - 1].name : '';
+  const prevName = s.exIdx > 0 ? s.ex[s.exIdx - 1].name : 'Warm-up';
+  const backToMain = () => { A.goEx(s.ex.length - 1); A.phase('main'); };
 
   const elapsed = mmss((now - s.startAt) / 1000).padStart(5, '0');
   const restLeft = s.rest ? Math.max(0, (s.rest.endAt - now) / 1000) : 0;
@@ -262,7 +264,7 @@ export default function Workout() {
   if (newUi) {
     if (isList) {
       return <NewList key={s.phase} s={s} list={list} now={now} cool={s.phase === 'cooldown'} onToggle={(id, on) => A.upd((x) => ({ listDone: { ...x.listDone, [id]: on } }))}
-        onMain={() => A.phase('main')} onFinishNow={finishNow} onMinimise={minimise} />;
+        onMain={() => A.phase('main')} onBack={s.phase === 'cooldown' ? backToMain : undefined} onFinishNow={finishNow} onMinimise={minimise} />;
     }
     return <NewExercise key={s.exIdx} s={s} e={e} cur={cur} elapsed={elapsed} now={now} onMinimise={minimise} onFinish={askFinish}
       onMenu={() => openSheet(<WkMenuSheet api={api} />, { label: 'Workout options' })} prevEx={prevEx} nextEx={nextEx} prevName={prevName} nextName={nextName}
@@ -312,6 +314,7 @@ export default function Workout() {
             </Card>
             <Txt v="caption" style={{ textAlign: 'center' }}>Tick each move when you are done.</Txt>
             <Button label={s.phase === 'cooldown' ? 'Finish workout' : 'Start main workout'} onPress={() => (s.phase === 'cooldown' ? finishNow() : A.phase('main'))} />
+            {s.phase === 'cooldown' && <Button kind="outline" label="Back to main workout" onPress={backToMain} />}
             <Button kind="outline" label={s.phase === 'cooldown' ? 'Skip cool-down' : 'Skip warm-up'} onPress={() => {
               if (s.phase === 'cooldown') finishNow(); else { A.phase('main'); toast('Warm-up skipped. Take the first set light'); }
             }} />
@@ -366,11 +369,9 @@ export default function Workout() {
             <Txt v="caption" style={{ textAlign: 'center' }}>{e.sets.filter((x) => x.st === 'todo').length} set{e.sets.filter((x) => x.st === 'todo').length === 1 ? '' : 's'} not done · you can come back to them</Txt>
           )}
           <Row style={{ gap: 10 }}>
-            {s.exIdx > 0 && (
-              <IconButton label={`Back to ${prevName}`} onPress={prevEx} scaleTo={0.92} size={56} radius={radii.xl} bg={c.surface} borderWidth={1} borderColor={c.line}>
-                <ChevronLeft size={22} color={c.ink} />
-              </IconButton>
-            )}
+            <IconButton label={`Back to ${prevName}`} onPress={prevEx} scaleTo={0.92} size={56} radius={radii.xl} bg={c.surface} borderWidth={1} borderColor={c.line}>
+              <ChevronLeft size={22} color={c.ink} />
+            </IconButton>
             <Button kind={cur < 0 || e.sets.some((x) => x.st === 'done') ? 'accent' : 'secondary'} label={cur < 0 || e.sets.some((x) => x.st === 'done') ? `Next: ${nextName}` : `Skip to ${nextName}`} onPress={nextEx} style={{ flex: 1 }} />
           </Row>
         </View>
