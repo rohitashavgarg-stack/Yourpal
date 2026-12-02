@@ -238,7 +238,7 @@ export function NewList({ s, list, now, cool, onToggle, onMain, onBack, onFinish
         <Row style={{ justifyContent: 'center', gap: 8, paddingVertical: 8 }}>
           <Txt accessibilityLabel={`Total time left ${mmss(left)}`} style={{ fontFamily: font.monoBold, fontSize: 34, lineHeight: 44 }}>{mmss(left).padStart(5, '0')}</Txt>
         </Row>
-      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 4 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: cool ? 12 : 4 }}>
         <Button kind={allDone || cool ? 'accent' : 'primary'} label={cool ? 'Finish workout' : 'Start main workout'} onPress={cool ? onFinishNow : onMain} />
         {cool && onBack && <Button kind="outline" label="Back" onPress={onBack} />}
         {!cool && (
