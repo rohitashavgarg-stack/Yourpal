@@ -8,7 +8,7 @@ import { font } from '@/theme/tokens';
 import { fmt1 } from '@/lib/useNow';
 import { DotText } from './DotText';
 import { IconButton } from '@/design-system/primitives/Button';
-import { radii, fontSizes, fixed } from '@/design-system/tokens';
+import { radii, fontSizes, fixed, round } from '@/design-system/tokens';
 
 // New tracker widget designs. Plain tiles driven by props, so they can sit on Today, on the designs page and on the Profile card.
 export const TILE = 164;
@@ -78,18 +78,18 @@ export function EnergyDot({ onPress }: { onPress?: () => void }) {
     </WTile>
   );
 }
-export function EnergyStack({ onPress }: { onPress?: () => void }) {
+export function EnergyStack({ onPress, empty }: { onPress?: () => void; empty?: boolean }) {
   return (
     <WTile colors={['#FF8A3D', '#D4521A', '#8F2E0F']} label="Active energy" a11y="Active energy 320 of 450 kilocalories, 69 percent" onPress={onPress}>
       {/* six pills, the bottom four filled */}
       <View style={{ position: 'absolute', left: 14, bottom: 14, flexDirection: 'column-reverse', gap: 5 }}>
-        {Array.from({ length: 6 }, (_, i) => <View key={i} style={{ width: 36, height: 14, borderRadius: 7, backgroundColor: i < 4 ? fixed.white : 'rgba(255,255,255,0.35)' }} />)}
+        {Array.from({ length: 6 }, (_, i) => <View key={i} style={{ width: 36, height: 14, borderRadius: round(14), backgroundColor: i < (empty ? 0 : 4) ? fixed.white : 'rgba(255,255,255,0.35)' }} />)}
       </View>
       <View style={{ position: 'absolute', right: 14, top: 58, alignItems: 'flex-end' }}>
-        <Txt style={{ fontFamily: font.displayBold, fontSize: 38, lineHeight: 44, letterSpacing: -1, color: fixed.white }}>69%</Txt>
+        <Txt style={{ fontFamily: font.displayBold, fontSize: fontSizes.xl5Plus, lineHeight: 44, letterSpacing: -1, color: fixed.white }}>{empty ? '0%' : '69%'}</Txt>
         <Txt style={{ fontSize: fontSizes.md, lineHeight: 20, color: 'rgba(255,255,255,0.75)' }}>of goal</Txt>
       </View>
-      <Txt style={{ position: 'absolute', right: 14, bottom: 12, fontSize: fontSizes.md, lineHeight: 20, color: fixed.white }}>320 kcal</Txt>
+      <Txt style={{ position: 'absolute', right: 14, bottom: 12, fontSize: fontSizes.md, lineHeight: 20, color: fixed.white }}>{empty ? 'No activity yet' : '320 kcal'}</Txt>
     </WTile>
   );
 }

@@ -14,6 +14,7 @@ import { font } from '@/theme/tokens';
 import { haptic } from '@/lib/haptics';
 import { HEALTH_NAME } from '@/lib/health';
 import { createStore } from '@/lib/createStore';
+import { trackerDataStore } from '@/features/trackers/emptyState';
 import { radii, fontSizes, fixed, round } from '@/design-system/tokens';
 import { IconButton } from '@/design-system/primitives/Button';
 import { IconBadge } from '@/design-system/primitives/IconBadge';
@@ -35,9 +36,11 @@ const fmt = (n: number) => n.toLocaleString('en-IN');
 
 export function useSteps() {
   const { manual } = stepsStore.use();
-  const added = manual.reduce((a, e) => a + e.n, 0);
-  const total = SENSOR + added;
-  return { sensor: SENSOR, added, total, goal: GOAL, pct: Math.min(1, total / GOAL), left: Math.max(0, GOAL - total), manual };
+  const none = trackerDataStore.use().none; // a day with nothing logged: no steps at all
+  const added = none ? 0 : manual.reduce((a, e) => a + e.n, 0);
+  const sensor = none ? 0 : SENSOR;
+  const total = sensor + added;
+  return { sensor, added, total, goal: GOAL, pct: Math.min(1, total / GOAL), left: Math.max(0, GOAL - total), manual };
 }
 
 const NAME = (d: { hc: boolean }) => (d.hc ? HEALTH_NAME : 'phone sensor');
