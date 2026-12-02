@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { font, light } from '@/theme/tokens';
 import { Activity, ArrowRightLeft, BicepsFlexed, CalendarClock, Play, SkipForward, Bell, ClipboardCheck, ClipboardList, Clock, Compass, CircleCheck, Dumbbell, Flame, Footprints, HeartPulse, Info, Lock, Moon, PenLine, PersonStanding, Scale, Sun, Sunrise, Sunset, UserRound, UtensilsCrossed, X } from '@/lib/icons';
 import { radii, fontSizes, fixed, round } from '@/design-system/tokens';
+import { ChevronDown, ChevronUp } from '@/lib/icons';
 
 // Building blocks of the demo-controls panels, in the same language as the app: white cards with a hairline, outline chips that turn black
 // when chosen, a tinted track with a black thumb for two or three options, small black icon tiles. The panel always uses the light palette.
@@ -11,16 +12,22 @@ export const P = { ink: light.ink, muted: light.muted, line: light.line, chip: l
 type IconC = React.ComponentType<{ size?: number; color?: string }>;
 
 export function PanelCard({ icon: Icon, title, pill, children }: { icon: IconC; title: string; pill?: { label: string; tone?: 'good' | 'info' }; children: React.ReactNode }) {
+  // Tap the heading to fold the card up: its current value stays visible in the pill, so a folded card still says where it is set.
+  const [folded, setFolded] = useState(false);
   return (
     <View style={{ backgroundColor: fixed.white, borderRadius: radii.md, borderWidth: 1, borderColor: P.line, padding: 10, gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded }} accessibilityLabel={`${title}${pill ? ', ' + pill.label : ''}. ${folded ? 'Open' : 'Fold up'}`} onPress={() => setFolded((v) => !v)}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
           <Icon size={15} color={P.ink} />
           <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 13.5, lineHeight: 19, color: P.ink }}>{title}</Text>
         </View>
-        {pill ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: radii.sm, borderWidth: 1, borderColor: P.chip, justifyContent: 'center' }}><Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 11.5, lineHeight: 16, color: P.ink }}>{pill.label}</Text></View> : null}
-      </View>
-      {children}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {pill ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: radii.sm, borderWidth: 1, borderColor: P.chip, justifyContent: 'center' }}><Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.xs, lineHeight: 16, color: P.ink }}>{pill.label}</Text></View> : null}
+          {folded ? <ChevronDown size={16} color={P.muted} /> : <ChevronUp size={16} color={P.muted} />}
+        </View>
+      </Pressable>
+      {folded ? null : children}
     </View>
   );
 }

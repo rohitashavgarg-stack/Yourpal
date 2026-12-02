@@ -34,7 +34,7 @@ import { radii, fontSizes, fixed } from '@/design-system/tokens';
 
 const PHONE_W = 390, PHONE_H = 844;
 // Which version of the edge-case panel is showing: the first one (a long list) or the structured one (cards).
-export const panelUiStore = createStore(() => ({ version: 'Classic' as 'Classic' | 'Structured' }));
+export const panelUiStore = createStore(() => ({ version: 'Classic' as 'Classic' | 'Structured', tab: 'Day' as 'Day' | 'Member' | 'Device' }));
 
 export function useIsWideWeb() {
   const w = useWindow();
@@ -82,7 +82,7 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
     <View style={{ flex: 1, backgroundColor: P.tint }}>
       {/* the phone, in the middle of the window */}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: FRAME_W * k, height: FRAME_H * k }}>
+        <View style={{ width: FRAME_W * k, height: FRAME_H * k, borderRadius: 136 * k, shadowColor: fixed.shadow, shadowOpacity: 0.28, shadowRadius: 40, shadowOffset: { width: 0, height: 24 } }}>
           <View style={{ position: 'absolute', left: SCREEN.x * k, top: SCREEN.y * k, width: SCREEN.w * k, height: SCREEN.h * k, borderRadius: 108 * k, overflow: 'hidden', backgroundColor: fixed.black }}>
             <View style={{ width: PHONE_W, height: APP_H, transform: [{ scale: appScale }], transformOrigin: 'top left' as any, overflow: 'hidden' }}>
               <SafeAreaInsetsContext.Provider value={{ top: 50, bottom: 30, left: 0, right: 0 }}>
@@ -91,7 +91,7 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
               </SafeAreaInsetsContext.Provider>
             </View>
           </View>
-          <Image pointerEvents="none" accessibilityIgnoresInvertColors source={require('../../assets/device/iphone-frame.png')} style={[{ position: 'absolute', left: 0, top: 0, width: FRAME_W * k, height: FRAME_H * k }, { filter: 'drop-shadow(0px 24px 30px rgba(20,28,45,0.28))' } as object]} />
+          <Image pointerEvents="none" accessibilityIgnoresInvertColors source={require('../../assets/device/iphone-frame.png')} style={[{ position: 'absolute', left: 0, top: 0, width: FRAME_W * k, height: FRAME_H * k }]} />
         </View>
       </View>
       <SidePanel open={panel} onToggle={() => setPanel((v) => !v)} />
@@ -366,8 +366,23 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
       <View style={{ flexDirection: 'row' }}><ActionChip label="Open a workout" onPress={() => row('Open a workout').onPick('Start')} /></View>
     </PanelCard>
   );
-  // One column of four short cards (it was three columns of long ones).
-  const columnsOf: React.ReactNode[][] = [[statusCard, timeCard, situationCard, workoutCard, memberCard, deviceCard, personalCard, goCard]];
+  // Going to a screen is what the panel is used for most, so it is always on top. The rest is in three tabs, so the panel is short: Day (time, situation, workout), Member (who the member is, their plan and trackers), Device (Health, theme, features).
+  const tab = panelUiStore.use().tab;
+  const TABS = [{ k: 'Day' as const, label: 'Day', icon: Sun }, { k: 'Member' as const, label: 'Member', icon: UserRound }, { k: 'Device' as const, label: 'Device', icon: Smartphone }];
+  const columnsOf: React.ReactNode[][] = [[goCard, tab === 'Day' ? [timeCard, situationCard, workoutCard] : tab === 'Member' ? [statusCard, memberCard] : [deviceCard, personalCard]].flat()];
+  const tabs = (
+    <View accessibilityRole="tablist" accessibilityLabel="Panel sections" style={{ flexDirection: 'row', backgroundColor: P.tint, borderRadius: radii.pill, padding: 3, gap: 2 }}>
+      {TABS.map((t) => {
+        const on = t.k === tab;
+        return (
+          <Pressable key={t.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => panelUiStore.set({ tab: t.k })} style={{ flex: 1, height: 34, borderRadius: radii.pill, backgroundColor: on ? P.ink : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <t.icon size={14} color={on ? fixed.white : P.muted} />
+            <Text style={{ fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 18, color: on ? fixed.white : P.muted }}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
   return (
     <View style={{ gap: 8 }}>
       <View style={{ backgroundColor: fixed.white, borderRadius: radii.md, borderWidth: 1, borderColor: P.line, paddingVertical: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -383,7 +398,7 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
       {!!note && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 20, backgroundColor: '#E6F6EE', borderRadius: radii.sm, paddingVertical: 8, paddingHorizontal: 12, shadowColor: fixed.shadow, shadowOpacity: 0.15, shadowRadius: 8 }}><Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 18, color: '#0F8A5F' }}>✓ {note}</Text></View>}
       {open && (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          {columnsOf.map((items, i) => <View key={i} style={{ flex: 1, gap: 8, minWidth: 0 }}>{items.map((x, k) => <React.Fragment key={k}>{x}</React.Fragment>)}</View>)}
+          {columnsOf.map((items, i) => <View key={i} style={{ flex: 1, gap: 8, minWidth: 0 }}>{items.map((x, k) => <React.Fragment key={k}>{x}{k === 0 ? tabs : null}</React.Fragment>)}</View>)}
         </View>
       )}
     </View>
