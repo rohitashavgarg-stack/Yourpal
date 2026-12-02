@@ -239,14 +239,8 @@ export function NewList({ s, list, now, cool, onToggle, onMain, onBack, onFinish
           <Txt accessibilityLabel={`Total time left ${mmss(left)}`} style={{ fontFamily: font.monoBold, fontSize: 34, lineHeight: 44 }}>{mmss(left).padStart(5, '0')}</Txt>
         </Row>
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 4 }}>
-        <Row style={{ gap: 10 }}>
-          {cool && onBack && (
-            <IconButton label="Back to main workout" onPress={onBack} scaleTo={0.92} size={56} radius={radii.xl} bg={c.surface} borderWidth={1} borderColor={c.line}>
-              <ChevronLeft size={22} color={c.ink} />
-            </IconButton>
-          )}
-          <Button kind={allDone || cool ? 'accent' : 'primary'} label={cool ? 'Finish workout' : 'Start main workout'} onPress={cool ? onFinishNow : onMain} style={{ flex: 1 }} />
-        </Row>
+        <Button kind={allDone || cool ? 'accent' : 'primary'} label={cool ? 'Finish workout' : 'Start main workout'} onPress={cool ? onFinishNow : onMain} />
+        {cool && onBack && <Button kind="outline" label="Back to main workout" onPress={onBack} />}
         {!cool && (
           <Pressy accessibilityRole="button" onPress={onMain} scaleTo={0.96} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
             <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 21, color: c.ink, opacity: 0.7 }}>Skip warm-up</Txt>
