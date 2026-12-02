@@ -5,7 +5,7 @@ import { useShell } from '@/features/shell/state';
 import { router } from 'expo-router';
 import { workoutUiStore } from '@/features/workout/ui';
 import { newSession } from '@/features/workout/session';
-import { Dimensions, Platform, Pressable, ScrollView, Text, View, type ScaledSize } from 'react-native';
+import { Dimensions, Image, Platform, Pressable, ScrollView, Text, View, type ScaledSize } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useStore } from '@/lib/store';
 import { bucketOf, mealsAt, plannedMin, useDomain } from '@/lib/domain';
@@ -19,7 +19,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createStore } from '@/lib/createStore';
 import { usePathname } from 'expo-router';
-import { Activity, ChartLine, Dumbbell, Flag, Heart, House, LogIn, MapPin, MessageCircle, Minus, Moon, Plus, Smartphone, SlidersHorizontal, Sun, Sunrise, Sunset, UserRound } from '@/lib/icons';
+import { Activity, ChartLine, Dumbbell, Flag, Heart, House, LogIn, MapPin, MessageCircle, Minus, Moon, Plus, Smartphone, SlidersHorizontal, Sun, Sunrise, Sunset, UserRound, X } from '@/lib/icons';
 import { ActionChip, Choice, Dropdown, PanelCard, SwitchChip, P } from '@/web/ControlParts';
 import { SITUATIONS, SITUATION_HINT, Situation, useSituation } from '@/lib/situations';
 import { MISSED_AFTER, missedWkStore } from '@/features/today/WorkoutCard';
@@ -64,25 +64,37 @@ function useHideScrollbars() {
   }, []);
 }
 
+// The real iPhone picture (assets/device/iphone-frame.png, 854 by 1766): its screen is the transparent rectangle from x 33 to 820 and y 27 to 1738.
+// The app is drawn at its own 390 pt width, scaled to fill that rectangle, and the picture lies on top so the bezel and the Dynamic Island cover the corners.
+const FRAME_W = 854, FRAME_H = 1766, SCREEN = { x: 33, y: 27, w: 787, h: 1711 };
+const APP_H = Math.round((SCREEN.h / SCREEN.w) * PHONE_W); // the app's height in points when its width is 390
+
 export function WebFrame({ children }: { children: React.ReactNode }) {
   useHideScrollbars();
   const win = useWindow();
   const wide = Platform.OS === 'web' && win.width >= 900;
+  // the panel starts open when there is room for it beside the phone, and a button hides or shows it
+  const [panel, setPanel] = useState(win.width >= 1180);
   if (!wide) return <View style={{ flex: 1 }}>{children}</View>;
-  const scale = Math.min(1, (win.height - 48) / (PHONE_H + 24));
+  const k = Math.min(1, (win.height - 32) / FRAME_H); // how much the picture is shrunk to fit the window
+  const appScale = (SCREEN.w * k) / PHONE_W;
   return (
-    <View style={{ flex: 1, backgroundColor: '#E6EAF0', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 28, paddingTop: 24 }}>
-      <View style={{ width: (PHONE_W + 24) * scale, height: (PHONE_H + 24) * scale }}>
-        <View style={{ width: PHONE_W + 24, height: PHONE_H + 24, transform: [{ scale }], transformOrigin: 'top left' as any, borderRadius: 56, backgroundColor: '#15181E', padding: 12, shadowColor: fixed.shadow, shadowOpacity: 0.25, shadowRadius: 40, shadowOffset: { width: 0, height: 24 } }}>
-          <View style={{ width: PHONE_W, height: PHONE_H, borderRadius: 44, overflow: 'hidden' }}>
-            <SafeAreaInsetsContext.Provider value={{ top: 47, bottom: 30, left: 0, right: 0 }}>
-              {children}
-              <StatusBarMock />
-            </SafeAreaInsetsContext.Provider>
+    <View style={{ flex: 1, backgroundColor: P.tint }}>
+      {/* the phone, in the middle of the window */}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: FRAME_W * k, height: FRAME_H * k }}>
+          <View style={{ position: 'absolute', left: SCREEN.x * k, top: SCREEN.y * k, width: SCREEN.w * k, height: SCREEN.h * k, borderRadius: 108 * k, overflow: 'hidden', backgroundColor: fixed.black }}>
+            <View style={{ width: PHONE_W, height: APP_H, transform: [{ scale: appScale }], transformOrigin: 'top left' as any, overflow: 'hidden' }}>
+              <SafeAreaInsetsContext.Provider value={{ top: 50, bottom: 30, left: 0, right: 0 }}>
+                {children}
+                <StatusBarMock />
+              </SafeAreaInsetsContext.Provider>
+            </View>
           </View>
+          <Image pointerEvents="none" accessibilityIgnoresInvertColors source={require('../../assets/device/iphone-frame.png')} style={[{ position: 'absolute', left: 0, top: 0, width: FRAME_W * k, height: FRAME_H * k }, { filter: 'drop-shadow(0px 24px 30px rgba(20,28,45,0.28))' } as object]} />
         </View>
       </View>
-      <SidePanel height={(PHONE_H + 24) * scale} phoneW={(PHONE_W + 24) * scale} />
+      <SidePanel open={panel} onToggle={() => setPanel((v) => !v)} />
     </View>
   );
 }
@@ -90,9 +102,8 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
 function StatusBarMock() {
   const { c } = useTheme();
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 30, paddingTop: 6 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 34, paddingTop: 8 }}>
       <Text style={{ fontFamily: font.semibold, fontSize: fontSizes.base, lineHeight: 20, color: c.ink }}>9:41</Text>
-      <View style={{ position: 'absolute', left: 140, top: 11, width: 110, height: 32, borderRadius: radii.md, backgroundColor: fixed.black }} />
       <Text style={{ fontFamily: font.semibold, fontSize: fontSizes.xs, lineHeight: 16, color: c.ink }}>5G  100%</Text>
     </View>
   );
@@ -380,14 +391,21 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
 }
 
 // One panel. The wider the window, the more columns it uses (up to three), so it needs little or no scrolling.
-function SidePanel({ height, phoneW }: { height: number; phoneW: number }) {
+function SidePanel({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const win = useWindow();
-  const room = win.width - phoneW - 28 - 32; // what is left beside the phone
-  const width = Math.min(room, 560);
+  const width = Math.min(440, Math.max(320, win.width * 0.3));
   return (
-    <View style={{ width, maxHeight: Math.max(height, win.height - 48), flexGrow: 0, flexShrink: 0 }}>
-      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityLabel="Edge cases and scenarios" style={{ backgroundColor: P.bg, borderRadius: radii.block, borderWidth: 1, borderColor: P.line }} contentContainerStyle={{ padding: 8 }}><PanelBody /></ScrollView>
-    </View>
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Hide the panel' : 'Show the panel'} accessibilityState={{ expanded: open }} onPress={onToggle}
+        style={{ position: 'absolute', top: 16, right: 16, width: 40, height: 40, borderRadius: radii.pill, backgroundColor: P.bg, borderWidth: 1, borderColor: P.line, alignItems: 'center', justifyContent: 'center', zIndex: 30 }}>
+        {open ? <X size={18} color={P.ink} /> : <SlidersHorizontal size={18} color={P.ink} />}
+      </Pressable>
+      {open ? (
+        <View style={{ position: 'absolute', top: 64, right: 16, bottom: 16, width, zIndex: 20 }}>
+          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityLabel="Edge cases and scenarios" style={{ backgroundColor: P.bg, borderRadius: radii.block, borderWidth: 1, borderColor: P.line }} contentContainerStyle={{ padding: 8 }}><PanelBody /></ScrollView>
+        </View>
+      ) : null}
+    </>
   );
 }
 
