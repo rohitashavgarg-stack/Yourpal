@@ -149,7 +149,7 @@ function DotFace({ s }: { s: S }) {
       <Row style={{ gap: 8 }}>
         <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 19, color: 'rgba(255,255,255,0.9)' }}>Steps</Txt>
       </Row>
-      <View style={{ marginTop: 22 }}><DotText text={String(s.total)} maxW={132} /></View>
+      <View style={{ marginTop: 22 }}><DotText text={s.total === 0 ? '--' : String(s.total)} maxW={132} /></View>
       <Row style={{ marginTop: 'auto', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <Txt style={{ fontSize: fontSizes.xs, lineHeight: 17, color: 'rgba(255,255,255,0.7)' }}>of {fmt(s.goal)}</Txt>
         <View style={{ gap: 3, alignItems: 'flex-end' }}>
