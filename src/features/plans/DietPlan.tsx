@@ -27,7 +27,8 @@ import { fmtClock, TimeSheet } from './TimeSheet';
 import { FoodActionsSheet } from './FoodActionsSheet';
 import { isOffTime, suggestAt } from './mealTime';
 import { fmtNum, fmtQty, Qty, splitFood, stepFor, unitLabel } from './qty';
-import { DItem, dietItems, dietTotals, setP, useCountUp, usePlans } from './store';
+import { DItem, dietItems, dietTotals, relDay, setP, useCountUp, usePlans } from './store';
+import { PastDiet } from './PastDiet';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';
 import { Chevron } from '@/design-system/primitives/Chevron';
 import { AmountStepper } from '@/design-system/primitives/AmountStepper';
@@ -38,7 +39,7 @@ import { FoodCard } from '@/design-system/patterns/FoodCard';
 const ACircle = Animated.createAnimatedComponent(Circle);
 
 // ---------- Summary: kcal ring + macro bars ----------
-function KcalRing({ k }: { k: number }) {
+export function KcalRing({ k }: { k: number }) {
   const C = 2 * Math.PI * 48;
   const v = useSharedValue(0);
   useEffect(() => { v.value = withTiming(Math.min(1, k / KCAL_TARGET), { duration: 900, easing: Easing.out(Easing.cubic) }); }, [k]);
@@ -60,7 +61,7 @@ function KcalRing({ k }: { k: number }) {
   );
 }
 
-function MacroBar({ l, v, target, col }: { l: string; v: number; target: number; col: string }) {
+export function MacroBar({ l, v, target, col }: { l: string; v: number; target: number; col: string }) {
   const shown = useCountUp(Math.round(v), 700);
   const w = useSharedValue(0);
   useEffect(() => { w.value = withTiming(Math.min(100, (v / target) * 100), { duration: 800, easing: Easing.out(Easing.cubic) }); }, [v, target]);
@@ -254,6 +255,9 @@ export function DietPlan() {
       </FadeIn>
     );
   }
+
+  // a day that has gone by shows what was logged on it, to read
+  if (relDay(p) < 0) return <PastDiet week={p.week} day={p.day} />;
 
   const t = dietTotals(d, p);
   const openId = p.openMeal === 'none' ? null : p.openMeal ?? nextMeal(d) ?? 'lu';
