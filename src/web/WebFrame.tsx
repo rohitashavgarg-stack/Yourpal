@@ -67,7 +67,10 @@ function useHideScrollbars() {
 // The real iPhone picture (assets/device/iphone-frame.png, 854 by 1766): its screen is the transparent rectangle from x 33 to 820 and y 27 to 1738.
 // The app is drawn at its own 390 pt width, scaled to fill that rectangle, and the picture lies on top so the bezel and the Dynamic Island cover the corners.
 const FRAME_W = 854, FRAME_H = 1766, SCREEN = { x: 33, y: 27, w: 787, h: 1711 };
-const APP_H = Math.round((SCREEN.h / SCREEN.w) * PHONE_W); // the app's height in points when its width is 390
+// The app runs a little under the bezel on both sides (BLEED picture pixels), so a seam of the page can never show between the screen and the frame, whatever the zoom of the browser.
+const BLEED = 12;
+const APP_W = SCREEN.w + 2 * BLEED;
+const APP_H = Math.round((SCREEN.h / APP_W) * PHONE_W); // the app's height in points when its width is 390
 
 export function WebFrame({ children }: { children: React.ReactNode }) {
   useHideScrollbars();
@@ -77,13 +80,13 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
   const [panel, setPanel] = useState(win.width >= 1180);
   if (!wide) return <View style={{ flex: 1 }}>{children}</View>;
   const k = Math.min(1, (win.height - 32) / FRAME_H); // how much the picture is shrunk to fit the window
-  const appScale = (SCREEN.w * k) / PHONE_W;
+  const appScale = (APP_W * k) / PHONE_W;
   return (
     <View style={{ flex: 1, backgroundColor: P.tint }}>
       {/* the phone, in the middle of the window */}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: FRAME_W * k, height: FRAME_H * k, borderRadius: 136 * k, shadowColor: fixed.shadow, shadowOpacity: 0.28, shadowRadius: 40, shadowOffset: { width: 0, height: 24 } }}>
-          <View style={{ position: 'absolute', left: SCREEN.x * k, top: SCREEN.y * k, width: SCREEN.w * k, height: SCREEN.h * k, borderRadius: 108 * k, overflow: 'hidden', backgroundColor: fixed.black }}>
+          <View style={{ position: 'absolute', left: (SCREEN.x - BLEED) * k, top: SCREEN.y * k, width: APP_W * k, height: SCREEN.h * k, borderRadius: 108 * k, overflow: 'hidden', backgroundColor: fixed.black }}>
             <View style={{ width: PHONE_W, height: APP_H, transform: [{ scale: appScale }], transformOrigin: 'top left' as any, overflow: 'hidden' }}>
               <SafeAreaInsetsContext.Provider value={{ top: 50, bottom: 30, left: 0, right: 0 }}>
                 {children}
