@@ -22,7 +22,7 @@ import { fmt1 } from '@/lib/useNow';
 import { HEALTH_NAME } from '@/lib/health';
 import { useLogGate, useLogsPaused } from '@/lib/logGate';
 import { StepsDesign, StepsPreview, StepsTile } from './StepsCards';
-import { TrackerKey } from '@/features/trackers/designs';
+import { TrackerKey, designStore } from '@/features/trackers/designs';
 import { AddButton, EnergyDot, EnergyStack, HrDot, SleepDot, SleepStages, WaterDot, WaterGlasses, WeightDot, WeightRuler } from '@/features/trackers/Widgets';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';
 import { BottleFigma, BottleRipple as Ripple, ConnectTile, HealthTile, TrackerRow, WaterTile, WeightTile } from '@/design-system/patterns/TrackerRow';
@@ -197,14 +197,15 @@ export function TileFor({ tracker, design, interactive = true }: { tracker: Trac
 export function Trackers() {
   const { d } = useDomain();
   const { trk } = useShell().s; // Profile, Quick trackers: which ones to show
+  const D = designStore.use(); // the design chosen for each tracker (Profile, Tracker designs); Active energy starts with Stack
   const health = (
     <>
-      {trk.hr && <HealthCards only="hr" />}
-      {trk.sleep && <HealthCards only="sleep" />}
-      {trk.energy && <HealthCards only="kcal" />}
+      {trk.hr && <TileFor tracker="hr" design={D.hr} />}
+      {trk.sleep && <TileFor tracker="sleep" design={D.sleep} />}
+      {trk.energy && <TileFor tracker="energy" design={D.energy} />}
     </>
   );
-  return <TrackerRow connected={d.hc} wearable={d.wearable} weight={trk.weight ? <WeightCard /> : null} steps={trk.steps ? <StepsTile /> : null} connect={<ConnectCard />} water={trk.water ? <WaterCard /> : null} health={health} watchHint={<ConnectTile name={HEALTH_NAME} watch onPress={() => router.push('/profile/health')} />} />;
+  return <TrackerRow connected={d.hc} wearable={d.wearable} weight={trk.weight ? <TileFor tracker="weight" design={D.weight} /> : null} steps={trk.steps ? <StepsTile /> : null} connect={<ConnectCard />} water={trk.water ? <TileFor tracker="water" design={D.water} /> : null} health={health} watchHint={<ConnectTile name={HEALTH_NAME} watch onPress={() => router.push('/profile/health')} />} />;
 }
 
 // ---------- sheets ----------
