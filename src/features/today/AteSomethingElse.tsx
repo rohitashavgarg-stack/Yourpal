@@ -7,7 +7,7 @@ import { Camera, Images, Library, X } from '@/lib/icons';
 import { Button, Pressy, Row, Txt } from '@/components/ui';
 import { IconButton } from '@/design-system/primitives/Button';
 import { ScanBracket } from '@/design-system/primitives/ScanBracket';
-import { SheetFooter } from '@/design-system/primitives/Sheet';
+import { SheetFooter, useTallSheet } from '@/design-system/primitives/Sheet';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
 import { useOverlay } from '@/components/Overlay';
@@ -31,6 +31,7 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealI
   const { closeSheet, toast } = useOverlay();
   const [perm, askPerm] = useCameraPermissions();
   const [cam, setCam] = useState<CameraView | null>(null);
+  useTallSheet(); // opens at the sheet's full height; the camera frame takes the room the rest leaves
   const meal = mealById(mealId);
   const repl = replaceIdx != null ? meal.items[replaceIdx] : null;
   const [shot, setShot] = useState<string | null>(null); // the photo just taken or chosen
@@ -90,7 +91,7 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealI
   const reading = scan !== 'idle'; // a photo is being read, or has been
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={[{ gap: 12 }, reading ? null : { flex: 1 }]}>
       <Row style={{ alignItems: 'flex-start', gap: 12 }}>
         <View style={{ flex: 1, gap: 2, paddingTop: 2 }}>
           <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.xl, lineHeight: 30 }}>{title}</Txt>
@@ -100,7 +101,7 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealI
       </Row>
 
       {/* the plate viewfinder: the camera, or the photo while it is read, with four white corners */}
-      <View accessibilityLiveRegion="polite" accessibilityLabel={scan === 'busy' ? 'Looking at your plate' : undefined} style={[{ borderRadius: radii.card, overflow: 'hidden', backgroundColor: fixed.dark, alignItems: 'center', justifyContent: 'center' }, { height: 200 }]}>
+      <View accessibilityLiveRegion="polite" accessibilityLabel={scan === 'busy' ? 'Looking at your plate' : undefined} style={[{ borderRadius: radii.card, overflow: 'hidden', backgroundColor: fixed.dark, alignItems: 'center', justifyContent: 'center' }, reading ? { height: 200 } : { flex: 1, minHeight: 200 }]}>
         {shot ? <Image source={{ uri: shot }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           : perm?.granted ? <CameraView ref={setCam} facing="back" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : (
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 84, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 40 }}>
