@@ -23,9 +23,35 @@ export function useDietActions() {
 
   const clearSkip = (mid: MealId, key: string) => setP((p) => { const n = { ...p.skip }; delete n[pk(mid, key)]; return { skip: n }; });
 
+  // after the food at index `removed` of a list (prefix x or h) goes, the later keys of that list move down by one
+  const shiftKey = (prefix: string, removed: number) => (k: string) => { const m = new RegExp(`^${prefix}(\\d+)$`).exec(k); if (!m) return k; const j = Number(m[1]); return j > removed ? `${prefix}${j - 1}` : k; };
+
+  // Moves one added food between the logged list (extra, keys x0, x1 ...) and the not consumed list (held, keys h0, h1 ...), keeping its amount, order and the keys of the others in step.
+  const moveExtra = (mid: MealId, it: DItem, toHeld: boolean) => {
+    const cur = mealLog(d, mid);
+    const from = it.held ? 'h' : 'x', to = toHeld ? 'h' : 'x';
+    const e = (it.held ? cur.held! : cur.extra)[it.idx];
+    if (!e) return;
+    const newKey = `${to}${toHeld ? cur.held!.length : cur.extra.length}`;
+    patchMeal(mid, (x, s) => {
+      const extra = toHeld ? x.extra.filter((_, j) => j !== it.idx) : [...x.extra, e];
+      const held = toHeld ? [...(x.held ?? []), e] : (x.held ?? []).filter((_, j) => j !== it.idx);
+      return { extra, held, skip: false, at: extra.length || x.eaten.length ? (x.at ?? s.min) : undefined };
+    });
+    setP((p) => {
+      const por: Record<string, number> = {};
+      Object.entries(p.por).forEach(([k, v]) => { const [m, key] = k.split(':'); if (m !== mid) { por[k] = v; return; } if (key === it.key) return; por[`${m}:${shiftKey(from, it.idx)(key)}`] = v; });
+      if (p.por[pk(mid, it.key)] != null) por[pk(mid, newKey)] = p.por[pk(mid, it.key)];
+      const ord = p.order[mid]?.filter((k) => k !== it.key).map(shiftKey(from, it.idx));
+      return { por, order: ord ? { ...p.order, [mid]: [...ord, newKey] } : p.order };
+    });
+  };
+
   const eat = (mid: MealId, it: DItem, on: boolean) => {
     if (it.kind === 'extra') {
-      if (!on) withUndo(`Removed ${it.n}`, () => patchMeal(mid, (x) => ({ extra: x.extra.filter((_, j) => j !== it.idx) })));
+      // a food the member added: "not consumed" keeps it in the meal as an unchecked card; checking it again logs it
+      if (it.held && on) { haptic.success(); moveExtra(mid, it, false); }
+      else if (!it.held && !on) withUndo(`${it.n} marked as not consumed`, () => moveExtra(mid, it, true));
       return;
     }
     if (on) haptic.success();
@@ -58,7 +84,8 @@ export function useDietActions() {
   const setPor = (mid: MealId, key: string, por: number) => setP((p) => ({ por: { ...p.por, [pk(mid, key)]: por } }));
 
   const applySwap = (mid: MealId, it: DItem, o: Extra, always: boolean) => {
-    if (it.kind === 'extra') patchMeal(mid, (x) => ({ extra: x.extra.map((e, j) => (j === it.idx ? { ...o } : e)) }));
+    if (it.held) patchMeal(mid, (x) => ({ held: (x.held ?? []).map((e, j) => (j === it.idx ? { ...o } : e)) }));
+    else if (it.kind === 'extra') patchMeal(mid, (x) => ({ extra: x.extra.map((e, j) => (j === it.idx ? { ...o } : e)) }));
     else patchMeal(mid, (x) => ({ repl: { ...x.repl, [it.idx]: { ...o } } }));
     setP((p) => { const a = { ...p.always }; if (always) a[pk(mid, it.key)] = true; else delete a[pk(mid, it.key)]; return { always: a }; });
     haptic.success();
@@ -67,10 +94,10 @@ export function useDietActions() {
 
   const deleteExtra = (mid: MealId, it: DItem) => {
     withUndo(`Deleted ${it.n}`, () => {
-      patchMeal(mid, (x) => ({ extra: x.extra.filter((_, j) => j !== it.idx) }));
+      patchMeal(mid, (x) => (it.held ? { held: (x.held ?? []).filter((_, j) => j !== it.idx) } : { extra: x.extra.filter((_, j) => j !== it.idx) }));
       // Later "yours" items shift down by one: keep their portion / order keys in step.
       setP((p) => {
-        const shift = (k: string) => { const m = /^x(\d+)$/.exec(k); if (!m) return k; const j = Number(m[1]); return j > it.idx ? `x${j - 1}` : k; };
+        const shift = shiftKey(it.held ? 'h' : 'x', it.idx);
         const por: Record<string, number> = {};
         Object.entries(p.por).forEach(([k, v]) => { const [m, key] = k.split(':'); if (m !== mid) { por[k] = v; return; } if (key === it.key) return; por[`${m}:${shift(key)}`] = v; });
         const ord = p.order[mid]?.filter((k) => k !== it.key).map(shift);
