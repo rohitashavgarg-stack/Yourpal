@@ -3,6 +3,7 @@ import { CardEdge } from '@/design-system/primitives/CardEdge';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { CreditCard, Download, PauseCircle } from '@/lib/icons';
+import { IncludedFacilities } from '@/features/facilities/IncludedFacilities';
 import { Button, Pressy, Row, Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useStore } from '@/lib/store';
@@ -13,7 +14,7 @@ import { LineRow, ListCard as PayList } from '@/features/shell/parts';
 import { IconBadge } from '@/design-system/primitives/IconBadge';
 import { ProgressSegments } from '@/design-system/primitives/ProgressBar';
 import { Chip } from '@/design-system/primitives/Chip';
-import { useMemberships } from '@/features/gym/memberships';
+import { isClub, useClubMemberships, useMemberships } from '@/features/gym/memberships';
 import { PAUSE_HISTORY, PAUSE_TOTAL } from '@/features/gym/data';
 import { dateLabel, gymStore } from '@/features/gym/state';
 import { useDomain } from '@/lib/domain';
@@ -54,7 +55,9 @@ function PauseTile({ p }: { p: Slot }) {
 export default function MembershipDetail() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const m = useMemberships().find((x) => x.id === id);
+  const gymPlans = useMemberships();
+  const clubPlans = useClubMemberships();
+  const m = [...gymPlans, ...clubPlans].find((x) => x.id === id);
   const { state } = useStore();
   const g = gymStore.use();
   const { d } = useDomain();
@@ -76,7 +79,8 @@ export default function MembershipDetail() {
   // Pauses: the main plan reads the real count; the others have none in the sample.
   const used = m.id === 'm1' ? Math.min(g.pausesUsed, PAUSE_TOTAL) : 0;
   const history = PAUSE_HISTORY.slice(0, used);
-  const showPauses = m.status !== 'Expired';
+  const club = isClub(m) ? m : null;
+  const showPauses = m.status !== 'Expired' && !club; // a Club plan cannot be paused
   const value = (t: string) => <Txt style={{ fontFamily: font.semibold }}>{t}</Txt>;
   // a pause on right now counts as one used: the member's own break on the main plan, or a membership the gym has paused
   const paused = (m.id === 'm1' && d.onBreak) || m.status === 'Paused';
@@ -134,10 +138,13 @@ export default function MembershipDetail() {
       {/* Each part has its own heading and its own list, like Payments. */}
       <Txt v="label" style={{ paddingHorizontal: 6 }}>DETAILS</Txt>
       <PayList>
+        {club ? <LineRow title="Type" right={value('Club membership')} /> : null}
         <LineRow title="Price" right={value(rupees(m.price))} last={!m.transferred} />
         {m.transferred?.from ? <LineRow title="Transferred from" right={value(m.transferred.from)} last={!m.transferred.on} /> : null}
         {m.transferred?.on ? <LineRow title="Transferred on" right={value(m.transferred.on)} last /> : null}
       </PayList>
+
+      {club && <IncludedFacilities plan={club} />}
 
 
       {showPauses && (
@@ -179,7 +186,7 @@ export default function MembershipDetail() {
         ))}
       </PayList>
       {m.payments.length > 0 && <Button kind="secondary" small label={busyId === 'all' ? 'Making your PDF' : 'Download all payments'} icon={<Download size={17} color={c.ink} />} disabled={busyId === 'all'} onPress={download} />}
-      <Hint>Pauses, renewals and plan changes happen at the front desk.</Hint>
+      <Hint>{club ? 'Renewals and plan changes happen at the front desk. A Club plan cannot be paused or transferred.' : 'Pauses, renewals and plan changes happen at the front desk.'}</Hint>
     </SubPage>
   );
 }

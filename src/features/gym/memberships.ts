@@ -3,6 +3,7 @@ import { useStore } from '@/lib/store';
 import { PT_TOTAL } from '@/features/gym/data';
 import { PT_INVITE, ptInviteStore } from '@/features/gym/ptInvite';
 import type { Payment } from '@/features/reports/payments';
+import type { FacilityCaps, FacilityId } from '@/features/facilities/data';
 
 // A member can hold several gym memberships at the same time (for example an annual plan and a quarterly plan),
 // and keeps the old ones as history. These are sample memberships; the real list comes from the gym.
@@ -98,6 +99,36 @@ export function useMemberships(): Membership[] {
   // Plans other members transferred to this member (sample). Which plan, from whom and when comes from the CRM; the name is optional.
   const TRANSFERRED: Record<string, Membership['transferred']> = { m2: { from: 'Rahul Mehta', on: '2 Aug 2026' }, m3: { from: 'Anita Rao', on: '28 Dec 2025' }, m4: { on: '28 May 2025' } };
   return all.map((m) => (TRANSFERRED[m.id] ? { ...m, transferred: TRANSFERRED[m.id] } : m));
+}
+
+/** A Club plan: unlocks the club's facilities. It sits in the same list as a gym plan so its card reads the same.
+ *  Not transferable and not pausable. What the member may book at each facility lives here, so two tiers can differ on the same facility. */
+export type ClubTier = 'Gold';
+export type ClubMembership = Membership & {
+  tier: ClubTier;
+  facilities: FacilityId[];
+  perFacility: Partial<Record<FacilityId, FacilityCaps>>;
+};
+export const isClub = (m: Membership): m is ClubMembership => 'tier' in m;
+
+/** The member's Club plans (sample). Club Gold follows the gym scenario: it is past when the gym membership is. */
+export function useClubMemberships(): ClubMembership[] {
+  const { d } = useDomain();
+  const expired = d.membership === 'Expired';
+  const gold: ClubMembership = {
+    id: 'c1', name: 'Club Gold', tier: 'Gold', price: 6000, start: '1 Sep 2026', end: expired ? '20 Sep 2026' : '31 Aug 2027',
+    status: expired ? 'Expired' : 'Active', pct: expired ? 100 : 7,
+    note: expired ? 'Ended on 20 Sep 2026' : 'Active till 31 Aug 2027', left: expired ? { n: '0', unit: 'days left' } : { n: '11', unit: 'months left' },
+    next: expired ? undefined : { item: 'Club Gold renewal', due: '31 Aug 2027', amount: 6000 },
+    payments: [pay('p9', 'INV-2026-0301', 'Club Gold', '1 Sep 2026', 6000, 'UPI')],
+    facilities: ['pool', 'tabletennis', 'badminton'],
+    perFacility: {
+      pool: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 7, dailyCap: 1, weeklyCap: 4, lastMinuteMinutes: 60, freeCancelMinutes: 120 },
+      tabletennis: { slotMinutes: 45, bookingType: 'Private', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 30, freeCancelMinutes: 120 },
+      badminton: { slotMinutes: 60, bookingType: 'Private', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 60, freeCancelMinutes: 240 },
+    },
+  };
+  return [gold];
 }
 
 /** What the rest of the app reads: Expired when no membership is active (logging pauses), Expiring when every active one is ending soon, otherwise Active. */
