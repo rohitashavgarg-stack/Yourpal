@@ -12,9 +12,10 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { useGymScenarios } from '@/features/gym/state';
-import { MTABS, MTab, Membership, ptKind, tabOf, useMemberships, usePtPackages } from '@/features/gym/memberships';
+import { MTABS, MTab, Membership, isClub, ptKind, tabOf, useClubMemberships, useMemberships, usePtPackages } from '@/features/gym/memberships';
 import { radii, fontSizes } from '@/design-system/tokens';
 import { Chip } from '@/design-system/primitives/Chip';
+import { Pill } from '@/design-system/primitives/Pill';
 
 // A thin bar showing how much of the membership's time has gone.
 export function TimeBar({ pct, warn, paused }: { pct: number; warn?: boolean; paused?: boolean }) {
@@ -50,13 +51,15 @@ export function StatusChip({ m }: { m: Membership }) {
 
 function MembershipCard({ m }: { m: Membership }) {
   const { c } = useTheme();
-  return (
-    <Pressy accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.transferred ? 'transferred, ' : ''}${m.status}. ${m.note}`} onPress={() => router.push({ pathname: '/gym/membership-detail', params: { id: m.id } })} scaleTo={0.985}
-      style={{ borderRadius: radii.lg, backgroundColor: c.cardLift, padding: 16, gap: 10, overflow: 'hidden' }}>
-      {m.status === 'Paused' && <LinearGradient pointerEvents="none" colors={[c.accentSoft, c.cardLift]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
-      <CardEdge radius={radii.lg} />
+  const body = (
+    <>
       <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-        <Txt style={{ flex: 1, fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>{m.name}</Txt>
+        {isClub(m) ? (
+          <View style={{ flex: 1 }}>
+            <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>{m.name}</Txt>
+            <Txt style={{ fontSize: fontSizes.md, color: c.muted }}>Club membership</Txt>
+          </View>
+        ) : <Txt style={{ flex: 1, fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>{m.name}</Txt>}
         <StatusChip m={m} />
       </Row>
       {(m.status === 'Active' || m.status === 'Paused') && <TimeBar pct={m.pct} warn={m.warn} paused={m.status === 'Paused'} />}
@@ -65,6 +68,16 @@ function MembershipCard({ m }: { m: Membership }) {
         <ChevronRight size={18} color={c.muted} />
       </Row>
       <TransferTag m={m} />
+    </>
+  );
+  const open = () => router.push({ pathname: '/gym/membership-detail', params: { id: m.id } });
+  const label = `${m.name}, ${m.transferred ? 'transferred, ' : ''}${m.status}. ${m.note}`;
+  return (
+    <Pressy accessibilityRole="button" accessibilityLabel={label} onPress={open} scaleTo={0.985}
+      style={{ borderRadius: radii.lg, backgroundColor: c.cardLift, padding: 16, gap: 10, overflow: 'hidden' }}>
+      {m.status === 'Paused' && <LinearGradient pointerEvents="none" colors={[c.accentSoft, c.cardLift]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+      <CardEdge radius={radii.lg} />
+      {body}
     </Pressy>
   );
 }
@@ -97,26 +110,37 @@ function ExtraPtCards({ kind }: { kind: 'active' | 'past' }) {
   );
 }
 
+// What kind of plan to show, under the Active, Suspended and Past tabs: everything, gym plans, personal training packs or Club plans.
+type Kind = 'All' | 'Gym' | 'PT' | 'Club';
+const KINDS: Kind[] = ['All', 'Gym', 'PT', 'Club'];
+
 // All of the member's memberships: Active (with the ones that start next), Suspended and Past. A member can have several active at once.
 export default function Memberships() {
   const { c } = useTheme();
   useGymScenarios('Gym · Membership');
-  const all = useMemberships();
+  const all: Membership[] = [...useMemberships(), ...useClubMemberships()]; // gym plans first, then Club plans
   const [tab, setTab] = useState<MTab>('Active');
-  const list = all.filter((m) => tabOf(m) === tab);
+  const [kind, setKind] = useState<Kind>('All');
+  const list = all.filter((m) => tabOf(m) === tab && (kind === 'All' || (kind === 'Club' ? isClub(m) : kind === 'Gym' && !isClub(m))));
+  const showPt = kind === 'All' || kind === 'PT';
+  const ptCount = usePtPackages().filter((x) => tab !== 'Suspended' && ptKind(x) === (tab === 'Active' ? 'active' : 'past')).length; // PT packs on this tab (they have no Suspended)
   return (
     <SubPage title="Memberships" fallback="/gym" backdrop={<TopGlow color={c.accent} />}>
       <Segmented accessibilityLabel="Memberships" value={tab} onChange={setTab} options={MTABS.map((t) => ({ value: t, label: t }))} />
+      {/* four filter chips under the tabs */}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Kind of plan" style={{ flexDirection: 'row', gap: 8 }}>
+        {KINDS.map((k) => <Pill key={k} label={k} on={kind === k} onPress={() => setKind(k)} style={{ height: 36, paddingHorizontal: 16 }} />)}
+      </View>
       {list.filter((m) => m.status !== 'Upcoming').map((m) => <MembershipCard key={m.id} m={m} />)}
-      {tab === 'Active' && <ExtraPtCards kind="active" />}
-      {tab === 'Past' && <ExtraPtCards kind="past" />}
+      {showPt && tab === 'Active' && <ExtraPtCards kind="active" />}
+      {showPt && tab === 'Past' && <ExtraPtCards kind="past" />}
       {list.some((m) => m.status === 'Upcoming') && (
         <View style={{ gap: 10, marginTop: 6 }}>
           <SectionLabel>Starts next</SectionLabel>
           {list.filter((m) => m.status === 'Upcoming').map((m) => <MembershipCard key={m.id} m={m} />)}
         </View>
       )}
-      {!list.length && (
+      {!list.length && !(showPt && ptCount > 0) && (
         <View style={{ padding: 24, borderRadius: radii.lg, backgroundColor: c.cardLift, alignItems: 'center' }}>
 <CardEdge radius={radii.lg} />
           <Txt muted>{tab === 'Suspended' ? 'No suspended memberships.' : tab === 'Past' ? 'No past memberships yet.' : 'No active memberships.'}</Txt>
