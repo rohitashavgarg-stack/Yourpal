@@ -137,3 +137,7 @@ Not value changes, listed so they are not a surprise on the review page:
 ## Tap areas (no visible change)
 
 Raised to 44 px with a hit slop; the drawn size is the same: Snackbar Undo (40 to 44), workout card Undo (34 to 44), tight buttons 40 px incl. the missed-workout answers (40 to 44), week card day columns (about 41 to 45 wide), chat remove-photo (24, slop 10), add-steps (30, slop 10).
+
+## Club membership (Dec 2026)
+
+New plan type "Club membership" in Memberships. Added: the Club Gold plan, the INCLUDED FACILITIES section on its plan page, a facility page with the rules in three lists (slots, booking limits, timing). The Memberships list is now grouped under Gym memberships, Personal training and Club memberships (no filter chips). Also: the Memberships drawer opens in one click (the hidden wait before it shows is gone), and the waiver card no longer nests buttons. Storybook: Patterns/Club membership.
