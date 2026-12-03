@@ -7,7 +7,9 @@ import { Field, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
 import { useOverlay } from '@/components/Overlay';
-import { CATALOG, CatalogItem, FoodCat, MealId, OFTEN, SWAPS } from '@/lib/data';
+import { CATALOG, CatalogItem, FoodCat, MealId, SWAPS } from '@/lib/data';
+import { habitsFor } from '@/features/plans/habits';
+import { Option } from '@/design-system/primitives/Option';
 import { allowedFor, usePlans } from '@/features/plans/store';
 import { mealLog, useDomain } from '@/lib/domain';
 import { useLeaveIfPaused } from '@/lib/logGate';
@@ -37,10 +39,13 @@ export default function FoodLibrary() {
   const related: CatalogItem[] = repl ? (SWAPS[repl.n] ?? SWAPS.any).filter((o) => allowedFor(plans.diet, o.type) && `${o.q} ${o.n}`.toLowerCase() !== `${repl.q} ${repl.n}`.toLowerCase()).map((o) => ({ n: `${o.n}, ${o.q}`, k: o.k, p: o.p, type: o.type, cat: 'Meals' as FoodCat, meals: [mealId] })) : [];
   const pool = [...related, ...CATALOG.filter((x) => !related.some((o) => o.n === x.n))];
   const qq = q.toLowerCase();
-  const often = CATALOG.filter((x) => OFTEN.includes(x.n)).slice(0, 6);
-  const sugg = [...related, ...CATALOG.filter((x) => x.meals.includes(mealId) && !related.some((o) => o.n === x.n))].slice(0, 6);
-  const shelf = [...often, ...sugg.filter((x) => !often.some((o) => o.n === x.n))];
-  const res = qq ? pool.filter((x) => x.n.toLowerCase().includes(qq)) : shelf;
+  // Three shelves from what this member does at this kind of meal: what they ate last time, what they eat often, and what would suit it. Swapping puts the related foods first on Suggested.
+  const H = habitsFor(mealId);
+  const SHELVES = ['Last eaten', 'Often eaten', 'Suggested'] as const;
+  const [cat, setCat] = useState<(typeof SHELVES)[number]>(repl ? 'Suggested' : 'Last eaten');
+  const habits = cat === 'Last eaten' ? H.last : cat === 'Often eaten' ? H.often : [...related.map((food) => ({ food, note: `Instead of ${repl?.n.toLowerCase()}` })), ...H.suggested.filter((h) => !related.some((o) => o.n === h.food.n))];
+  const noteOf = new Map(habits.map((h) => [h.food.n, h.note]));
+  const res = qq ? pool.filter((x) => x.n.toLowerCase().includes(qq)) : habits.map((h) => h.food);
   const picked = pool.filter((x) => sel.includes(x.n));
   const total = picked.reduce((a, x) => a + x.k, 0);
 
@@ -70,14 +75,22 @@ export default function FoodLibrary() {
         <IconButton label="Close" onPress={close} glass><X size={20} color={c.ink} /></IconButton>
       </Row>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
-        {!qq ? <Txt v="label" style={{ paddingHorizontal: 4 }}>YOU OFTEN EAT</Txt> : null}
-        {res.map((f, ix) => {
+        {!qq ? (
+          <Row style={{ gap: 8, paddingBottom: 4 }}>
+            {SHELVES.map((k) => (
+              <Option key={k} selected={cat === k} role="tab" accessibilityLabel={k === 'Suggested' ? `Suggested for ${meal.n.toLowerCase()}` : k} offLine={c.line} radius={round(36)} height={36} padX={14} onPress={() => { haptic.tick(); setCat(k); }}>
+                <Txt style={{ fontSize: fontSizes.md, lineHeight: 20, color: cat === k ? c.bg : c.ink }}>{k}</Txt>
+              </Option>
+            ))}
+          </Row>
+        ) : null}
+        {res.map((f) => {
           const on = sel.includes(f.n);
           const tog = () => setSel((l) => (on ? l.filter((x) => x !== f.n) : [...l, f.n]));
-          const head = !qq && ix === often.length ? <Txt key="sh" v="label" style={{ paddingHorizontal: 4, paddingTop: 8 }}>{`SUGGESTED FOR ${meal.n.toUpperCase()}`}</Txt> : null;
-          return <React.Fragment key={f.n}>{head}<FoodCard state="todo" checked={on} name={f.n} kcal={`${f.k} kcal`} macros={`P ${f.p} g`} onPress={tog} onCheck={tog} checkLabel={f.n} label={f.n} /></React.Fragment>;
+          const why = noteOf.get(f.n);
+          return <FoodCard key={f.n} state="todo" checked={on} name={f.n} kcal={`${f.k} kcal`} macros={why ? `${why}, P ${f.p} g` : `P ${f.p} g`} onPress={tog} onCheck={tog} checkLabel={f.n} label={`${f.n}${why ? `. ${why}` : ''}`} />;
         })}
-        {res.length === 0 && <Txt muted style={{ fontSize: fontSizes.md, paddingVertical: 16 }}>{qq ? 'Nothing in the library matches that. Go back and type it instead.' : 'Nothing here yet.'}</Txt>}
+        {res.length === 0 && <Txt muted style={{ fontSize: fontSizes.md, paddingVertical: 16 }}>{qq ? 'Nothing in the library matches that. Go back and type it instead.' : `Nothing in ${cat.toLowerCase()} yet.`}</Txt>}
       </ScrollView>
       {/* a floating button over the list: no bar behind it and no line above it */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 16) + 6 }}>

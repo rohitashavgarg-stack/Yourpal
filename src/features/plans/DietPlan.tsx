@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/immutability, react-hooks/purity, react-hooks/refs -- reanimated shared values are written from gesture and animation callbacks; Date.now() is read inside event handlers, not during render; refs are read and written in gesture-handler callbacks, not during render */
 import React, { useEffect, useState } from 'react';
 import { useLogGate, useLogsPaused } from '@/lib/logGate';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { Easing, interpolateColor, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -11,7 +11,9 @@ import { ArrowRightLeft, ChevronDown, Clock, Minus, MoreHorizontal, Plus } from 
 import { Button, Card, IconButton, Pressy, Row, Txt } from '@/components/ui';
 import { FoodMark, Tag } from '@/components/bits';
 import { useOverlay } from '@/components/Overlay';
-import { CATALOG, KCAL_TARGET, MACRO_TARGET, MealId, MEALS, OFTEN } from '@/lib/data';
+import { CatalogItem, KCAL_TARGET, MACRO_TARGET, MealId, MEALS } from '@/lib/data';
+import { Habit, habitsFor } from './habits';
+import { Option } from '@/design-system/primitives/Option';
 import { mealLog, totals, useDomain } from '@/lib/domain';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';
@@ -29,7 +31,7 @@ import { isOffTime, suggestAt } from './mealTime';
 import { fmtNum, fmtQty, Qty, splitFood, stepFor, unitLabel } from './qty';
 import { DItem, dietItems, dietTotals, relDay, setP, useCountUp, usePlans } from './store';
 import { PastDiet } from './PastDiet';
-import { radii, fontSizes, fixed } from '@/design-system/tokens';
+import { radii, fontSizes, fixed, round } from '@/design-system/tokens';
 import { Chevron } from '@/design-system/primitives/Chevron';
 import { AmountStepper } from '@/design-system/primitives/AmountStepper';
 import { ProgressBar } from '@/design-system/primitives/ProgressBar';
@@ -172,12 +174,13 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
   const sub = (all ? 'All eaten' : eaten ? `${eaten} of ${total} eaten` : `${items.length} items`) + (simple ? '' : ` · ~${Math.round(kc)} kcal · P ${Math.round(mp)} g`);
   const paused = useLogsPaused();
   const addElse = () => openSheet(<QuickLogSheet mealId={mid} mode="scan" />, { label: 'Ate something else' });
-  // Foods the member often eats, for one-tap logging: the ones that suit this meal first, then the rest of the most eaten. Never one already in this meal.
+  // Quick add: what the member ate the last time at this kind of meal, and what they eat most often. One tap adds it. Never one that is already in this meal.
   const base = (n: string) => n.split(',')[0].trim().toLowerCase();
   const taken = new Set(items.map((i) => base(i.n)));
-  const oftenAll = CATALOG.filter((x) => OFTEN.includes(x.n) && !taken.has(base(x.n)));
-  const often = [...oftenAll.filter((x) => x.meals.includes(mid)), ...oftenAll.filter((x) => !x.meals.includes(mid))].slice(0, 3);
-  const addOften = gate((x: (typeof CATALOG)[number]) => {
+  const habits = habitsFor(mid);
+  const [quick, setQuick] = useState<'last' | 'often'>('last');
+  const quickList = (quick === 'last' ? habits.last : habits.often).filter((h) => !taken.has(base(h.food.n)));
+  const addOften = gate((x: CatalogItem) => {
     const prev = d.meals;
     const cur = mealLog(d, mid);
     set({ meals: { ...d.meals, [mid]: { ...cur, extra: [...cur.extra, { n: x.n, k: x.k, p: x.p, est: false, type: x.type ?? 'veg' }], at: cur.at ?? d.min, skip: false } } });
@@ -211,21 +214,49 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
       {open && (
         <FadeIn style={{ gap: 6, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6 }}>
           {items.map((it) => <ItemRow key={it.key} mid={mid} it={it} simple={simple} />)}
-          {!paused && often.length > 0 && (
-            <View style={{ gap: 8, paddingHorizontal: 6, paddingTop: 6 }}>
-              <Txt v="caption">You often eat</Txt>
-              {often.map((x) => {
-                const cut = x.n.lastIndexOf(', ');
-                const nm = cut > 0 ? x.n.slice(0, cut) : x.n;
-                const am = cut > 0 ? x.n.slice(cut + 2) : '';
-                return <FoodCard key={x.n} compact state="todo" name={nm} type={x.type ?? 'veg'} amountText={am} kcal={`${x.k} kcal`} onPress={() => addOften(x)} onCheck={() => addOften(x)} checkLabel={`Add ${x.n}`} label={`${x.n}, ${x.k} kcal. Tap to add to ${m.n.toLowerCase()}`} />;
-              })}
+          {!paused && (habits.last.length > 0 || habits.often.length > 0) && (
+            <View style={{ gap: 8, paddingTop: 8 }}>
+              {/* two quick lists, one at a time: what was eaten last time and what is eaten often, as small cards to slide through */}
+              <Row style={{ gap: 6, paddingHorizontal: 6 }}>
+                {(['last', 'often'] as const).map((k) => (
+                  <Option key={k} selected={quick === k} role="tab" accessibilityLabel={k === 'last' ? 'Last eaten' : 'Often eaten'} offLine={c.line} radius={round(32)} height={32} padX={12} onPress={() => { haptic.tick(); setQuick(k); }}>
+                    <Txt style={{ fontSize: fontSizes.sm, lineHeight: 18, color: quick === k ? c.bg : c.ink }}>{k === 'last' ? 'Last eaten' : 'Often eaten'}</Txt>
+                  </Option>
+                ))}
+              </Row>
+              {quickList.length > 0 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 6 }}>
+                  {quickList.map((h) => <QuickFood key={h.food.n} h={h} onAdd={() => addOften(h.food)} />)}
+                </ScrollView>
+              ) : <Txt v="caption" style={{ paddingHorizontal: 6 }}>Everything here is already in this meal.</Txt>}
             </View>
           )}
           {!paused && <AteElse onPress={addElse} />}
         </FadeIn>
       )}
     </Card>
+  );
+}
+
+// One food to add in one tap: a small dotted card with the name, the amount and calories, the line that says why it is here and a plus.
+function QuickFood({ h, onAdd }: { h: Habit; onAdd: () => void }) {
+  const { c } = useTheme();
+  const cut = h.food.n.lastIndexOf(', ');
+  const name = cut > 0 ? h.food.n.slice(0, cut) : h.food.n;
+  const amount = cut > 0 ? h.food.n.slice(cut + 2) : '';
+  return (
+    <Pressy accessibilityRole="button" accessibilityLabel={`Add ${h.food.n}, ${h.food.k} kcal. ${h.note}`} onPress={onAdd} scaleTo={0.97}
+      style={{ width: 158, borderRadius: radii.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.chipLine, backgroundColor: c.surface, padding: 10, gap: 4 }}>
+      <Row style={{ gap: 6 }}>
+        <FoodMark type={h.food.type ?? 'veg'} size={12} />
+        <Txt numberOfLines={1} style={{ flex: 1, fontFamily: font.medium, fontSize: fontSizes.md, lineHeight: 20 }}>{name}</Txt>
+      </Row>
+      <Txt v="caption" numberOfLines={1}>{`${amount ? amount + ', ' : ''}${h.food.k} kcal`}</Txt>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+        <Txt v="caption" numberOfLines={1} style={{ flex: 1 }}>{h.note}</Txt>
+        <View style={{ width: 28, height: 28, borderRadius: round(28), backgroundColor: c.surface3, alignItems: 'center', justifyContent: 'center' }}><Plus size={16} color={c.ink} /></View>
+      </Row>
+    </Pressy>
   );
 }
 
