@@ -229,7 +229,7 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
         <FadeIn style={{ gap: 6, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6 }}>
           {items.map((it) => <ItemRow key={it.key} mid={mid} it={it} simple={simple} />)}
           {!paused && lastList.length > 0 && (
-            <View style={{ marginTop: 8, borderRadius: radii.md, backgroundColor: c.surface2, paddingVertical: 8, paddingLeft: 12, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={{ marginTop: 8, borderRadius: radii.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.chipLine, backgroundColor: c.surface, paddingVertical: 8, paddingLeft: 12, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt v="caption">{`Same as ${lastList[0].note === 'Yesterday' ? 'yesterday' : lastList[0].note}`}</Txt>
                 <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => base(h.food.n).replace(/^./, (ch) => ch.toUpperCase())).join(', ')}</Txt>
@@ -262,7 +262,10 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
 function QuickChip({ food, onAdd }: { food: CatalogItem; onAdd: () => void }) {
   const { c } = useTheme();
   const cut = food.n.lastIndexOf(', ');
-  const name = cut > 0 ? food.n.slice(0, cut) : food.n;
+  // the amount comes first, as the plate or cup it is: "1 cup Masala chai", "2 Idli" (pieces are left out)
+  const base = cut > 0 ? food.n.slice(0, cut) : food.n;
+  const amount = cut > 0 ? food.n.slice(cut + 2).replace(/s*pieces?$/i, '') : '';
+  const name = amount ? `${amount} ${base}` : base;
   return (
     <Pressy accessibilityRole="button" accessibilityLabel={`Add ${food.n}, ${food.k} kcal`} onPress={onAdd} scaleTo={0.96}
       style={{ height: 36, paddingHorizontal: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
