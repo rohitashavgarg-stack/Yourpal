@@ -25,6 +25,12 @@ export type SheetProps = {
 
 // What a sheet pins under its scrolling content (the main button), set from inside the content with <SheetFooter>.
 const FooterCtx = createContext<((n: React.ReactNode) => void) | null>(null);
+// A sheet that wants to open at its full height (88% of the screen) says so with useTallSheet(): its box gets that height and its content can fill it with flex, so nothing scrolls.
+const TallCtx = createContext<((v: boolean) => void) | null>(null);
+export function useTallSheet() {
+  const setTall = useContext(TallCtx);
+  useLayoutEffect(() => { setTall?.(true); return () => setTall?.(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 /** Keeps its children at the bottom of the sheet, outside the scroll, so the button stays in view on long lists. */
 export function SheetFooter({ children }: { children: React.ReactNode }) {
@@ -57,6 +63,7 @@ export function Sheet({ children, label, glow, fixed, onClosed, registerClose }:
   const kb = useKeyboardHeight();
   const winH = Dimensions.get('window').height;
   const [h, setH] = useState(700);
+  const [tall, setTall] = useState(false);
   const y = useSharedValue(900);
   const back = useSharedValue(0);
   const reduce = useReduce(); // Reduce Motion: no spring, the value just jumps
@@ -96,7 +103,7 @@ export function Sheet({ children, label, glow, fixed, onClosed, registerClose }:
         accessibilityViewIsModal
         accessibilityLabel={label}
         onLayout={(e) => setH(e.nativeEvent.layout.height)}
-        style={[{ position: 'absolute', left: 0, right: 0, bottom: kb, maxHeight: kb ? Math.max(260, winH - kb - insets.top - 12) : '88%', backgroundColor: c.surface, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden', paddingBottom: kb ? 12 : Math.max(insets.bottom, 16) }, sheetStyle]}
+        style={[{ position: 'absolute', left: 0, right: 0, bottom: kb, maxHeight: kb ? Math.max(260, winH - kb - insets.top - 12) : '88%', ...(tall && !kb ? { height: '88%' } : null), backgroundColor: c.surface, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden', paddingBottom: kb ? 12 : Math.max(insets.bottom, 16) }, sheetStyle]}
       >
         {glow ? (
           <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}>
@@ -117,11 +124,11 @@ export function Sheet({ children, label, glow, fixed, onClosed, registerClose }:
         </GestureDetector>
         {fixed ? (
           <View style={{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }}>
-            <FooterCtx.Provider value={setFooter}>{children}</FooterCtx.Provider>
+            <TallCtx.Provider value={setTall}><FooterCtx.Provider value={setFooter}>{children}</FooterCtx.Provider></TallCtx.Provider>
           </View>
         ) : (
-          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }} keyboardShouldPersistTaps="handled">
-            <FooterCtx.Provider value={setFooter}>{children}</FooterCtx.Provider>
+          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }, tall ? { flexGrow: 1 } : null]} keyboardShouldPersistTaps="handled">
+            <TallCtx.Provider value={setTall}><FooterCtx.Provider value={setFooter}>{children}</FooterCtx.Provider></TallCtx.Provider>
           </ScrollView>
         )}
         {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>{footer}</View> : null}
