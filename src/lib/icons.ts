@@ -122,7 +122,7 @@ export { default as Gauge } from 'lucide-react-native/icons/gauge';
 export { default as Timer } from 'lucide-react-native/icons/timer';
 export { default as Lightbulb } from 'lucide-react-native/icons/lightbulb';
 export { default as TrendingDown } from 'lucide-react-native/icons/trending-down';
-export { default as Waves } from 'lucide-react-native/icons/waves';
+export { default as Waves } from 'lucide-react-native/icons/waves-ladder';
 export { default as Coffee } from 'lucide-react-native/icons/coffee';
 export { default as CalendarPlus } from 'lucide-react-native/icons/calendar-plus';
 export { default as Users } from 'lucide-react-native/icons/users';
