@@ -25,7 +25,7 @@ export default function FoodLibrary() {
   const { d, set } = useDomain();
   const { toast } = useOverlay();
   useLeaveIfPaused();
-  const p = useLocalSearchParams<{ mealId?: MealId; replaceIdx?: string }>();
+  const p = useLocalSearchParams<{ mealId?: MealId; replaceIdx?: string; shelf?: string }>();
   const { p: plans } = usePlans();
   const mealId = (p.mealId ?? 'sn') as MealId;
   const meal = mealById(mealId);
@@ -41,9 +41,9 @@ export default function FoodLibrary() {
   const qq = q.toLowerCase();
   // Three shelves from what this member does at this kind of meal: what they ate last time, what they eat often, and what would suit it. Swapping puts the related foods first on Suggested.
   const H = habitsFor(mealId);
-  const SHELVES = ['Last eaten', 'Often eaten', 'Suggested'] as const;
-  const [cat, setCat] = useState<(typeof SHELVES)[number]>(repl ? 'Suggested' : 'Last eaten');
-  const habits = cat === 'Last eaten' ? H.last : cat === 'Often eaten' ? H.often : [...related.map((food) => ({ food, note: `Instead of ${repl?.n.toLowerCase()}` })), ...H.suggested.filter((h) => !related.some((o) => o.n === h.food.n))];
+  const SHELVES = ['Last eaten', 'Often eaten', 'Suggested', 'All foods'] as const;
+  const [cat, setCat] = useState<(typeof SHELVES)[number]>(p.shelf === 'often' ? 'Often eaten' : p.shelf === 'last' ? 'Last eaten' : p.shelf === 'all' ? 'All foods' : repl ? 'Suggested' : 'Last eaten');
+  const habits = cat === 'All foods' ? [...CATALOG].sort((x, y) => x.n.localeCompare(y.n)).map((food) => ({ food, note: '' })) : cat === 'Last eaten' ? H.last : cat === 'Often eaten' ? H.often : [...related.map((food) => ({ food, note: `Instead of ${repl?.n.toLowerCase()}` })), ...H.suggested.filter((h) => !related.some((o) => o.n === h.food.n))];
   const noteOf = new Map(habits.map((h) => [h.food.n, h.note]));
   const res = qq ? pool.filter((x) => x.n.toLowerCase().includes(qq)) : habits.map((h) => h.food);
   const picked = pool.filter((x) => sel.includes(x.n));
