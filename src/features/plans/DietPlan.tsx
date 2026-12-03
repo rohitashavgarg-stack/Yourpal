@@ -35,6 +35,7 @@ import { Chevron } from '@/design-system/primitives/Chevron';
 import { AmountStepper } from '@/design-system/primitives/AmountStepper';
 import { ProgressBar } from '@/design-system/primitives/ProgressBar';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
+import { CardEdge } from '@/design-system/primitives/CardEdge';
 import { CheckCircle } from '@/design-system/primitives/CheckCircle';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
 
@@ -158,7 +159,7 @@ function ItemRow({ mid, it, simple }: { mid: MealId; it: DItem; simple: boolean 
 
 // ---------- Meal accordion card ----------
 function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const { d, set } = useDomain();
   const { p } = usePlans();
   const A = useDietActions();
@@ -229,7 +230,10 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
         <FadeIn style={{ gap: 6, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6 }}>
           {items.map((it) => <ItemRow key={it.key} mid={mid} it={it} simple={simple} />)}
           {!paused && lastList.length > 0 && (
-            <View style={{ marginTop: 8, borderRadius: radii.md, backgroundColor: isDark ? c.surface : c.surface2, paddingVertical: 8, paddingLeft: 12, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={{ marginTop: 8, borderRadius: radii.md, overflow: 'hidden', minHeight: 64, paddingVertical: 12, paddingLeft: 14, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {/* lighter grey than the meal card, with the thin gradient stroke of a card */}
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.surface3, opacity: 0.8 }} />
+              <CardEdge radius={radii.md} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt v="caption">{`Same as ${lastList[0].note === 'Yesterday' ? 'yesterday' : lastList[0].note}`}</Txt>
                 <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => base(h.food.n).replace(/^./, (ch) => ch.toUpperCase())).join(', ')}</Txt>
@@ -246,7 +250,7 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
               </Row>
             </View>
           )}
-          {!paused && <AteElse onPress={addElse} />}
+          {!paused && <View style={{ marginTop: oftenList.length > 0 ? 14 : 0 }}><AteElse onPress={addElse} /></View>}
         </FadeIn>
       )}
     </Card>
