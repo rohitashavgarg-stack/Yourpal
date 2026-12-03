@@ -7,7 +7,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle } from 'react-native-svg';
 import { router } from 'expo-router';
-import { ArrowRightLeft, ChevronDown, ChevronRight, Clock, MoreHorizontal, Plus } from '@/lib/icons';
+import { ArrowRightLeft, ChevronDown, Clock, MoreHorizontal, Plus } from '@/lib/icons';
 import { Button, Card, IconButton, Pressy, Row, Txt } from '@/components/ui';
 import { FoodMark, Tag } from '@/components/bits';
 import { useOverlay } from '@/components/Overlay';
@@ -158,7 +158,7 @@ function ItemRow({ mid, it, simple }: { mid: MealId; it: DItem; simple: boolean 
 
 // ---------- Meal accordion card ----------
 function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const { d, set } = useDomain();
   const { p } = usePlans();
   const A = useDietActions();
@@ -229,7 +229,7 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
         <FadeIn style={{ gap: 6, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6 }}>
           {items.map((it) => <ItemRow key={it.key} mid={mid} it={it} simple={simple} />)}
           {!paused && lastList.length > 0 && (
-            <View style={{ marginTop: 8, borderRadius: radii.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.chipLine, backgroundColor: c.surface, paddingVertical: 8, paddingLeft: 12, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={{ marginTop: 8, borderRadius: radii.md, backgroundColor: isDark ? c.surface : c.surface2, paddingVertical: 8, paddingLeft: 12, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt v="caption">{`Same as ${lastList[0].note === 'Yesterday' ? 'yesterday' : lastList[0].note}`}</Txt>
                 <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => base(h.food.n).replace(/^./, (ch) => ch.toUpperCase())).join(', ')}</Txt>
@@ -240,14 +240,9 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
           )}
           {!paused && oftenList.length > 0 && (
             <View style={{ gap: 8, paddingHorizontal: 6, paddingTop: 8 }}>
-              <Txt v="caption">{`Often at ${m.n.toLowerCase()}`}</Txt>
+              <Txt v="caption">{`Often ate ${m.n.toLowerCase()}`}</Txt>
               <Row style={{ gap: 8, flexWrap: 'wrap' }}>
                 {oftenList.map((h) => <QuickChip key={h.food.n} food={h.food} onAdd={() => addOften(h.food)} />)}
-                <Pressy accessibilityRole="button" accessibilityLabel={`More foods for ${m.n.toLowerCase()}. Open the food library`} onPress={() => router.push({ pathname: '/food-library', params: { mealId: mid, shelf: 'often' } })} scaleTo={0.96}
-                  style={{ height: 36, paddingLeft: 12, paddingRight: 8, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Txt muted style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 18 }}>More foods</Txt>
-                  <ChevronRight size={14} color={c.muted} />
-                </Pressy>
               </Row>
             </View>
           )}
