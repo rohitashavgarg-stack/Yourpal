@@ -6,7 +6,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Check, Dumbbell, Lock, MoreHorizontal, UtensilsCrossed } from '@/lib/icons';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Lock, MoreHorizontal, UtensilsCrossed } from '@/lib/icons';
 import { TabScreen } from '@/components/TabScreen';
 import { GymHeader } from '@/components/GymHeader';
 import { Pressy, Row, Segmented, Txt } from '@/components/ui';
@@ -22,9 +22,10 @@ import { DietPlan } from '@/features/plans/DietPlan';
 import { DietMenuSheet, PlanMenuSheet } from '@/features/plans/Sheets';
 import { applyCoachUpdate, COACH_HL } from '@/features/plans/content';
 import { haptic } from '@/lib/haptics';
-import { DAYL, DAYN, dateOf, monthOf, dayWorkouts, Diet, resetPlans, setP, usePlans } from '@/features/plans/store';
+import { DAYL, dayDate, dateOf, monthOf, dayWorkouts, Diet, resetPlans, setP, usePlans } from '@/features/plans/store';
+import { PlansCalendarSheet } from '@/features/plans/PlansCalendarSheet';
 import { DayTimeline } from '@/features/plans/DayTimeline';
-import { radii, fontSizes } from '@/design-system/tokens';
+import { radii, fontSizes, round } from '@/design-system/tokens';
 import { Callout } from '@/design-system/primitives/Callout';
 import { IconBadge } from '@/design-system/primitives/IconBadge';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
@@ -32,66 +33,88 @@ import { FadeIn } from '@/design-system/primitives/FadeIn';
 const JUMP: [string, number][] = [['Today (Wed)', TODAY_IDX], ['Past day (Mon)', 0], ['Rest day (Tue)', 1], ['Future (Thu)', 3]];
 
 const WEEKS = [-2, -1, 0, 1, 2, 3]; // two back, this week, three ahead
-const THIS = WEEKS.indexOf(0);
+const CARD_W = 54, CARD_H = 72, MONTH_W = 44, MONTH_SPACE = 6, GAP = 6; // the day cards are 54 by 72; the month card has a little more room on both sides
 
-// Swipe sideways for other weeks. Past weeks have no logged history; future weeks repeat the plan.
+// Every day of those weeks in one row, with a month card (NOV, DEC) where a new month starts. x is where each one begins, to scroll a week to the left edge.
+type StripItem = { k: 'month'; label: string; x: number } | { k: 'day'; wk: number; i: number; x: number };
+const STRIP: StripItem[] = (() => {
+  const out: StripItem[] = [];
+  let x = 0, last = -1;
+  for (const wk of WEEKS) for (let i = 0; i < 7; i++) {
+    const dt = dayDate(i, wk);
+    if (dt.getMonth() !== last) { out.push({ k: 'month', label: dt.toLocaleString('en-US', { month: 'short' }).toUpperCase(), x }); x += MONTH_W + 2 * MONTH_SPACE + GAP; last = dt.getMonth(); }
+    out.push({ k: 'day', wk, i, x }); x += CARD_W + GAP;
+  }
+  return out;
+})();
+const weekX = (wk: number) => (STRIP.find((it) => it.k === 'day' && it.wk === wk && it.i === 0)?.x ?? 0);
+const range = (wk: number) => { const a = dayDate(0, wk), z = dayDate(6, wk); const m = (d: Date) => d.toLocaleString('en-US', { month: 'short' }); return `${a.getDate()} ${m(a)} to ${z.getDate()} ${m(z)}`; };
+
+// The week as a row of day cards you can scroll, with the week's dates above it, arrows to move a week and a calendar behind the dates.
 function DayStrip() {
   const { c } = useTheme();
   const { d } = useDomain();
   const { p } = usePlans();
+  const { openSheet } = useOverlay();
   const isW = p.seg === 'workout';
   const paused = useLogsPaused();
-  const [w, setW] = useState(0);
-  const [page, setPage] = useState(THIS);
   const ref = useRef<ScrollViewInstance>(null);
-  useEffect(() => { if (w > 0) { const t = setTimeout(() => ref.current?.scrollTo({ x: THIS * w, animated: false }), 30); return () => clearTimeout(t); } }, [w]);
-  useEffect(() => { // a deep link to another week brings that week into view
-    const k = WEEKS.indexOf(p.week);
-    if (w > 0 && k >= 0 && k !== page) { ref.current?.scrollTo({ x: k * w, animated: true }); setPage(k); }
-  }, [p.week]);
+  const [ready, setReady] = useState(false);
+  // the strip follows the week on screen: on first layout, and whenever the week changes (arrows, calendar, a deep link)
+  useEffect(() => { const t = setTimeout(() => ref.current?.scrollTo({ x: weekX(p.week), animated: ready }), 30); return () => clearTimeout(t); }, [p.week, ready]);
+  const go = (step: number) => { const k = WEEKS.indexOf(p.week) + step; if (k < 0 || k >= WEEKS.length) return; haptic.tick(); setP({ week: WEEKS[k], wi: -1 }); };
+  const first = p.week <= WEEKS[0], lastWeek = p.week >= WEEKS[WEEKS.length - 1];
   return (
-    <View style={{ marginBottom: 12 }}>
-      <View style={{ paddingVertical: 4 }}>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        <ScrollView showsVerticalScrollIndicator={false} ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} accessibilityLabel="Weeks, swipe for earlier or later weeks" scrollEventThrottle={16}
-          onScroll={(e) => { const k = Math.round(e.nativeEvent.contentOffset.x / (w || 1)); if (k !== page && k >= 0 && k < WEEKS.length) { setPage(k); haptic.tick(); } }}
-          contentOffset={{ x: THIS * (w || 0), y: 0 }}>
-          {WEEKS.map((wk) => (
-            <View key={wk} style={{ width: w || 358, flexDirection: 'row', gap: 4 }}>
-              {DAYN.map((l, i) => {
-                const pw = { ...p, week: wk };
-                const list = dayWorkouts(d, pw, i);
-                const plan = list[0] ?? null;
-                const allDone = list.length > 0 && list.every((x) => !!x.done); // a day is logged when every workout of it is
-                const on = i === p.day && wk === p.week;
-                const isToday = wk === 0 && i === TODAY_IDX;
-                const rel = Math.sign(wk * 7 + i - TODAY_IDX);
-                const dot = isW ? (plan ? c.accent : 'transparent') : rel <= 0 && wk === 0 ? c.good : 'transparent';
-                const logged = isW && allDone;
-                const locked = isW && paused && !!plan && !allDone;
-                const missed = isW && !!plan && !allDone && rel < 0 && wk === 0 && !paused;
-                return (
-                  <Pressy key={i} accessibilityRole="button" accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${DAYL[i]} ${dateOf(i, wk)} ${monthOf(i, wk)}${isToday ? ', today' : ''}${isW ? (plan ? `${locked ? "" : ", " + plan.name}${logged ? ', logged' : locked ? ', locked' : missed ? ', not logged' : ''}` : ', rest day') : ''}`}
-                    onPress={() => setP({ day: i, week: wk, wi: -1 })} scaleTo={0.94}
-                    style={{ flex: 1, height: 66, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? c.ink : 'transparent', borderWidth: isToday ? 1.5 : 0, borderColor: c.accent }}>
-                    <Txt style={{ fontSize: fontSizes.xs2, lineHeight: 14, color: on ? c.bg : c.ink, opacity: 0.7 }}>{l}</Txt>
-                    <Txt style={{ fontFamily: font.semibold, fontSize: 16, lineHeight: 21, color: on ? c.bg : c.ink }}>{dateOf(i, wk)}</Txt>
-                    {/* the mark under the date always gets the same 16 px slot, so a check, a lock or a dot never moves the numbers */}
-                    <View style={{ height: 16, minWidth: 16, alignItems: 'center', justifyContent: 'center' }}>
-                      {locked ? <Lock size={11} color={c.muted} />
-                      : logged ? <IconBadge size={14} bg={c.good}><Check size={9} color={c.bg} strokeWidth={4} /></IconBadge>
-                      : missed ? <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.warn }} />
-                      : <View style={{ width: 4, height: 4, borderRadius: radii.xs, backgroundColor: dot }} />}
-                    </View>
-                  </Pressy>
-                );
-              })}
-            </View>
-          ))}
-        </ScrollView>
-      </View>
-      </View>
+    <View style={{ marginBottom: 12, gap: 12 }}>
+      <Row style={{ justifyContent: 'space-between', paddingHorizontal: 4 }}>
+        <Pressy accessibilityRole="button" accessibilityLabel={`${range(p.week)}. Open the calendar`} onPress={() => openSheet(<PlansCalendarSheet />, { label: 'Pick a day' })} scaleTo={0.97} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+          <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.xl, lineHeight: 28 }}>{range(p.week)}</Txt>
+          <ChevronDown size={18} color={c.muted} />
+        </Pressy>
+        <Row style={{ gap: 8 }}>
+          <IconButton label="Earlier week" onPress={() => go(-1)} disabled={first} size={44} radius={radii.pill}><ChevronLeft size={20} color={first ? c.muted : c.ink} /></IconButton>
+          <IconButton label="Later week" onPress={() => go(1)} disabled={lastWeek} size={44} radius={radii.pill}><ChevronRight size={20} color={lastWeek ? c.muted : c.ink} /></IconButton>
+        </Row>
+      </Row>
+      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Days, scroll for earlier or later weeks" onLayout={() => setReady(true)} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: GAP }}>
+        {STRIP.map((it) => {
+          if (it.k === 'month') {
+            return (
+              <View key={'m' + it.x} accessible accessibilityLabel={it.label} style={{ width: MONTH_W, height: CARD_H, marginHorizontal: MONTH_SPACE, borderRadius: radii.md, backgroundColor: c.surface3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                <Txt style={{ width: CARD_H, textAlign: 'center', transform: [{ rotate: '-90deg' }], fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 19, letterSpacing: 1.5, color: c.muted }}>{it.label}</Txt>
+              </View>
+            );
+          }
+          const { wk, i } = it;
+          const pw = { ...p, week: wk };
+          const list = dayWorkouts(d, pw, i);
+          const plan = list[0] ?? null;
+          const allDone = list.length > 0 && list.every((x) => !!x.done); // a day is logged when every workout of it is
+          const on = i === p.day && wk === p.week;
+          const isToday = wk === 0 && i === TODAY_IDX;
+          const rel = Math.sign(wk * 7 + i - TODAY_IDX);
+          const dot = isW ? (plan ? c.accent : 'transparent') : rel <= 0 && wk === 0 ? c.good : 'transparent';
+          const logged = isW && allDone;
+          const locked = isW && paused && !!plan && !allDone;
+          const missed = isW && !!plan && !allDone && rel < 0 && wk === 0 && !paused;
+          return (
+            <Pressy key={`${wk}:${i}`} accessibilityRole="button" accessibilityState={{ selected: on }}
+              accessibilityLabel={`${DAYL[i]} ${dateOf(i, wk)} ${monthOf(i, wk)}${isToday ? ', today' : ''}${isW ? (plan ? `${locked ? '' : ', ' + plan.name}${logged ? ', logged' : locked ? ', locked' : missed ? ', not logged' : ''}` : ', rest day') : ''}`}
+              onPress={() => setP({ day: i, week: wk, wi: -1 })} scaleTo={0.94}
+              style={{ width: CARD_W, height: CARD_H, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? c.ink : c.surface2, borderWidth: isToday ? 1.5 : 0, borderColor: c.accent }}>
+              <Txt style={{ fontSize: fontSizes.xs2, lineHeight: 14, color: on ? c.bg : c.muted }}>{DAYL[i]}</Txt>
+              <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24, color: on ? c.bg : c.ink }}>{dateOf(i, wk)}</Txt>
+              {/* the mark under the date always gets the same 16 px slot, so a check, a lock or a dot never moves the numbers */}
+              <View style={{ height: 16, minWidth: 16, alignItems: 'center', justifyContent: 'center' }}>
+                {locked ? <Lock size={11} color={c.muted} />
+                : logged ? <IconBadge size={14} bg={c.good}><Check size={9} color={c.bg} strokeWidth={4} /></IconBadge>
+                : missed ? <View style={{ width: 12, height: 12, borderRadius: round(12), borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.warn }} />
+                : <View style={{ width: 4, height: 4, borderRadius: radii.xs, backgroundColor: dot }} />}
+              </View>
+            </Pressy>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }

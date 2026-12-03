@@ -180,11 +180,9 @@ export function NewExercise({ s, e, cur, elapsed, now, onMinimise, onFinish, onM
         {s.rest && <RestPanel docked rest={s.rest} now={now} onAdd30={onAdd30} onSkip={onSkipRest} onDone={onSkipRest} />}
         {cur >= 0 && marked && <Txt v="caption" style={{ textAlign: 'center' }}>{left} set{left === 1 ? '' : 's'} not done · you can come back to them</Txt>}
         <Row style={{ gap: 10 }}>
-          {s.exIdx > 0 && (
-            <IconButton label={`Back to ${prevName}`} onPress={prevEx} scaleTo={0.92} size={56} radius={radii.xl} bg={c.surface} borderWidth={1} borderColor={c.line}>
-              <ChevronLeft size={22} color={c.ink} />
-            </IconButton>
-          )}
+          <IconButton label={`Back to ${prevName}`} onPress={prevEx} scaleTo={0.92} size={56} radius={radii.xl} bg={c.surface} borderWidth={1} borderColor={c.line}>
+            <ChevronLeft size={22} color={c.ink} />
+          </IconButton>
           <Button kind={none ? 'accent' : 'secondary'} label={none ? `Next: ${nextName}` : `Skip to ${nextName}`} onPress={nextEx} style={{ flex: 1 }} />
         </Row>
       </View>
@@ -193,11 +191,11 @@ export function NewExercise({ s, e, cur, elapsed, now, onMinimise, onFinish, onM
 }
 
 // ---------------------------------------------------------------------------------------------
-// Warm-up and cool-down: a simple list with a big plain timer. No clip on top, no back button.
+// Warm-up and cool-down: a simple list with a big plain timer. No clip on top. The cool-down has a back button to the main workout.
 // ---------------------------------------------------------------------------------------------
 const TOTAL_SEC = 240;
-export function NewList({ s, list, now, cool, onToggle, onMain, onFinishNow, onMinimise }: {
-  s: Session; list: ListItem[]; now: number; cool: boolean; onToggle: (id: string, on: boolean) => void; onMain: () => void; onFinishNow: () => void; onMinimise: () => void;
+export function NewList({ s, list, now, cool, onToggle, onMain, onBack, onFinishNow, onMinimise }: {
+  s: Session; list: ListItem[]; now: number; cool: boolean; onToggle: (id: string, on: boolean) => void; onMain: () => void; onBack?: () => void; onFinishNow: () => void; onMinimise: () => void;
 }) {
   const { c } = useTheme();
   const [clip, setClip] = useState<number | null>(null);
@@ -240,8 +238,9 @@ export function NewList({ s, list, now, cool, onToggle, onMain, onFinishNow, onM
         <Row style={{ justifyContent: 'center', gap: 8, paddingVertical: 8 }}>
           <Txt accessibilityLabel={`Total time left ${mmss(left)}`} style={{ fontFamily: font.monoBold, fontSize: 34, lineHeight: 44 }}>{mmss(left).padStart(5, '0')}</Txt>
         </Row>
-      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 4 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: cool ? 12 : 4 }}>
         <Button kind={allDone || cool ? 'accent' : 'primary'} label={cool ? 'Finish workout' : 'Start main workout'} onPress={cool ? onFinishNow : onMain} />
+        {cool && onBack && <Button kind="outline" label="Back" onPress={onBack} />}
         {!cool && (
           <Pressy accessibilityRole="button" onPress={onMain} scaleTo={0.96} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
             <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 21, color: c.ink, opacity: 0.7 }}>Skip warm-up</Txt>

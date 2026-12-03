@@ -98,6 +98,14 @@ export function GrowFrame({ children, handle, onClose, origin, grabber }: { chil
     const under = mine > 0 ? screens[mine - 1] : null;
     if (under) under.style.display = 'flex';
   }, [origin]);
+  // On the web, read the page's size right away, before the first paint, instead of waiting for onLayout and an async measure (that took about 0.3 s, during which the
+  // page sat hidden at opacity 0, so the drawer seemed not to open). The card's position was measured the same way, so the two are in the same space.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || !origin || box) return;
+    const el = root.current as unknown as HTMLElement | null;
+    const r = el?.getBoundingClientRect();
+    if (r && r.width > 0 && r.height > 0) setBox({ x: r.left, y: r.top, w: r.width, h: r.height });
+  }, [origin, box]);
   // leave: the page carries on down and away (the way a drag does), then the real back runs
   const leave = (go: () => void) => {
     if (!origin) {
@@ -140,7 +148,8 @@ export function GrowFrame({ children, handle, onClose, origin, grabber }: { chil
   const style = useAnimatedStyle(() => {
     const away = Math.hypot(dy.value, ox.value); // how far the page is from where it rests, in any direction
     if (!origin && grabber) return { transform: [{ translateY: dy.value }, { translateX: dx.value + ox.value }], borderRadius: 28 * Math.min(1, away / 40) };
-    if (!origin || late) return dx.value > 0 ? { borderRadius: 28 * Math.min(1, dx.value / 40), transform: [{ translateX: dx.value }] } : {};
+    // `late`: the measure took too long and the page was hidden (opacity 0) while waiting. Say opacity 1 out loud: on the web, dropping a style does not undo the earlier opacity 0, and the page would stay open but invisible.
+    if (!origin || late) return dx.value > 0 ? { opacity: 1, borderRadius: 28 * Math.min(1, dx.value / 40), transform: [{ translateX: dx.value }] } : { opacity: 1 };
     if (!box) return { opacity: 0 };
     const t = p.value;
     const pull = Math.min(1, away / 320);

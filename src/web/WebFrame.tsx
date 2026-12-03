@@ -5,7 +5,7 @@ import { useShell } from '@/features/shell/state';
 import { router } from 'expo-router';
 import { workoutUiStore } from '@/features/workout/ui';
 import { newSession } from '@/features/workout/session';
-import { Dimensions, Platform, Pressable, ScrollView, Text, View, type ScaledSize } from 'react-native';
+import { Dimensions, Image, Platform, Pressable, ScrollView, Text, View, type ScaledSize } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useStore } from '@/lib/store';
 import { bucketOf, mealsAt, plannedMin, useDomain } from '@/lib/domain';
@@ -19,7 +19,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createStore } from '@/lib/createStore';
 import { usePathname } from 'expo-router';
-import { Activity, ChartLine, Dumbbell, Flag, Heart, House, LogIn, MapPin, MessageCircle, Minus, Moon, Plus, Smartphone, SlidersHorizontal, Sun, Sunrise, Sunset, UserRound } from '@/lib/icons';
+import { Activity, ChartLine, Dumbbell, Flag, Heart, House, LogIn, MapPin, MessageCircle, Minus, Moon, Plus, Smartphone, SlidersHorizontal, Sun, Sunrise, Sunset, UserRound, X } from '@/lib/icons';
 import { ActionChip, Choice, Dropdown, PanelCard, SwitchChip, P } from '@/web/ControlParts';
 import { SITUATIONS, SITUATION_HINT, Situation, useSituation } from '@/lib/situations';
 import { MISSED_AFTER, missedWkStore } from '@/features/today/WorkoutCard';
@@ -28,12 +28,13 @@ import { subStore } from '@/features/subscriptions/data';
 import { otherWkStore } from '@/features/today/OtherWorkouts';
 import { timeMin } from '@/features/plans/store';
 import { planStore } from '@/lib/planState';
+import { trackerDataStore } from '@/features/trackers/emptyState';
 import { setP as setPlans } from '@/features/plans/store';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';
 
 const PHONE_W = 390, PHONE_H = 844;
 // Which version of the edge-case panel is showing: the first one (a long list) or the structured one (cards).
-export const panelUiStore = createStore(() => ({ version: 'Classic' as 'Classic' | 'Structured' }));
+export const panelUiStore = createStore(() => ({ version: 'Classic' as 'Classic' | 'Structured', tab: 'Day' as 'Day' | 'Member' | 'Device' }));
 
 export function useIsWideWeb() {
   const w = useWindow();
@@ -63,25 +64,40 @@ function useHideScrollbars() {
   }, []);
 }
 
+// The real iPhone picture (assets/device/iphone-frame.png, 854 by 1766): its screen is the transparent rectangle from x 33 to 820 and y 27 to 1738.
+// The app is drawn at its own 390 pt width, scaled to fill that rectangle, and the picture lies on top so the bezel and the Dynamic Island cover the corners.
+const FRAME_W = 854, FRAME_H = 1766, SCREEN = { x: 33, y: 27, w: 787, h: 1711 };
+// The app runs a little under the bezel on both sides (BLEED picture pixels), so a seam of the page can never show between the screen and the frame, whatever the zoom of the browser.
+const BLEED = 12, BLEED_BOTTOM = 14; // the bottom too, so the app meets the bezel there as well
+const APP_W = SCREEN.w + 2 * BLEED;
+const APP_H = Math.round(((SCREEN.h + BLEED_BOTTOM) / APP_W) * PHONE_W); // the app's height in points when its width is 390
+
 export function WebFrame({ children }: { children: React.ReactNode }) {
   useHideScrollbars();
   const win = useWindow();
   const wide = Platform.OS === 'web' && win.width >= 900;
+  // the panel starts open when there is room for it beside the phone, and a button hides or shows it
+  const [panel, setPanel] = useState(win.width >= 1180);
   if (!wide) return <View style={{ flex: 1 }}>{children}</View>;
-  const scale = Math.min(1, (win.height - 48) / (PHONE_H + 24));
+  const k = Math.min(1, (win.height - 32) / FRAME_H); // how much the picture is shrunk to fit the window
+  const appScale = (APP_W * k) / PHONE_W;
   return (
-    <View style={{ flex: 1, backgroundColor: '#E6EAF0', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 28, paddingTop: 24 }}>
-      <View style={{ width: (PHONE_W + 24) * scale, height: (PHONE_H + 24) * scale }}>
-        <View style={{ width: PHONE_W + 24, height: PHONE_H + 24, transform: [{ scale }], transformOrigin: 'top left' as any, borderRadius: 56, backgroundColor: '#15181E', padding: 12, shadowColor: fixed.shadow, shadowOpacity: 0.25, shadowRadius: 40, shadowOffset: { width: 0, height: 24 } }}>
-          <View style={{ width: PHONE_W, height: PHONE_H, borderRadius: 44, overflow: 'hidden' }}>
-            <SafeAreaInsetsContext.Provider value={{ top: 47, bottom: 30, left: 0, right: 0 }}>
-              {children}
-              <StatusBarMock />
-            </SafeAreaInsetsContext.Provider>
+    <View style={{ flex: 1, backgroundColor: P.tint }}>
+      {/* the phone, in the middle of the window */}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: FRAME_W * k, height: FRAME_H * k, borderRadius: 136 * k, shadowColor: fixed.shadow, shadowOpacity: 0.28, shadowRadius: 40, shadowOffset: { width: 0, height: 24 } }}>
+          <View style={{ position: 'absolute', left: (SCREEN.x - BLEED) * k, top: SCREEN.y * k, width: APP_W * k, height: (SCREEN.h + BLEED_BOTTOM) * k, borderRadius: 108 * k, overflow: 'hidden', backgroundColor: fixed.black }}>
+            <View style={{ width: PHONE_W, height: APP_H, transform: [{ scale: appScale }], transformOrigin: 'top left' as any, overflow: 'hidden' }}>
+              <SafeAreaInsetsContext.Provider value={{ top: 50, bottom: 30, left: 0, right: 0 }}>
+                {children}
+                <StatusBarMock />
+              </SafeAreaInsetsContext.Provider>
+            </View>
           </View>
+          <Image pointerEvents="none" accessibilityIgnoresInvertColors source={require('../../assets/device/iphone-frame.png')} style={[{ position: 'absolute', left: 0, top: 0, width: FRAME_W * k, height: FRAME_H * k }]} />
         </View>
       </View>
-      <SidePanel height={(PHONE_H + 24) * scale} phoneW={(PHONE_W + 24) * scale} />
+      <SidePanel open={panel} onToggle={() => setPanel((v) => !v)} />
     </View>
   );
 }
@@ -89,9 +105,8 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
 function StatusBarMock() {
   const { c } = useTheme();
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 30, paddingTop: 6 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 34, paddingTop: 8 }}>
       <Text style={{ fontFamily: font.semibold, fontSize: fontSizes.base, lineHeight: 20, color: c.ink }}>9:41</Text>
-      <View style={{ position: 'absolute', left: 140, top: 11, width: 110, height: 32, borderRadius: radii.md, backgroundColor: fixed.black }} />
       <Text style={{ fontFamily: font.semibold, fontSize: fontSizes.xs, lineHeight: 16, color: c.ink }}>5G  100%</Text>
     </View>
   );
@@ -134,6 +149,7 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
   const shell = useShell();
   const { isDark } = useTheme();
   const plan = planStore.use();
+  const trkData = trackerDataStore.use();
   const { d, set } = useDomain();
   const steps = stepsStore.use();
   const wk = workoutUiStore.use();
@@ -218,6 +234,8 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
         else { rows.find((r) => r.label === 'Missed')!.onPick('Missed workout'); if (v !== 'Missed') missedWkStore.set({ answer: v === 'Moved' ? 'moved' : 'skipped' }); }
         said(`${L1}: ${v}`);
       } },
+    // The trackers on Today with something logged, or on a day when nothing has been logged yet (empty states).
+    { label: 'Tracker data', options: ['Logged', 'Nothing logged'], value: trkData.none ? 'Nothing logged' : 'Logged', onPick: (v: string) => trackerDataStore.set({ none: v === 'Nothing logged' }) },
     { label: 'Plans', options: ['Assigned', 'Not assigned'], value: plan.assigned ? 'Assigned' : 'Not assigned', onPick: (v: string) => { planStore.set({ assigned: v === 'Assigned' }); setPlans({ noPlan: v !== 'Assigned' }); } },
     // The gym waiver: signed (the card is gone from Today) or not signed (the Sign your gym waiver card shows).
     { label: 'Waiver', options: ['Signed', 'Not signed'], value: state.profile.waiver ? 'Signed' : 'Not signed', onPick: (v: string) => setProfile({ waiver: v === 'Signed' ? { signedAt: '10 Nov 2026', path: 'M8 38 C 22 4, 40 66, 56 30 S 88 12, 112 36', w: 120, h: 60 } : undefined }) },
@@ -263,7 +281,6 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
   const row = (label: string) => rows.find((r) => r.label === label)!;
   const seg = (label: string) => { const r = row(label); return <Choice key={label} label={r.label} options={r.options} value={r.value} onPick={r.onPick} />; };
   const path = usePathname();
-  const [open, setOpen] = useState(true);
   const hour = Math.floor(d.min / 60);
   const period = hour >= 21 || hour < 5 ? { label: 'Night', icon: Moon } : hour < 12 ? { label: 'Morning', icon: Sunrise } : hour < 17 ? { label: 'Afternoon', icon: Sun } : { label: 'Evening', icon: Sunset };
   const go = (to: string, name: string) => { router.navigate(to as any); said(`Opened ${name}`); };
@@ -310,6 +327,7 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
       {dd('Membership')}
       {dd('Goal type')}
       {dd('Plans')}
+      {dd('Tracker data')}
       {dd('Subscription payment')}
       {d.hasGym && dd('Waiver')}
       {dd('Meals today')}
@@ -350,24 +368,29 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
       <View style={{ flexDirection: 'row' }}><ActionChip label="Open a workout" onPress={() => row('Open a workout').onPick('Start')} /></View>
     </PanelCard>
   );
-  // One column of four short cards (it was three columns of long ones).
-  const columnsOf: React.ReactNode[][] = [[statusCard, timeCard, situationCard, workoutCard, memberCard, deviceCard, personalCard, goCard]];
+  // Going to a screen is what the panel is used for most, so it is always on top. The rest is in three tabs, so the panel is short: Day (time, situation, workout), Member (who the member is, their plan and trackers), Device (Health, theme, features).
+  const tab = panelUiStore.use().tab;
+  const TABS = [{ k: 'Day' as const, label: 'Day', icon: Sun }, { k: 'Member' as const, label: 'Member', icon: UserRound }, { k: 'Device' as const, label: 'Device', icon: Smartphone }];
+  const columnsOf: React.ReactNode[][] = [[goCard, tab === 'Day' ? [timeCard, situationCard, workoutCard] : tab === 'Member' ? [statusCard, memberCard] : [deviceCard, personalCard]].flat()];
+  const tabs = (
+    <View accessibilityRole="tablist" accessibilityLabel="Panel sections" style={{ flexDirection: 'row', backgroundColor: P.tint, borderRadius: radii.pill, padding: 3, gap: 2 }}>
+      {TABS.map((t) => {
+        const on = t.k === tab;
+        return (
+          <Pressable key={t.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => panelUiStore.set({ tab: t.k })} style={{ flex: 1, height: 34, borderRadius: radii.pill, backgroundColor: on ? P.ink : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <t.icon size={14} color={on ? fixed.white : P.muted} />
+            <Text style={{ fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 18, color: on ? fixed.white : P.muted }}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ backgroundColor: fixed.white, borderRadius: radii.md, borderWidth: 1, borderColor: P.line, paddingVertical: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: P.ink, alignItems: 'center', justifyContent: 'center' }}><SlidersHorizontal size={15} color={fixed.white} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: font.semibold, fontSize: fontSizes.md, lineHeight: 19, letterSpacing: -0.2, color: P.ink }}>Demo controls</Text>
-          <Text style={{ fontFamily: font.regular, fontSize: fontSizes.xs2, lineHeight: 15, color: P.muted }}>Drive the prototype</Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Collapse the controls' : 'Expand the controls'} onPress={() => setOpen((o) => !o)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: P.tint, alignItems: 'center', justifyContent: 'center' }}>
-          {open ? <Minus size={18} color={P.muted} /> : <Plus size={18} color={P.muted} />}
-        </Pressable>
-      </View>
       {!!note && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 20, backgroundColor: '#E6F6EE', borderRadius: radii.sm, paddingVertical: 8, paddingHorizontal: 12, shadowColor: fixed.shadow, shadowOpacity: 0.15, shadowRadius: 8 }}><Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 18, color: '#0F8A5F' }}>✓ {note}</Text></View>}
-      {open && (
+      {(
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          {columnsOf.map((items, i) => <View key={i} style={{ flex: 1, gap: 8, minWidth: 0 }}>{items.map((x, k) => <React.Fragment key={k}>{x}</React.Fragment>)}</View>)}
+          {columnsOf.map((items, i) => <View key={i} style={{ flex: 1, gap: 8, minWidth: 0 }}>{items.map((x, k) => <React.Fragment key={k}>{x}{k === 0 ? tabs : null}</React.Fragment>)}</View>)}
         </View>
       )}
     </View>
@@ -375,14 +398,21 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
 }
 
 // One panel. The wider the window, the more columns it uses (up to three), so it needs little or no scrolling.
-function SidePanel({ height, phoneW }: { height: number; phoneW: number }) {
+function SidePanel({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const win = useWindow();
-  const room = win.width - phoneW - 28 - 32; // what is left beside the phone
-  const width = Math.min(room, 560);
+  const width = Math.min(440, Math.max(320, win.width * 0.3));
   return (
-    <View style={{ width, maxHeight: Math.max(height, win.height - 48), flexGrow: 0, flexShrink: 0 }}>
-      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityLabel="Edge cases and scenarios" style={{ backgroundColor: P.bg, borderRadius: radii.block, borderWidth: 1, borderColor: P.line }} contentContainerStyle={{ padding: 8 }}><PanelBody /></ScrollView>
-    </View>
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Hide the panel' : 'Show the panel'} accessibilityState={{ expanded: open }} onPress={onToggle}
+        style={{ position: 'absolute', top: 16, right: 16, width: 40, height: 40, borderRadius: radii.pill, backgroundColor: P.bg, borderWidth: 1, borderColor: P.line, alignItems: 'center', justifyContent: 'center', zIndex: 30 }}>
+        {open ? <X size={18} color={P.ink} /> : <SlidersHorizontal size={18} color={P.ink} />}
+      </Pressable>
+      {open ? (
+        <View style={{ position: 'absolute', top: 64, right: 16, bottom: 16, width, zIndex: 20 }}>
+          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityLabel="Edge cases and scenarios" style={{ backgroundColor: P.bg, borderRadius: radii.block, borderWidth: 1, borderColor: P.line }} contentContainerStyle={{ padding: 8 }}><PanelBody /></ScrollView>
+        </View>
+      ) : null}
+    </>
   );
 }
 

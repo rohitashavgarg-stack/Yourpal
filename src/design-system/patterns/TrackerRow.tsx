@@ -125,9 +125,11 @@ export type WaterTileProps = {
   onPress: () => void;
   /** The glass-and-plus pill at the top right: adds 250 ml. */
   onAdd: () => void;
+  /** Nothing logged today: the bottle is empty and the card says so. */
+  empty?: boolean;
 };
 
-export function WaterTile({ litres, hit = 0, onPress, onAdd }: WaterTileProps) {
+export function WaterTile({ litres, hit = 0, onPress, onAdd, empty }: WaterTileProps) {
   const ml = Math.round(litres * 1000);
   return (
     <View style={{ width: 160 }}>
@@ -140,6 +142,7 @@ export function WaterTile({ litres, hit = 0, onPress, onAdd }: WaterTileProps) {
           {hit > 0 && <Ripple key={hit} size={40} color={onDark.ripple} width={2} />}
         </View>
         <View style={{ position: 'absolute', right: 16, bottom: 16, alignItems: 'flex-end' }}>
+          {empty ? <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: 'rgba(255,255,255,0.6)' }}>Nothing yet</Txt> : null}
           <Txt style={{ fontFamily: font.displayBold, fontSize: fontSizes.xl3Plus, lineHeight: 39, letterSpacing: -0.8, color: 'rgba(255,255,255,0.9)' }}>{ml.toLocaleString('en-IN')}</Txt>
           <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xl, lineHeight: 26, color: fixed.white }}>ml</Txt>
         </View>
@@ -165,9 +168,11 @@ export type WeightTileProps = {
   /** The last readings, oldest first, ending with today's: drawn as a small line under the number. */
   series: number[];
   onPress: () => void;
+  /** Nothing logged yet: dashes instead of the weight, no line, and a nudge to log it. */
+  empty?: boolean;
 };
 
-export function WeightTile({ kg, delta, series, onPress }: WeightTileProps) {
+export function WeightTile({ kg, delta, series, onPress, empty }: WeightTileProps) {
   const { c, isDark } = useTheme();
   const lo = Math.min(...series) - 0.15, hi = Math.max(...series) + 0.15;
   const W = 160, H = 45; // as wide as the tile (edge to edge), so nothing is stretched and the end dot has room
@@ -180,16 +185,26 @@ export function WeightTile({ kg, delta, series, onPress }: WeightTileProps) {
     <View style={{ width: 160 }}>
     <TrackerTile bg={isDark ? 'rgba(255,255,255,0.05)' : c.surface} shadow={!isDark} label="Weight" a11y={`Weight ${fmt1(kg)} kg, ${delta <= 0 ? 'down' : 'up'} ${Math.abs(delta)} kg this week. Log weight`} onPress={onPress}
       right={<View style={{ height: 32, minWidth: 32, paddingHorizontal: 8, borderRadius: radii.card, backgroundColor: isDark ? GLASS : c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Plus size={16} color={isDark ? fixed.white : c.accentText} /></View>}>
-      <Txt style={{ ...NUM, color: c.ink }}>{fmt1(kg)}<Txt style={{ fontFamily: font.regular, fontSize: fontSizes.basePlus, lineHeight: 22, color: c.muted }}> kg</Txt></Txt>
-      <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: delta <= 0 ? c.good : c.warn }}>{sign} {Math.abs(delta)} kg this week</Txt>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+      <Txt style={{ ...NUM, color: c.ink }}>{empty ? '--' : fmt1(kg)}<Txt style={{ fontFamily: font.regular, fontSize: fontSizes.basePlus, lineHeight: 22, color: c.muted }}> kg</Txt></Txt>
+      {empty ? null : <Txt style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 17, color: delta <= 0 ? c.good : c.warn }}>{sign} {Math.abs(delta)} kg this week</Txt>}
+      {empty ? (
+        // where the weight line will be drawn: a dashed line across the tile that starts in an empty ring, with a soft fade under it
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+          <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+            <Defs><SvgGradient id="wEmpty" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.muted} stopOpacity={0.28} /><Stop offset="1" stopColor={c.muted} stopOpacity={0} /></SvgGradient></Defs>
+            <Path d={`M0 ${H - 32} H${W} V${H} H0 Z`} fill="url(#wEmpty)" />
+            <Path d={`M12 ${H - 32} H${W}`} fill="none" stroke={c.muted} strokeWidth={2} strokeDasharray="6 4" strokeLinecap="round" />
+            <Circle cx={8} cy={H - 32} r={5} fill={isDark ? c.bg : c.surface} stroke={c.muted} strokeWidth={2} />
+          </Svg>
+        </View>
+      ) : <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
         <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           <Defs><SvgGradient id="wArea" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.accent} stopOpacity={0.28} /><Stop offset="1" stopColor={c.accent} stopOpacity={0} /></SvgGradient></Defs>
           <AArea d={area} fill="url(#wArea)" />
           <Path d={line} fill="none" stroke={c.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           <Circle cx={last[0]} cy={last[1]} r={5} fill={fixed.white} stroke={c.accent} strokeWidth={2} />
         </Svg>
-      </View>
+      </View>}
     </TrackerTile>
     </View>
   );
@@ -197,11 +212,21 @@ export function WeightTile({ kg, delta, series, onPress }: WeightTileProps) {
 
 // ---------- Health: heart rate, sleep, active energy ----------
 export type HealthKind = 'hr' | 'sleep' | 'kcal';
-export type HealthTileProps = { kind: HealthKind; onPress: () => void };
+export type HealthTileProps = { kind: HealthKind; onPress: () => void; /** Nothing recorded yet: dashes and one line that says what is missing. */ empty?: boolean };
 
 /** The three watch tiles. The numbers are sample readings until a real wearable feed is wired in. */
-export function HealthTile({ kind, onPress }: HealthTileProps) {
+export function HealthTile({ kind, onPress, empty }: HealthTileProps) {
   const { c } = useTheme();
+  if (empty) {
+    const t = kind === 'hr' ? { bg: c.tHeart, label: 'Heart rate', lc: c.cHeart, line: 'No reading yet' } : kind === 'sleep' ? { bg: c.tSleep, label: 'Sleep', lc: c.cSleep, line: 'No sleep recorded' } : { bg: c.tAct, label: 'Active energy', lc: c.cAct, line: 'No activity yet' };
+    return (
+      <TrackerTile bg={t.bg} label={t.label} labelColor={t.lc} a11y={`${t.label}, ${t.line}. Open details`} onPress={onPress}>
+        <Txt style={{ ...NUM, color: c.muted }}>--</Txt>
+        <Txt v="caption">{t.line}</Txt>
+        <View style={{ height: 10, borderRadius: round(10), backgroundColor: c.surface3, opacity: 0.6, marginTop: 'auto' }} />
+      </TrackerTile>
+    );
+  }
   if (kind === 'hr') {
     return (
       <TrackerTile bg={c.tHeart} label="Heart rate" labelColor={c.cHeart} a11y="Heart rate 72 bpm, open details" onPress={onPress} right={<Beat><HeartIcon color={c.cHeart} /></Beat>}>

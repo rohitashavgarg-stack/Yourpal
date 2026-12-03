@@ -17,7 +17,7 @@ import { useLook } from '@/features/progress/look';
 import { LiftName, progressStore } from '@/features/progress/store';
 import { useProgressScenarios } from '@/features/progress/scenarios';
 import { RangeBar } from '@/features/progress/TrendUI';
-import { addDays, RANGES_NO_DAY, windowOf } from '@/features/progress/trends';
+import { addDays, RANGES, windowOf } from '@/features/progress/trends';
 import { fmtDay } from '@/features/goalv2/model';
 import { radii, fontSizes } from '@/design-system/tokens';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
@@ -35,7 +35,7 @@ export default function LiftDetail() {
   const [w, setW] = useState(0);
   const isPT = state.sc.member === 'PT member';
   const L = LIFT_DATA[ps.lift];
-  // Week shows the days of this week; Month shows 8 weeks and Year all 12 (the points are the heaviest set of each)
+  // Day and Week show the days of that week; Month shows 8 weeks and Year all 12 (the points are the heaviest set of each)
   const daily = ps.range !== 'month' && ps.range !== 'year';
   const weeks = ps.range === 'year' ? 12 : 8;
   const wk = L.v[TOP_WEIGHT];
@@ -73,7 +73,7 @@ export default function LiftDetail() {
   const look = useLook('lifts'); // the amber of the Lifts card
   return (
     <SubPage title="Lifts and PRs" fallback="/progress">
-      <RangeBar ranges={RANGES_NO_DAY} />
+      <RangeBar ranges={RANGES} />
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
         {(Object.keys(LIFT_DATA) as LiftName[]).map((k) => {
           const Ic = LIFT_ICON[k];
