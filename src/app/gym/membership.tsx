@@ -15,7 +15,6 @@ import { useGymScenarios } from '@/features/gym/state';
 import { MTABS, MTab, Membership, isClub, ptKind, tabOf, useClubMemberships, useMemberships, usePtPackages } from '@/features/gym/memberships';
 import { radii, fontSizes } from '@/design-system/tokens';
 import { Chip } from '@/design-system/primitives/Chip';
-import { Pill } from '@/design-system/primitives/Pill';
 
 // A thin bar showing how much of the membership's time has gone.
 export function TimeBar({ pct, warn, paused }: { pct: number; warn?: boolean; paused?: boolean }) {
@@ -110,39 +109,49 @@ function ExtraPtCards({ kind }: { kind: 'active' | 'past' }) {
   );
 }
 
-// What kind of plan to show, under the Active, Suspended and Past tabs: everything, gym plans, personal training packs or Club plans.
-type Kind = 'All' | 'Gym' | 'PT' | 'Club';
-const KINDS: Kind[] = ['All', 'Gym', 'PT', 'Club'];
-
 // All of the member's memberships: Active (with the ones that start next), Suspended and Past. A member can have several active at once.
+// Each kind of plan has its own heading with its plans under it: Gym memberships, Personal training and Club memberships.
 export default function Memberships() {
   const { c } = useTheme();
   useGymScenarios('Gym · Membership');
-  const all: Membership[] = [...useMemberships(), ...useClubMemberships()]; // gym plans first, then Club plans
+  const all: Membership[] = [...useMemberships(), ...useClubMemberships()];
   const [tab, setTab] = useState<MTab>('Active');
-  const [kind, setKind] = useState<Kind>('All');
-  const list = all.filter((m) => tabOf(m) === tab && (kind === 'All' || (kind === 'Club' ? isClub(m) : kind === 'Gym' && !isClub(m))));
-  const showPt = kind === 'All' || kind === 'PT';
+  const list = all.filter((m) => tabOf(m) === tab);
+  const gym = list.filter((m) => !isClub(m) && m.status !== 'Upcoming');
+  const club = list.filter((m) => isClub(m));
+  const upcoming = list.filter((m) => m.status === 'Upcoming');
   const ptCount = usePtPackages().filter((x) => tab !== 'Suspended' && ptKind(x) === (tab === 'Active' ? 'active' : 'past')).length; // PT packs on this tab (they have no Suspended)
+  const empty = gym.length + club.length + upcoming.length + ptCount === 0;
   return (
     <SubPage title="Memberships" fallback="/gym" backdrop={<TopGlow color={c.accent} />}>
       <Segmented accessibilityLabel="Memberships" value={tab} onChange={setTab} options={MTABS.map((t) => ({ value: t, label: t }))} />
-      {/* four filter chips under the tabs */}
-      <View accessibilityRole="radiogroup" accessibilityLabel="Kind of plan" style={{ flexDirection: 'row', gap: 8 }}>
-        {KINDS.map((k) => <Pill key={k} label={k} on={kind === k} onPress={() => setKind(k)} style={{ height: 36, paddingHorizontal: 16 }} />)}
-      </View>
-      {list.filter((m) => m.status !== 'Upcoming').map((m) => <MembershipCard key={m.id} m={m} />)}
-      {showPt && tab === 'Active' && <ExtraPtCards kind="active" />}
-      {showPt && tab === 'Past' && <ExtraPtCards kind="past" />}
-      {list.some((m) => m.status === 'Upcoming') && (
+      {gym.length > 0 && (
         <View style={{ gap: 10, marginTop: 6 }}>
-          <SectionLabel>Starts next</SectionLabel>
-          {list.filter((m) => m.status === 'Upcoming').map((m) => <MembershipCard key={m.id} m={m} />)}
+          <SectionLabel>Gym memberships</SectionLabel>
+          {gym.map((m) => <MembershipCard key={m.id} m={m} />)}
         </View>
       )}
-      {!list.length && !(showPt && ptCount > 0) && (
+      {ptCount > 0 && (
+        <View style={{ gap: 10, marginTop: 6 }}>
+          <SectionLabel>Personal training</SectionLabel>
+          <ExtraPtCards kind={tab === 'Active' ? 'active' : 'past'} />
+        </View>
+      )}
+      {club.length > 0 && (
+        <View style={{ gap: 10, marginTop: 6 }}>
+          <SectionLabel>Club memberships</SectionLabel>
+          {club.map((m) => <MembershipCard key={m.id} m={m} />)}
+        </View>
+      )}
+      {upcoming.length > 0 && (
+        <View style={{ gap: 10, marginTop: 6 }}>
+          <SectionLabel>Starts next</SectionLabel>
+          {upcoming.map((m) => <MembershipCard key={m.id} m={m} />)}
+        </View>
+      )}
+      {empty && (
         <View style={{ padding: 24, borderRadius: radii.lg, backgroundColor: c.cardLift, alignItems: 'center' }}>
-<CardEdge radius={radii.lg} />
+          <CardEdge radius={radii.lg} />
           <Txt muted>{tab === 'Suspended' ? 'No suspended memberships.' : tab === 'Past' ? 'No past memberships yet.' : 'No active memberships.'}</Txt>
         </View>
       )}
