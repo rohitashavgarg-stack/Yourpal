@@ -68,9 +68,9 @@ function useHideScrollbars() {
 // The app is drawn at its own 390 pt width, scaled to fill that rectangle, and the picture lies on top so the bezel and the Dynamic Island cover the corners.
 const FRAME_W = 854, FRAME_H = 1766, SCREEN = { x: 33, y: 27, w: 787, h: 1711 };
 // The app runs a little under the bezel on both sides (BLEED picture pixels), so a seam of the page can never show between the screen and the frame, whatever the zoom of the browser.
-const BLEED = 12;
+const BLEED = 12, BLEED_BOTTOM = 14; // the bottom too, so the app meets the bezel there as well
 const APP_W = SCREEN.w + 2 * BLEED;
-const APP_H = Math.round((SCREEN.h / APP_W) * PHONE_W); // the app's height in points when its width is 390
+const APP_H = Math.round(((SCREEN.h + BLEED_BOTTOM) / APP_W) * PHONE_W); // the app's height in points when its width is 390
 
 export function WebFrame({ children }: { children: React.ReactNode }) {
   useHideScrollbars();
@@ -86,7 +86,7 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
       {/* the phone, in the middle of the window */}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: FRAME_W * k, height: FRAME_H * k, borderRadius: 136 * k, shadowColor: fixed.shadow, shadowOpacity: 0.28, shadowRadius: 40, shadowOffset: { width: 0, height: 24 } }}>
-          <View style={{ position: 'absolute', left: (SCREEN.x - BLEED) * k, top: SCREEN.y * k, width: APP_W * k, height: SCREEN.h * k, borderRadius: 108 * k, overflow: 'hidden', backgroundColor: fixed.black }}>
+          <View style={{ position: 'absolute', left: (SCREEN.x - BLEED) * k, top: SCREEN.y * k, width: APP_W * k, height: (SCREEN.h + BLEED_BOTTOM) * k, borderRadius: 108 * k, overflow: 'hidden', backgroundColor: fixed.black }}>
             <View style={{ width: PHONE_W, height: APP_H, transform: [{ scale: appScale }], transformOrigin: 'top left' as any, overflow: 'hidden' }}>
               <SafeAreaInsetsContext.Provider value={{ top: 50, bottom: 30, left: 0, right: 0 }}>
                 {children}
