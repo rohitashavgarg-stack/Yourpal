@@ -15,7 +15,7 @@ import { mealLog, useDomain } from '@/lib/domain';
 import { useLeaveIfPaused } from '@/lib/logGate';
 import { useTheme } from '@/theme/ThemeProvider';
 import { haptic } from '@/lib/haptics';
-import { fontSizes, round } from '@/design-system/tokens';
+import { font, fontSizes, round } from '@/design-system/tokens';
 import { AmountStepper } from '@/design-system/primitives/AmountStepper';
 import { clearJustCreated, toCatalog, useCustomFoods } from '@/features/plans/customFoods';
 import { fmtQty, parseQty, stepFor } from '@/features/plans/qty';
@@ -105,8 +105,11 @@ export default function FoodLibrary() {
             ))}
           </Row>
         ) : null}
-        {res.map((f) => {
+        {res.map((f, i) => {
           const on = sel.includes(f.n);
+          // the note (Yesterday, Mon, 18 times this month) heads the cards that share it
+          const head = !qq ? noteOf.get(f.n) : undefined;
+          const newHead = !!head && (i === 0 || noteOf.get(res[i - 1].n) !== head);
           const tog = () => setSel((l) => (on ? l.filter((x) => x !== f.n) : [...l, f.n]));
           const why = noteOf.get(f.n);
           const { name, qty } = splitName(f.n);
@@ -116,26 +119,28 @@ export default function FoodLibrary() {
           const max = qty ? Math.max(qty.n * 4, step * 10) : 0;
           const go = (v: number) => { if (!qty) return; const n = Math.min(max, Math.max(step, Math.round(v * 100) / 100)); if (n !== cur) { haptic.tick(); setPor((o) => ({ ...o, [f.n]: n / qty.n })); } };
           const k = Math.round(f.k * m);
-          const macros = `${why ? `${why} · ` : ''}P ${Math.round((f.p) * m)} · C ${Math.round((f.c ?? estC(f.k)) * m)} · F ${Math.round((f.f ?? estF(f.k)) * m)} g`;
+          const macros = `P ${Math.round((f.p) * m)} · C ${Math.round((f.c ?? estC(f.k)) * m)} · F ${Math.round((f.f ?? estF(f.k)) * m)} g`;
           const amountText = qty ? fmtQty(cur, qty.unit) : '';
           return (
-            <FoodCard key={f.n} state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} checkLabel={f.n}
+            <React.Fragment key={f.n}>
+            {newHead ? <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.muted, paddingTop: i === 0 ? 0 : 12, paddingHorizontal: 4 }}>{head}</Txt> : null}
+            <FoodCard state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} checkLabel={f.n}
               amount={qty ? <AmountStepper text={amountText} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} accessibilityLabel={`Amount ${amountText}`} /> : undefined}
               label={`${f.n}${why ? `. ${why}` : ''}`} />
+            </React.Fragment>
           );
         })}
         {res.length === 0 && <Txt muted style={{ fontSize: fontSizes.md, paddingVertical: 16 }}>{qq ? 'Nothing in the library matches that. Go back and type it instead.' : `Nothing in ${cat.toLowerCase()} yet.`}</Txt>}
       </ScrollView>
       {/* a floating button over the list: no bar behind it and no line above it */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 16) + 6 }}>
-        <View style={{ borderRadius: round(60), backgroundColor: c.bg }}>
-          <Row style={{ gap: 10 }}>
-            <IconButton label="Create a food" onPress={() => router.push('/food-new')} glass><Plus size={22} color={c.ink} /></IconButton>
-            <View style={{ flex: 1 }}>
-          <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal to ${meal.n.toLowerCase()}` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />
-            </View>
-          </Row>
-        </View>
+        <Row style={{ gap: 10 }}>
+          <IconButton label="Create a food" onPress={() => router.push('/food-new')} glass><Plus size={22} color={c.ink} /></IconButton>
+          {/* a backing exactly the size of the button, so a dimmed one does not show the cards through it and nothing shows around it */}
+          <View style={{ flex: 1, borderRadius: round(60), backgroundColor: picked.length ? 'transparent' : c.bg }}>
+            <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal to ${meal.n.toLowerCase()}` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />
+          </View>
+        </Row>
       </View>
     </KeyboardAvoidingView>
   );
