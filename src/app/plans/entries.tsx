@@ -27,11 +27,12 @@ export default function EditLoggedEntries() {
   const { d, set } = useDomain();
   const { p } = usePlans();
   const { toast } = useOverlay();
-  const q = useLocalSearchParams<{ day?: string; week?: string }>();
+  const q = useLocalSearchParams<{ day?: string; week?: string; wi?: string }>();
   const day = Number(q.day ?? p.day);
   const week = Number(q.week ?? p.week);
-  const plan = dayPlan(d, { ...p, week }, day);
-  const key = `${week}:${day}`;
+  const wi = Number(q.wi ?? p.wi); // which workout of the day, when it has more than one
+  const plan = dayPlan(d, { ...p, week, wi }, day);
+  const key = wi > 0 ? `${week}:${day}:${wi}` : `${week}:${day}`;
   const saved = d.pastLogs[key];
   const [initial] = useState(() => JSON.stringify(Object.fromEntries((plan?.ex ?? []).map((e) => [e.id, saved?.sets?.[e.id] ?? asPlanned(e)]))) + `|${saved?.a ?? minutesOf(plan?.time)}|${saved ? saved.b - saved.a : 45}`);
   const [logged, setLogged] = useState<Record<string, LoggedSet[]>>(() => Object.fromEntries((plan?.ex ?? []).map((e) => [e.id, saved?.sets?.[e.id] ?? asPlanned(e)])));

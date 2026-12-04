@@ -6,14 +6,15 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Lock, MoreHorizontal, UtensilsCrossed } from '@/lib/icons';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Donut, Dumbbell, Lock, MoreHorizontal, Moon, UtensilsCrossed } from '@/lib/icons';
 import { TabScreen } from '@/components/TabScreen';
 import { GymHeader } from '@/components/GymHeader';
 import { Pressy, Row, Segmented, Txt } from '@/components/ui';
 import { IconButton } from '@/design-system/primitives/Button';
 import { useOverlay } from '@/components/Overlay';
 import { basePlans, TODAY_IDX } from '@/lib/data';
-import { useDomain } from '@/lib/domain';
+import { mealLog, useDomain } from '@/lib/domain';
+import { MEALS } from '@/lib/data';
 import { useScenarios } from '@/lib/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';
@@ -22,7 +23,8 @@ import { DietPlan } from '@/features/plans/DietPlan';
 import { DietMenuSheet, PlanMenuSheet } from '@/features/plans/Sheets';
 import { applyCoachUpdate, COACH_HL } from '@/features/plans/content';
 import { haptic } from '@/lib/haptics';
-import { DAYL, dayDate, dateOf, monthOf, dayWorkouts, Diet, resetPlans, setP, usePlans } from '@/features/plans/store';
+import { DAYL, dayDate, dateOf, monthOf, dayWorkouts, Diet, relDay, resetPlans, setP, usePlans } from '@/features/plans/store';
+import { StickyDietEdit, usePastDayLogged } from '@/features/plans/PastDiet';
 import { PlansCalendarSheet } from '@/features/plans/PlansCalendarSheet';
 import { DayTimeline } from '@/features/plans/DayTimeline';
 import { radii, fontSizes, round } from '@/design-system/tokens';
@@ -58,6 +60,7 @@ function DayStrip() {
   const { openSheet } = useOverlay();
   const isW = p.seg === 'workout';
   const paused = useLogsPaused();
+  const pastLogged = usePastDayLogged();
   const ref = useRef<ScrollViewInstance>(null);
   const [ready, setReady] = useState(false);
   // the strip follows the week on screen: on first layout, and whenever the week changes (arrows, calendar, a deep link)
@@ -93,10 +96,14 @@ function DayStrip() {
           const on = i === p.day && wk === p.week;
           const isToday = wk === 0 && i === TODAY_IDX;
           const rel = Math.sign(wk * 7 + i - TODAY_IDX);
-          const dot = isW ? (plan ? c.accent : 'transparent') : rel <= 0 && wk === 0 ? c.good : 'transparent';
+          // workout: a check when logged, a moon on a rest day. diet: a check once a meal is logged, a doughnut when there is no diet plan, a blue dot for a planned day
+          const dietLogged = !isW && !p.noPlan && (rel < 0 ? pastLogged(wk, i) : rel === 0 && wk === 0 ? MEALS.some((m) => mealLog(d, m.id).at != null) : false);
+          const dot = isW ? (plan ? c.accent : 'transparent') : !p.noPlan ? c.accent : 'transparent';
           const logged = isW && allDone;
           const locked = isW && paused && !!plan && !allDone;
-          const missed = isW && !!plan && !allDone && rel < 0 && wk === 0 && !paused;
+          const missed = (isW ? !!plan && !allDone && rel < 0 && wk === 0 : !p.noPlan && !dietLogged && rel < 0) && !paused;
+          const rest = isW && !plan;
+          const noDiet = !isW && p.noPlan;
           return (
             <Pressy key={`${wk}:${i}`} accessibilityRole="button" accessibilityState={{ selected: on }}
               accessibilityLabel={`${DAYL[i]} ${dateOf(i, wk)} ${monthOf(i, wk)}${isToday ? ', today' : ''}${isW ? (plan ? `${locked ? '' : ', ' + plan.name}${logged ? ', logged' : locked ? ', locked' : missed ? ', not logged' : ''}` : ', rest day') : ''}`}
@@ -107,7 +114,9 @@ function DayStrip() {
               {/* the mark under the date always gets the same 16 px slot, so a check, a lock or a dot never moves the numbers */}
               <View style={{ height: 16, minWidth: 16, alignItems: 'center', justifyContent: 'center' }}>
                 {locked ? <Lock size={11} color={c.muted} />
-                : logged ? <IconBadge size={14} bg={c.good}><Check size={9} color={c.bg} strokeWidth={4} /></IconBadge>
+                : logged || dietLogged ? <IconBadge size={14} bg={c.good}><Check size={9} color={c.bg} strokeWidth={4} /></IconBadge>
+                : rest ? <Moon size={12} color={on ? c.bg : c.muted} />
+                : noDiet ? <Donut size={12} color={on ? c.bg : c.muted} />
                 : missed ? <View style={{ width: 12, height: 12, borderRadius: round(12), borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.warn }} />
                 : <View style={{ width: 4, height: 4, borderRadius: radii.xs, backgroundColor: dot }} />}
               </View>
@@ -170,6 +179,7 @@ export default function Plans() {
   const canStart = useCanStart() && !paused && !multi;
   const canLog = useCanLog() && !paused && !multi;
   const canEdit = useCanEdit() && !paused && !multi;
+  const canEditDiet = !isW && !p.noPlan && relDay(p) < 0 && !paused; // a past day's meals can be changed too
   const insets = useSafeAreaInsets();
   const sy = useSharedValue(0);
   const startRef = useRef<ViewInstance>(null);
@@ -180,7 +190,7 @@ export default function Plans() {
   useAnimatedReaction(() => Math.round(sy.value / 12), (v, prev) => { if (v !== prev) scheduleOnRN(check); }, [under]);
   return (
     <View style={{ flex: 1 }}>
-    <TabScreen title="Plans" scrollY={sy} header={<GymHeader />} compactTitle={false} bottomPad={canStart || canLog || canEdit ? 190 : 130} titleRight={(
+    <TabScreen title="Plans" scrollY={sy} header={<GymHeader />} compactTitle={false} bottomPad={canStart || canLog || canEdit || canEditDiet ? 190 : 130} titleRight={(
       <Row style={{ gap: 8 }}>
         <Segmented iconOnly edge accessibilityLabel="Plan type" value={p.seg} onChange={(v) => setP({ seg: v })}
           options={[{ value: 'workout', label: 'Workout' }, { value: 'diet', label: 'Diet' }]}
@@ -213,6 +223,7 @@ export default function Plans() {
     </TabScreen>
     {floating && (canStart ? <StickyStart /> : canLog ? <StickyLog /> : null)}
     {canEdit && <StickyEdit />}
+    {canEditDiet && <StickyDietEdit />}
     </View>
   );
 }
