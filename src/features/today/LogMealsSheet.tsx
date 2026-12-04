@@ -19,6 +19,7 @@ import { AmountStepper } from '@/design-system/primitives/AmountStepper';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
 import { toastCopy } from '@/lib/microcopy';
 import { TimeSheet } from '@/features/plans/TimeSheet';
+import { QuickChip } from '@/features/plans/QuickChip';
 
 // What the sheet edits before it is saved: which planned foods were eaten, how much of each, and the foods added with "Ate something else".
 export type MealDraft = { eaten: number[]; por: Record<number, number>; extra: Extra[] };
@@ -122,13 +123,10 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
         })}
         {often.length ? (
           <View style={{ gap: 8 }}>
-            <Txt v="caption">You often eat</Txt>
-            {often.map((x) => {
-              const cut = x.n.lastIndexOf(', ');
-              const nm = cut > 0 ? x.n.slice(0, cut) : x.n;
-              const am = cut > 0 ? x.n.slice(cut + 2) : '';
-              return <FoodCard key={x.n} compact state="todo" name={nm} type={x.type ?? 'veg'} amountText={am} kcal={`${x.k} kcal`} onPress={() => addOften(x)} onCheck={() => addOften(x)} checkLabel={`Add ${x.n}`} label={`${x.n}, ${x.k} kcal. Tap to add to ${m.n.toLowerCase()}`} />;
-            })}
+            <Txt v="caption" style={{ paddingHorizontal: 6 }}>{`Often ate ${m.n.toLowerCase()}`}</Txt>
+            <Row style={{ gap: 8, flexWrap: 'wrap', paddingHorizontal: 6 }}>
+              {often.map((x) => <QuickChip key={x.n} food={x} onAdd={() => addOften(x)} />)}
+            </Row>
           </View>
         ) : null}
         <Row style={{ gap: 8 }}>
