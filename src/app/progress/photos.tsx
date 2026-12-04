@@ -17,7 +17,7 @@ import { useLook } from '@/features/progress/look';
 import { progressStore } from '@/features/progress/store';
 import { AFTER_PHOTO, BEFORE_PHOTO, photoOf } from '@/features/progress/photoAssets';
 import { useProgressScenarios } from '@/features/progress/scenarios';
-import { radii, fontSizes, fixed } from '@/design-system/tokens';
+import { font, radii, fontSizes, fixed } from '@/design-system/tokens';
 import { IconBadge } from '@/design-system/primitives/IconBadge';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
 
@@ -85,7 +85,7 @@ function Compare({ latest }: { latest: string }) {
 
 export default function Photos() {
   const { c } = useTheme();
-  const { toast, openMenu } = useOverlay();
+  const { toast, openMenu, openSheet, closeSheet } = useOverlay();
   const ps = progressStore.use();
   const [zoom, setZoom] = useState<number | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -94,7 +94,33 @@ export default function Photos() {
     { label: 'Photos', options: ['Two', 'One only'], value: ps.photos.length < 2 ? 'One only' : 'Two', onPick: (v) => { progressStore.set({ photos: v === 'Two' ? [{ d: 'Sep 2' }, { d: 'Sep 30' }] : [{ d: 'Sep 2' }] }); setComparing(false); } },
   ], [], [comparing, ps.photos.length]);
 
-  const add = () => { progressStore.set({ photos: [...ps.photos, { d: 'Today', fresh: true }] }); haptic.success(); toast('Photo saved privately on this phone'); };
+  // before a photo is added the member chooses who sees it: only them, or Coach Vikram too
+  const save = (shared: boolean) => { progressStore.set({ photos: [...ps.photos, { d: 'Today', fresh: true, shared }] }); haptic.success(); toast(shared ? 'Photo saved and shared with Coach Vikram' : 'Photo saved privately on this phone'); };
+  const add = () => openSheet(
+    <View style={{ gap: 16 }}>
+      <View style={{ gap: 4 }}>
+        <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>Who can see this photo?</Txt>
+        <Txt v="caption">You can change this later by holding the photo.</Txt>
+      </View>
+      <View style={{ gap: 10 }}>
+        <Pressy accessibilityRole="button" accessibilityLabel="Keep private. Only you can see it" onPress={() => closeSheet(() => save(false))} scaleTo={0.98}
+          style={{ minHeight: 72, borderRadius: radii.md, backgroundColor: c.surface2, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <IconBadge size={40} bg={c.surface3}><Lock size={18} color={c.ink} /></IconBadge>
+          <View style={{ flex: 1 }}>
+            <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base, lineHeight: 22 }}>Keep private</Txt>
+            <Txt v="caption">Only you can see it</Txt>
+          </View>
+        </Pressy>
+        <Pressy accessibilityRole="button" accessibilityLabel="Share with Coach Vikram" onPress={() => closeSheet(() => save(true))} scaleTo={0.98}
+          style={{ minHeight: 72, borderRadius: radii.md, backgroundColor: c.surface2, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <IconBadge size={40} bg={c.surface3}><Eye size={18} color={c.ink} /></IconBadge>
+          <View style={{ flex: 1 }}>
+            <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base, lineHeight: 22 }}>Share with Coach Vikram</Txt>
+            <Txt v="caption">Your coach can see it</Txt>
+          </View>
+        </Pressy>
+      </View>
+    </View>, { label: 'Add photo' });
   // Each photo is private until you share it. Sharing shows that one photo to Coach Vikram; the rest stay private.
   const setShared = (i: number, shared: boolean) => {
     const before = ps.photos;
