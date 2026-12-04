@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X } from '@/lib/icons';
+import { Plus, X } from '@/lib/icons';
 import { Field, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
@@ -16,7 +16,15 @@ import { useLeaveIfPaused } from '@/lib/logGate';
 import { useTheme } from '@/theme/ThemeProvider';
 import { haptic } from '@/lib/haptics';
 import { fontSizes, round } from '@/design-system/tokens';
+import { AmountStepper } from '@/design-system/primitives/AmountStepper';
+import { clearJustCreated, toCatalog, useCustomFoods } from '@/features/plans/customFoods';
+import { fmtQty, parseQty, stepFor } from '@/features/plans/qty';
 import { mealById } from '@/features/today/meals';
+
+// A food in the library is "Name, amount": the name, and how much of it ("1 plate"). The amount can be changed on the card before the food is added.
+const splitName = (n: string) => { const i = n.lastIndexOf(', '); return i > 0 ? { name: n.slice(0, i), qty: parseQty(n.slice(i + 2)) } : { name: n, qty: null }; };
+const estC = (k: number) => Math.round((k * 0.5) / 4);
+const estF = (k: number) => Math.round((k * 0.3) / 9);
 
 // The food library as a full page: search, tick what you ate, add it to the meal.
 export default function FoodLibrary() {
@@ -33,20 +41,33 @@ export default function FoodLibrary() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string[]>([]);
+  const [por, setPor] = useState<Record<string, number>>({}); // how much of the usual amount, by food: 1 is as listed
   // Swapping a planned item: the shelf Suggested comes first and holds what is related to that item. Logging something else: Most eaten comes first.
   const replaceIdx = p.replaceIdx != null ? Number(p.replaceIdx) : null;
   const repl = replaceIdx != null ? meal.items[replaceIdx] : null;
   const related: CatalogItem[] = repl ? (SWAPS[repl.n] ?? SWAPS.any).filter((o) => allowedFor(plans.diet, o.type) && `${o.q} ${o.n}`.toLowerCase() !== `${repl.q} ${repl.n}`.toLowerCase()).map((o) => ({ n: `${o.n}, ${o.q}`, k: o.k, p: o.p, type: o.type, cat: 'Meals' as FoodCat, meals: [mealId] })) : [];
-  const pool = [...related, ...CATALOG.filter((x) => !related.some((o) => o.n === x.n))];
+  const custom = useCustomFoods();
+  const mine: CatalogItem[] = custom.list.map(toCatalog);
+  const pool = [...mine, ...related, ...CATALOG.filter((x) => !related.some((o) => o.n === x.n))];
   const qq = q.toLowerCase();
   // Three shelves from what this member does at this kind of meal: what they ate last time, what they eat often, and what would suit it. Swapping puts the related foods first on Suggested.
   const H = habitsFor(mealId);
   const SHELVES = ['Last eaten', 'Often eaten', 'Suggested', 'All foods'] as const;
   const [cat, setCat] = useState<(typeof SHELVES)[number]>(p.shelf === 'often' ? 'Often eaten' : p.shelf === 'last' ? 'Last eaten' : p.shelf === 'all' ? 'All foods' : repl ? 'Suggested' : 'Last eaten');
-  const habits = cat === 'All foods' ? [...CATALOG].sort((x, y) => x.n.localeCompare(y.n)).map((food) => ({ food, note: '' })) : cat === 'Last eaten' ? H.last : cat === 'Often eaten' ? H.often : [...related.map((food) => ({ food, note: `Instead of ${repl?.n.toLowerCase()}` })), ...H.suggested.filter((h) => !related.some((o) => o.n === h.food.n))];
+  const habits = cat === 'All foods' ? [...mine, ...[...CATALOG].sort((x, y) => x.n.localeCompare(y.n))].map((food) => ({ food, note: '' })) : cat === 'Last eaten' ? H.last : cat === 'Often eaten' ? H.often : [...related.map((food) => ({ food, note: `Instead of ${repl?.n.toLowerCase()}` })), ...H.suggested.filter((h) => !related.some((o) => o.n === h.food.n))];
   const noteOf = new Map(habits.map((h) => [h.food.n, h.note]));
+  // a food just made on the Create food page comes back picked, on All foods where it is the first one
+  const [seen, setSeen] = useState<string | null>(null);
+  if (custom.justCreated && custom.justCreated !== seen) { setSeen(custom.justCreated); setCat('All foods'); setSel((l) => (l.includes(custom.justCreated!) ? l : [...l, custom.justCreated!])); }
+  useEffect(() => { if (custom.justCreated) clearJustCreated(); }, [custom.justCreated]);
   const res = qq ? pool.filter((x) => x.n.toLowerCase().includes(qq)) : habits.map((h) => h.food);
-  const picked = pool.filter((x) => sel.includes(x.n));
+  // each picked food at the amount chosen on its card: the name and the numbers follow the amount
+  const scaled = (x: CatalogItem) => {
+    const m = por[x.n] ?? 1;
+    const { name, qty } = splitName(x.n);
+    return { ...x, n: qty ? `${name}, ${fmtQty(Math.round(qty.n * m * 100) / 100, qty.unit)}` : x.n, k: Math.round(x.k * m), p: Math.round(x.p * m) };
+  };
+  const picked = pool.filter((x) => sel.includes(x.n)).map(scaled);
   const total = picked.reduce((a, x) => a + x.k, 0);
 
   const add = () => {
@@ -88,14 +109,32 @@ export default function FoodLibrary() {
           const on = sel.includes(f.n);
           const tog = () => setSel((l) => (on ? l.filter((x) => x !== f.n) : [...l, f.n]));
           const why = noteOf.get(f.n);
-          return <FoodCard key={f.n} state="todo" checked={on} name={f.n} kcal={`${f.k} kcal`} macros={why ? `${why}, P ${f.p} g` : `P ${f.p} g`} onPress={tog} onCheck={tog} checkLabel={f.n} label={`${f.n}${why ? `. ${why}` : ''}`} />;
+          const { name, qty } = splitName(f.n);
+          const m = por[f.n] ?? 1;
+          const step = qty ? stepFor(qty.unit) : 0;
+          const cur = qty ? Math.round(qty.n * m * 100) / 100 : 0;
+          const max = qty ? Math.max(qty.n * 4, step * 10) : 0;
+          const go = (v: number) => { if (!qty) return; const n = Math.min(max, Math.max(step, Math.round(v * 100) / 100)); if (n !== cur) { haptic.tick(); setPor((o) => ({ ...o, [f.n]: n / qty.n })); } };
+          const k = Math.round(f.k * m);
+          const macros = `P ${Math.round((f.p) * m)} · C ${Math.round((f.c ?? estC(f.k)) * m)} · F ${Math.round((f.f ?? estF(f.k)) * m)} g`;
+          const amountText = qty ? fmtQty(cur, qty.unit) : '';
+          return (
+            <FoodCard key={f.n} state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} checkLabel={f.n}
+              amount={qty ? <AmountStepper text={amountText} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} accessibilityLabel={`Amount ${amountText}`} /> : undefined}
+              label={`${f.n}${why ? `. ${why}` : ''}`} />
+          );
         })}
         {res.length === 0 && <Txt muted style={{ fontSize: fontSizes.md, paddingVertical: 16 }}>{qq ? 'Nothing in the library matches that. Go back and type it instead.' : `Nothing in ${cat.toLowerCase()} yet.`}</Txt>}
       </ScrollView>
       {/* a floating button over the list: no bar behind it and no line above it */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 16) + 6 }}>
         <View style={{ borderRadius: round(60), backgroundColor: c.bg }}>
+          <Row style={{ gap: 10 }}>
+            <IconButton label="Create a food" onPress={() => router.push('/food-new')} glass><Plus size={22} color={c.ink} /></IconButton>
+            <View style={{ flex: 1 }}>
           <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal to ${meal.n.toLowerCase()}` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />
+            </View>
+          </Row>
         </View>
       </View>
     </KeyboardAvoidingView>

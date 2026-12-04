@@ -129,3 +129,4 @@ export { default as Users } from 'lucide-react-native/icons/users';
 export { default as Repeat } from 'lucide-react-native/icons/repeat';
 export { default as Hourglass } from 'lucide-react-native/icons/hourglass';
 export { default as CalendarX } from 'lucide-react-native/icons/calendar-x';
+export { default as Pencil } from 'lucide-react-native/icons/pencil';
