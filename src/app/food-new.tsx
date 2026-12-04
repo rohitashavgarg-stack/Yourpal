@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
+import type { ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, ChevronDown, Pencil, Plus, Trash2, X } from '@/lib/icons';
+import { Beef, Camera, Check, ChevronDown, Egg, Leaf, Pencil, Plus, Sprout, Trash2, X } from '@/lib/icons';
+import { ProgressiveBlur } from '@/components/Glass';
 import { Field, Pressy, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
 import { Option } from '@/design-system/primitives/Option';
@@ -16,11 +18,11 @@ import { createFood, DietKind, FOOD_UNITS, Ingredient, Micro } from '@/features/
 
 // Create a food on a page of its own: photo, name, serving, diet type, calories and macros, micros and ingredients.
 // The new food joins the food library and is there picked when this page closes.
-const DIETS: { k: DietKind; label: string }[] = [
-  { k: 'veg', label: 'Veg' },
-  { k: 'egg', label: 'Eggetarian' },
-  { k: 'non', label: 'Non-veg' },
-  { k: 'vegan', label: 'Vegan' },
+const DIETS: { k: DietKind; label: string; Icon: typeof Leaf; tone: (t: ReturnType<typeof useTheme>) => string }[] = [
+  { k: 'veg', label: 'Veg', Icon: Leaf, tone: (t) => t.c.good },
+  { k: 'egg', label: 'Eggetarian', Icon: Egg, tone: (t) => t.c.warn },
+  { k: 'non', label: 'Non-veg', Icon: Beef, tone: (t) => t.s.danger.fg },
+  { k: 'vegan', label: 'Vegan', Icon: Sprout, tone: (t) => t.c.good },
 ];
 const MICRO_UNITS = ['mg', 'µg', 'g'];
 const rid = () => Math.random().toString(36).slice(2, 8);
@@ -32,44 +34,72 @@ function Label({ children }: { children: React.ReactNode }) {
   return <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.base, lineHeight: 22, marginBottom: 10 }}>{children}</Txt>;
 }
 
-// the unit of a quantity: a field that opens a list of units
+// the unit of a quantity: a field that opens a glass menu of units beside it, not a bottom sheet
 function UnitPick({ value, options, onChange, label }: { value: string; options: string[]; onChange: (u: string) => void; label: string }) {
   const { c } = useTheme();
-  const { openSheet, closeSheet } = useOverlay();
-  const open = () => openSheet(
-    <View>
-      <BigTitle style={{ paddingBottom: 8 }}>{label}</BigTitle>
-      {options.map((o, i) => <ListRow key={o} label={o} chevron={false} last={i === options.length - 1} onPress={() => closeSheet(() => onChange(o))} />)}
-    </View>, { label });
-  return (
-    <Pressy accessibilityRole="button" accessibilityLabel={`${label}: ${value}. Change`} onPress={open} scaleTo={0.98}
-      style={{ minWidth: 130, height: 56, borderRadius: radii.xl, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+  const { openMenu } = useOverlay();
+  const box = React.useRef<ViewInstance>(null);
+  const face = (
+    <View style={{ minWidth: 130, height: 56, borderRadius: radii.xl, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.basePlus }}>{value}</Txt>
       <ChevronDown size={18} color={c.muted} />
-    </Pressy>
+    </View>
+  );
+  const open = () => box.current?.measureInWindow((x, y, w, h) => {
+    haptic.tick();
+    openMenu({ anchor: { x, y, w, h }, preview: face, label, items: options.map((o) => ({ label: o, icon: (col: string) => (o === value ? <Check size={20} color={col} /> : null), onPress: () => onChange(o) })) });
+  });
+  return (
+    <View ref={box} collapsable={false}>
+      <Pressy accessibilityRole="button" accessibilityLabel={`${label}: ${value}. Change`} onPress={open} scaleTo={0.98}>{face}</Pressy>
+    </View>
   );
 }
 
 // one macro as a tile: its name over a field, two to a row
-function MacroRow({ label, value, onChange, unit }: { label: string; value: string; onChange: (v: string) => void; unit: string }) {
+function MacroRow({ label, value, onChange, unit, dot }: { label: string; value: string; onChange: (v: string) => void; unit: string; dot: string }) {
   const { c } = useTheme();
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-      <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: c.muted }}>{label}</Txt>
+      <Row style={{ gap: 6 }}>
+        <View style={{ width: 8, height: 8, borderRadius: round(8), backgroundColor: dot }} />
+        <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: c.muted }}>{label}</Txt>
+      </Row>
       <Field style={NM} value={value} onChangeText={(v) => onChange(decimal(v))} keyboardType="decimal-pad" placeholder="0" accessibilityLabel={label} trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>{unit}</Txt>} />
     </View>
   );
 }
 
+// a section of the form: a heading and its fields on the page itself, no box around them
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  const { c } = useTheme();
   return (
-    <View style={{ gap: 10 }}>
-      <View style={{ paddingHorizontal: 4, gap: 2 }}>
-        <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>{title}</Txt>
+    <View style={{ gap: 16 }}>
+      <View style={{ gap: 2 }}>
+        <Txt accessibilityRole="header" style={{ fontFamily: font.display, fontSize: fontSizes.xl, lineHeight: 28 }}>{title}</Txt>
         {hint ? <Txt v="caption">{hint}</Txt> : null}
       </View>
-      <View style={{ borderRadius: radii.card, backgroundColor: c.cardLift, padding: 16, gap: 20 }}>{children}</View>
+      {children}
+    </View>
+  );
+}
+
+// where the calories come from, as the share of protein, carbs and fat
+function Split({ p, cb, f }: { p: number; cb: number; f: number }) {
+  const { c } = useTheme();
+  const e = [p * 4, cb * 4, f * 9];
+  const sum = e[0] + e[1] + e[2];
+  if (sum <= 0) return null;
+  const pc = e.map((x) => Math.round((x / sum) * 100));
+  const cols = [c.good, c.accent, c.warn];
+  const names = ['Protein', 'Carbs', 'Fat'];
+  return (
+    <View accessible accessibilityLabel={`Calories from ${names.map((n, i) => `${n} ${pc[i]} percent`).join(', ')}`} style={{ gap: 8 }}>
+      <Row style={{ height: 8, borderRadius: round(8), overflow: 'hidden', gap: 2 }}>
+        {e.map((x, i) => (x > 0 ? <View key={names[i]} style={{ flex: x, backgroundColor: cols[i] }} /> : null))}
+      </Row>
+      <Row style={{ justifyContent: 'space-between' }}>
+        {names.map((n, i) => <Txt key={n} v="caption">{`${n} ${pc[i]}%`}</Txt>)}
+      </Row>
     </View>
   );
 }
@@ -116,7 +146,8 @@ function MicroForm({ onSave }: { onSave: (m: Micro) => void }) {
 }
 
 export default function FoodNew() {
-  const { c } = useTheme();
+  const theme = useTheme();
+  const { c } = theme;
   const insets = useSafeAreaInsets();
   const { openSheet, closeSheet, toast } = useOverlay();
   const [name, setName] = useState('');
@@ -155,6 +186,9 @@ export default function FoodNew() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+      {/* the header floats over the page with the progressive blur, no colour behind it */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 }}>
+      <ProgressiveBlur height={insets.top + 68 + 30} />
       <Row style={{ gap: 10, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 8, justifyContent: 'space-between' }}>
         <IconButton label="Close" onPress={close} glass><X size={20} color={c.ink} /></IconButton>
         <View style={{ flex: 1, alignItems: 'center' }}>
@@ -163,7 +197,8 @@ export default function FoodNew() {
         </View>
         <View style={{ width: 44 }} />
       </Row>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 28, paddingBottom: insets.bottom + 120 }}>
+      </View>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 36, paddingTop: insets.top + 68, paddingBottom: insets.bottom + 120 }}>
         <Pressy accessibilityRole="button" accessibilityLabel={photo ? 'Retake the food photo' : 'Take a photo of the food'} onPress={takePhoto} scaleTo={0.99}
           style={{ height: 172, borderRadius: radii.card, overflow: 'hidden', backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
           {photo ? <Image source={{ uri: photo }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
@@ -189,7 +224,10 @@ export default function FoodNew() {
           <View accessibilityLabel="Dietary type" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {DIETS.map((d) => (
               <Option key={d.k} selected={diet === d.k} look="fill" offLine={c.line} offFill={c.surface} radius={round(44)} height={44} padX={18} accessibilityLabel={d.label} onPress={() => { haptic.tick(); setDiet(d.k); }}>
-                <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, lineHeight: 20, color: diet === d.k ? c.bg : c.ink }}>{d.label}</Txt>
+                <Row style={{ gap: 6 }}>
+                  <d.Icon size={16} color={diet === d.k ? c.bg : d.tone(theme)} />
+                  <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, lineHeight: 20, color: diet === d.k ? c.bg : c.ink }}>{d.label}</Txt>
+                </Row>
               </Option>
             ))}
           </View>
@@ -205,13 +243,14 @@ export default function FoodNew() {
               <Field style={NM} value={kcal} onChangeText={(v) => setKcal(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="0" accessibilityLabel="Calories" trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>Cal</Txt>} />
             </View>
             <Row style={{ gap: 12, alignItems: 'flex-start' }}>
-              <MacroRow label="Protein" value={protein} onChange={setProtein} unit="g" />
-              <MacroRow label="Carbs" value={carbs} onChange={setCarbs} unit="g" />
+              <MacroRow label="Protein" value={protein} onChange={setProtein} unit="g" dot={c.good} />
+              <MacroRow label="Carbs" value={carbs} onChange={setCarbs} unit="g" dot={c.accent} />
             </Row>
             <Row style={{ gap: 12, alignItems: 'flex-start' }}>
-              <MacroRow label="Fat" value={fat} onChange={setFat} unit="g" />
-              <MacroRow label="Fiber" value={fiber} onChange={setFiber} unit="g" />
+              <MacroRow label="Fat" value={fat} onChange={setFat} unit="g" dot={c.warn} />
+              <MacroRow label="Fiber" value={fiber} onChange={setFiber} unit="g" dot={c.muted} />
             </Row>
+            <Split p={num(protein)} cb={num(carbs)} f={num(fat)} />
             {micros.length ? (
               <View style={{ borderTopWidth: 1, borderTopColor: c.line }}>
                 {micros.map((m) => (
@@ -251,8 +290,9 @@ export default function FoodNew() {
 
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 16) + 6 }}>
         <Row style={{ gap: 12 }}>
-          <View style={{ flex: 1 }}><Button kind="secondary" label="Cancel" onPress={close} /></View>
-          <View style={{ flex: 1.5 }}><Button kind="glassAccent" label="Save" disabled={!ok} onPress={save} /></View>
+          {/* a solid backing under each button, so a dimmed Save does not show the page through it */}
+          <View style={{ flex: 1, borderRadius: round(60), backgroundColor: c.bg }}><Button kind="secondary" label="Cancel" onPress={close} /></View>
+          <View style={{ flex: 1.5, borderRadius: round(60), backgroundColor: c.bg }}><Button kind="glassAccent" label="Save" disabled={!ok} onPress={save} /></View>
         </Row>
       </View>
     </KeyboardAvoidingView>
