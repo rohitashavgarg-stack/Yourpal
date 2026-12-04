@@ -45,7 +45,7 @@ export const SWAPS: Record<string, { n: string; q: string; k: number; p: number;
 export const OFTEN = ['Roti, 1', 'Dal tadka, 1 katori', 'Banana, 1', 'Masala chai, 1 cup', 'Curd, 1 katori', 'Boiled eggs, 2', 'Rice, 1 katori', 'Poha, 1 plate', 'Milk, 1 cup', 'Idli, 2 pieces'];
 export type FoodCat = 'Breakfast' | 'Meals' | 'Snacks' | 'Drinks' | 'Protein';
 export const FOOD_CATS: FoodCat[] = ['Breakfast', 'Meals', 'Snacks', 'Drinks', 'Protein'];
-export type CatalogItem = { n: string; k: number; p: number; type?: FoodType; cat: FoodCat; meals: MealId[] }; // cat: its shelf in the library; meals: the meals it is suggested for
+export type CatalogItem = { n: string; k: number; p: number; c?: number; f?: number; type?: FoodType; cat: FoodCat; meals: MealId[] }; // cat: its shelf in the library; meals: the meals it is suggested for
 const ci = (n: string, k: number, p: number, cat: FoodCat, meals: MealId[], type?: FoodType): CatalogItem => ({ n, k, p, cat, meals, ...(type ? { type } : null) });
 export const CATALOG: CatalogItem[] = [
   ci('Poha, 1 plate', 250, 5, 'Breakfast', ['bf']), ci('Idli, 2 pieces', 150, 4, 'Breakfast', ['bf']), ci('Oats, 1 bowl', 150, 5, 'Breakfast', ['bf']), ci('Masala dosa, 1', 350, 6, 'Breakfast', ['bf']),
