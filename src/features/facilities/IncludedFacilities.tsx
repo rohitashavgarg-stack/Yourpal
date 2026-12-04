@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { Txt } from '@/components/ui';
 import { ChevronRight } from '@/lib/icons';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Chip } from '@/design-system/primitives/Chip';
 import { LineRow, ListCard } from '@/features/shell/parts';
 import { FACILITIES, unitsLine } from '@/features/facilities/data';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
@@ -23,7 +22,7 @@ export function IncludedFacilities({ plan }: { plan: ClubMembership }) {
             icon={<FacilityIcon f={f} color={c.accentText} />} last={i === rows.length - 1}
             onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })}
             a11yHint="Opens the facility"
-            right={<><Chip label="Included" tone="good" /><ChevronRight size={18} color={c.muted} /></>} />
+            right={<ChevronRight size={18} color={c.muted} />} />
         ))}
       </ListCard>
     </>
