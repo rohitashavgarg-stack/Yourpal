@@ -138,7 +138,7 @@ function ItemRow({ mid, it, simple }: { mid: MealId; it: DItem; simple: boolean 
   const onSwap = logGate(() => { haptic.light(); openSheet(it.kind === 'plan' ? <QuickLogSheet mealId={mid} mode="sugg" replaceIdx={it.idx} /> : <SwapSheet mid={mid} itemKey={it.key} always={false} />, { label: 'Swap item' }); });
   const onSkip = () => { pin(); if (it.mine) A.deleteExtra(mid, it); else A.skipItem(mid, it); };
   const openFood = () => { if (it.held) return; haptic.medium(); router.push({ pathname: '/food', params: { mid, k: String(it.idx), extra: it.mine ? '1' : '0' } }); };
-  const more = () => openSheet(<FoodActionsSheet name={it.n} eaten={it.st === 'eaten'} planned={!it.mine} onReplace={onSwap} onDelete={onSkip} onNotConsumed={() => A.eat(mid, it, false)} />, { label: it.n });
+  const more = () => openSheet(<FoodActionsSheet name={it.n} eaten={it.st === 'eaten'} planned={!it.mine} onOpen={openFood} onReplace={onSwap} onDelete={onSkip} onNotConsumed={() => A.eat(mid, it, false)} />, { label: it.n });
   // Checking a food records the time it was eaten. On the first food of a meal, when that is far from the meal's own time, ask first.
   const meal = MEALS.find((q) => q.id === mid)!;
   const check = () => {
