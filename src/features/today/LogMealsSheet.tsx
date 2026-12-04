@@ -22,7 +22,8 @@ import { TimeSheet } from '@/features/plans/TimeSheet';
 import { QuickChip } from '@/features/plans/QuickChip';
 
 // What the sheet edits before it is saved: which planned foods were eaten, how much of each, and the foods added with "Ate something else".
-export type MealDraft = { eaten: number[]; por: Record<number, number>; extra: Extra[] };
+// held: foods added to the meal that are marked as not consumed. They stay in the meal as an unticked card.
+export type MealDraft = { eaten: number[]; por: Record<number, number>; extra: Extra[]; held: Extra[] };
 
 // "Log meal" on the meals card and on the update card both open this for the meal that is due (lunch, dinner...). It looks like the meal card
 // in Plans: the meal with its item count, calories and protein, one row per food with an amount stepper and the macros under it, and a big
@@ -36,27 +37,43 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
   const { closeSheet, openSheet, toast } = useOverlay();
   const m = MEALS.find((q) => q.id === mealId)!;
   const x = mealLog(d, mealId);
-  const [dr, setDr] = useState<MealDraft>({ eaten: start?.eaten ?? x.eaten, por: start?.por ?? x.por ?? {}, extra: start?.extra ?? x.extra });
+  const [dr, setDr] = useState<MealDraft>({ eaten: start?.eaten ?? x.eaten, por: start?.por ?? x.por ?? {}, extra: start?.extra ?? x.extra, held: start?.held ?? x.held ?? [] });
 
   const tick = gate((k: number) => { haptic.light(); setDr((s) => ({ ...s, eaten: s.eaten.includes(k) ? s.eaten.filter((i) => i !== k) : [...s.eaten, k] })); });
-  const total = m.items.length + dr.extra.length, eatenN = dr.eaten.length + dr.extra.length;
+  const total = m.items.length + dr.extra.length + dr.held.length, eatenN = dr.eaten.length + dr.extra.length;
   const allOn = eatenN === total;
-  const tickAll = gate(() => { haptic.light(); setDr((s) => ({ ...s, eaten: allOn ? [] : m.items.map((_, k) => k) })); });
+  const tickAll = gate(() => { haptic.light(); setDr((s) => ({ ...s, eaten: allOn ? [] : m.items.map((_, k) => k), extra: allOn ? s.extra : [...s.extra, ...s.held], held: allOn ? s.held : [] })); });
   const setAmount = gate((k: number, por: number) => { haptic.tick(); setDr((s) => ({ ...s, por: { ...s.por, [k]: por } })); });
-  const removeExtra = gate((j: number) => { haptic.light(); setDr((s) => ({ ...s, extra: s.extra.filter((_, i) => i !== j) })); });
+  // a food added to the meal: unticking it keeps it in the meal as an unticked card, ticking it again logs it
+  const untickExtra = gate((j: number) => { haptic.light(); setDr((s) => ({ ...s, extra: s.extra.filter((_, i) => i !== j), held: [...s.held, s.extra[j]] })); });
+  const tickHeld = gate((j: number) => { haptic.success(); setDr((s) => ({ ...s, held: s.held.filter((_, i) => i !== j), extra: [...s.extra, s.held[j]] })); });
+  // the amount of an added food: its name, calories and protein follow the amount
+  const setExtraAmount = (held: boolean, j: number, v: number) => {
+    haptic.tick();
+    setDr((s) => {
+      const list = held ? s.held : s.extra;
+      const e = list[j];
+      const cut = e.n.lastIndexOf(', ');
+      const q = cut > 0 ? parseQty(e.n.slice(cut + 2)) : null;
+      if (!q) return s;
+      const ratio = v / q.n;
+      const next = list.map((y, i) => (i === j ? { ...y, n: `${e.n.slice(0, cut)}, ${fmtQty(v, q.unit)}`, k: Math.round(e.k * ratio), p: Math.round(e.p * ratio) } : y));
+      return held ? { ...s, held: next } : { ...s, extra: next };
+    });
+  };
   // something that is not on the plan: scan the plate, write it or pick from the catalogue; then back here with what was ticked so far
-  const elseFood = gate(() => closeSheet(() => openSheet(<QuickLogSheet mealId={mealId} mode="scan" backTo={() => openSheet(<LogMealsSheet mealId={mealId} draft={{ eaten: dr.eaten, por: dr.por }} />, { label: 'Log meal' })} />, { label: 'Log a meal' })));
+  const elseFood = gate(() => closeSheet(() => openSheet(<QuickLogSheet mealId={mealId} mode="scan" backTo={() => openSheet(<LogMealsSheet mealId={mealId} draft={{ eaten: dr.eaten, por: dr.por, held: dr.held }} />, { label: 'Log meal' })} />, { label: 'Log a meal' })));
   const openFood = (k: number, extra: boolean) => closeSheet(() => router.push({ pathname: '/food', params: { mid: mealId, k: String(k), extra: extra ? '1' : '0' } }));
   // foods this member often eats: the ones that suit this meal first, then the rest of the most eaten, never one already on the plan or already added
   const base = (n: string) => n.split(',')[0].trim().toLowerCase();
-  const taken = new Set([...m.items.map((it) => base(it.n)), ...dr.extra.map((e) => base(e.n))]);
+  const taken = new Set([...m.items.map((it) => base(it.n)), ...dr.extra.map((e) => base(e.n)), ...dr.held.map((e) => base(e.n))]);
   const oftenAll = CATALOG.filter((x) => OFTEN.includes(x.n) && !taken.has(base(x.n)));
   const often = [...oftenAll.filter((x) => x.meals.includes(mealId)), ...oftenAll.filter((x) => !x.meals.includes(mealId))].slice(0, 3);
   const addOften = gate((x: (typeof CATALOG)[number]) => { haptic.light(); setDr((s) => ({ ...s, extra: [...s.extra, { n: x.n, k: x.k, p: x.p, est: false, type: x.type ?? 'veg' }] })); });
   const anyEaten = dr.eaten.length > 0 || dr.extra.length > 0;
   const commit = (at?: number) => {
     const prev = d.meals;
-    patch(mealId, { eaten: dr.eaten, por: dr.por, extra: dr.extra, skip: false, at: anyEaten ? at ?? x.at ?? d.min : x.at });
+    patch(mealId, { eaten: dr.eaten, por: dr.por, extra: dr.extra, held: dr.held, skip: false, at: anyEaten ? at ?? x.at ?? d.min : x.at });
     haptic.success();
     toast(toastCopy.mealSaved(m.n), { undo: () => set({ meals: prev }) });
   };
@@ -65,7 +82,7 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
     if (!anyEaten) { closeSheet(() => commit()); return; }
     closeSheet(() => openSheet(
       <TimeSheet title={`When did you eat ${m.n}?`} initial={x.at ?? d.min} max={d.min} saveLabel="Save meal" onSave={commit}
-        onCancel={() => openSheet(<LogMealsSheet mealId={mealId} draft={{ eaten: dr.eaten, por: dr.por, extra: dr.extra }} />, { label: 'Log meal' })} />,
+        onCancel={() => openSheet(<LogMealsSheet mealId={mealId} draft={{ eaten: dr.eaten, por: dr.por, extra: dr.extra, held: dr.held }} />, { label: 'Log meal' })} />,
       { label: 'Ate at' },
     ));
   });
@@ -111,14 +128,22 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
               checkLabel={`Mark ${n.n} as eaten`} label={`${n.n}. ${on ? 'Eaten' : 'Not eaten'}. Tap to ${on ? 'unmark' : 'mark as eaten'}, hold for details`} />
           );
         })}
-        {dr.extra.map((e, j) => {
-          // like the Plans diet card: "Poha" with "1 plate" under it, the calories, and a "Yours" tag. Tap to remove.
+        {[...dr.extra.map((e, j) => ({ e, j, held: false })), ...dr.held.map((e, j) => ({ e, j, held: true }))].map(({ e, j, held }) => {
+          // like the diet card: the name, an amount stepper, the calories and the macros. Tap to tick or untick it; unticked it stays in the meal.
           const cut = e.n.lastIndexOf(', ');
           const name = cut > 0 ? e.n.slice(0, cut) : e.n;
-          const amount = cut > 0 ? e.n.slice(cut + 2) : '';
+          const qty = cut > 0 ? parseQty(e.n.slice(cut + 2)) : null;
+          const step = qty ? stepFor(qty.unit) : 0;
+          const cur = qty ? qty.n : 0;
+          const max = qty ? Math.max(qty.n * 4, step * 10) : 0;
+          const to = (v: number) => setExtraAmount(held, j, Math.min(max, Math.max(step, Math.round(v * 100) / 100)));
+          const toggle = held ? () => tickHeld(j) : () => untickExtra(j);
           return (
-            <FoodCard key={`x${j}`} pick state="eaten" name={name} type={e.type ?? 'veg'} tag="Yours" amountText={amount} kcal={`${e.k} kcal`}
-              onPress={() => removeExtra(j)} onCheck={() => removeExtra(j)} checkLabel={`Remove ${e.n}`} onHold={() => { haptic.medium(); openFood(j, true); }} label={`${e.n}, added by you. Tap to remove, hold for details`} />
+            <FoodCard key={`${held ? 'h' : 'x'}${j}`} pick state={held ? 'todo' : 'eaten'} name={name} type={e.type ?? 'veg'}
+              amount={qty ? <AmountStepper text={fmtQty(cur, qty.unit)} unit={qty.unit} onLess={() => to(cur - step)} onMore={() => to(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} /> : undefined}
+              amountText={qty ? fmtQty(cur, qty.unit) : ''} kcal={`${e.k} kcal`} macros={`P ${e.p} · C ${Math.round((e.k * 0.5) / 4)} · F ${Math.round((e.k * 0.3) / 9)} g`}
+              onPress={toggle} onCheck={toggle} onHold={held ? undefined : () => { haptic.medium(); openFood(j, true); }}
+              checkLabel={`${held ? 'Mark' : 'Unmark'} ${e.n} as eaten`} label={`${e.n}, added by you. ${held ? 'Not eaten' : 'Eaten'}. Tap to ${held ? 'mark as eaten' : 'unmark'}`} />
           );
         })}
         {often.length ? (
