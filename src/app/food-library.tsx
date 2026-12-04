@@ -116,7 +116,7 @@ export default function FoodLibrary() {
           const max = qty ? Math.max(qty.n * 4, step * 10) : 0;
           const go = (v: number) => { if (!qty) return; const n = Math.min(max, Math.max(step, Math.round(v * 100) / 100)); if (n !== cur) { haptic.tick(); setPor((o) => ({ ...o, [f.n]: n / qty.n })); } };
           const k = Math.round(f.k * m);
-          const macros = `P ${Math.round((f.p) * m)} · C ${Math.round((f.c ?? estC(f.k)) * m)} · F ${Math.round((f.f ?? estF(f.k)) * m)} g`;
+          const macros = `${why ? `${why} · ` : ''}P ${Math.round((f.p) * m)} · C ${Math.round((f.c ?? estC(f.k)) * m)} · F ${Math.round((f.f ?? estF(f.k)) * m)} g`;
           const amountText = qty ? fmtQty(cur, qty.unit) : '';
           return (
             <FoodCard key={f.n} state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} checkLabel={f.n}

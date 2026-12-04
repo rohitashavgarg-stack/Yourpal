@@ -50,15 +50,27 @@ function UnitPick({ value, options, onChange, label }: { value: string; options:
   );
 }
 
+// one macro as a tile: its name over a field, two to a row
 function MacroRow({ label, value, onChange, unit }: { label: string; value: string; onChange: (v: string) => void; unit: string }) {
   const { c } = useTheme();
   return (
-    <Row style={{ gap: 12, minHeight: 60 }}>
-      <Txt style={{ flex: 1, fontFamily: font.semibold, fontSize: fontSizes.base }}>{label}</Txt>
-      <View style={{ width: 150 }}>
-        <Field style={NM} value={value} onChangeText={(v) => onChange(decimal(v))} keyboardType="decimal-pad" placeholder="0" accessibilityLabel={label} trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>{unit}</Txt>} />
+    <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+      <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: c.muted }}>{label}</Txt>
+      <Field style={NM} value={value} onChangeText={(v) => onChange(decimal(v))} keyboardType="decimal-pad" placeholder="0" accessibilityLabel={label} trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>{unit}</Txt>} />
+    </View>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ paddingHorizontal: 4, gap: 2 }}>
+        <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>{title}</Txt>
+        {hint ? <Txt v="caption">{hint}</Txt> : null}
       </View>
-    </Row>
+      <View style={{ borderRadius: radii.card, backgroundColor: c.cardLift, padding: 16, gap: 20 }}>{children}</View>
+    </View>
   );
 }
 
@@ -141,7 +153,6 @@ export default function FoodNew() {
     <IngredientForm key={g.id || 'new'} value={g} onSave={(x) => closeSheet(() => setIngs((l) => (x.id ? l.map((y) => (y.id === x.id ? x : y)) : [...l, { ...x, id: rid() }])))} />, { label: 'Ingredient' });
   const addMicro = () => openSheet(<MicroForm onSave={(m) => closeSheet(() => setMicros((l) => [...l, { ...m, id: rid() }]))} />, { label: 'Add micro' });
 
-  const card = { borderRadius: radii.card, backgroundColor: c.cardLift, padding: 16, gap: 4 } as const;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
       <Row style={{ gap: 10, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 8, justifyContent: 'space-between' }}>
@@ -162,6 +173,7 @@ export default function FoodNew() {
           </Row>
         </Pressy>
 
+        <Section title="About the food" hint="What it is and how much one serving is">
         <View><Label>Food name</Label><Field style={NM} value={name} onChangeText={setName} placeholder="Enter food name" accessibilityLabel="Food name" /></View>
 
         <View>
@@ -182,28 +194,26 @@ export default function FoodNew() {
             ))}
           </View>
         </View>
+        </Section>
 
-        <View style={{ gap: 4 }}>
-          <Label>Macronutrients</Label>
-          <View style={card}>
-            <Row style={{ gap: 12, minHeight: 64, alignItems: 'flex-end' }}>
-              <View style={{ flex: 1, gap: 6 }}>
-                <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base }}>Calories</Txt>
-                <Field style={NM} value={kcal} onChangeText={(v) => setKcal(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="0" accessibilityLabel="Calories" trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>Cal</Txt>} />
-              </View>
-              {netG > 0 ? (
-                <View accessible accessibilityLabel={`Net weight ${netG} grams`} style={{ height: 34, borderRadius: round(34), paddingHorizontal: 14, backgroundColor: c.surface3, justifyContent: 'center', marginBottom: 11 }}>
-                  <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.sm }}>{`Net wt: ${netG.toFixed(1)} g`}</Txt>
-                </View>
-              ) : null}
+        <Section title="Nutrition" hint="For one serving">
+            <View style={{ gap: 6 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: c.muted }}>Calories</Txt>
+                {netG > 0 ? <Txt v="caption">{`Net wt: ${netG.toFixed(1)} g`}</Txt> : null}
+              </Row>
+              <Field style={NM} value={kcal} onChangeText={(v) => setKcal(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="0" accessibilityLabel="Calories" trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>Cal</Txt>} />
+            </View>
+            <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+              <MacroRow label="Protein" value={protein} onChange={setProtein} unit="g" />
+              <MacroRow label="Carbs" value={carbs} onChange={setCarbs} unit="g" />
             </Row>
-            <View style={{ height: 1, backgroundColor: c.line, marginVertical: 8 }} />
-            <MacroRow label="Proteins" value={protein} onChange={setProtein} unit="g" />
-            <MacroRow label="Fats" value={fat} onChange={setFat} unit="g" />
-            <MacroRow label="Carbs" value={carbs} onChange={setCarbs} unit="g" />
-            <MacroRow label="Fiber" value={fiber} onChange={setFiber} unit="g" />
+            <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+              <MacroRow label="Fat" value={fat} onChange={setFat} unit="g" />
+              <MacroRow label="Fiber" value={fiber} onChange={setFiber} unit="g" />
+            </Row>
             {micros.length ? (
-              <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: c.line }}>
+              <View style={{ borderTopWidth: 1, borderTopColor: c.line }}>
                 {micros.map((m) => (
                   <Row key={m.id} style={{ minHeight: 48, gap: 12 }}>
                     <Txt style={{ flex: 1, fontFamily: font.medium, fontSize: fontSizes.base }}>{m.name}</Txt>
@@ -213,16 +223,13 @@ export default function FoodNew() {
                 ))}
               </View>
             ) : null}
-            <Pressy accessibilityRole="button" accessibilityLabel="Add micros" onPress={addMicro} scaleTo={0.97} style={{ marginTop: 8, height: 48, borderRadius: round(48), alignSelf: 'center', paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surface2 }}>
-              <Plus size={18} color={c.ink} />
-              <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base }}>Add micros</Txt>
+            <Pressy accessibilityRole="button" accessibilityLabel="Add micros" onPress={addMicro} scaleTo={0.98} style={{ height: 48, borderRadius: round(48), borderWidth: 1, borderStyle: 'dashed', borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Plus size={18} color={c.accentText} />
+              <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.accentText }}>Add micros</Txt>
             </Pressy>
-          </View>
-        </View>
+        </Section>
 
-        <View style={{ gap: 4 }}>
-          <Label>Ingredients</Label>
-          <View style={card}>
+        <Section title="Ingredients" hint="Optional: what the food is made of">
             {ings.map((g, i) => (
               <Row key={g.id} style={{ minHeight: 64, gap: 8, borderBottomWidth: i === ings.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
                 <View style={{ flex: 1 }}>
@@ -239,8 +246,7 @@ export default function FoodNew() {
               <Plus size={18} color={c.accentText} />
               <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.accentText }}>Add ingredient</Txt>
             </Pressy>
-          </View>
-        </View>
+        </Section>
       </ScrollView>
 
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 16) + 6 }}>
