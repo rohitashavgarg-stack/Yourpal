@@ -208,7 +208,7 @@ export default function FoodNew() {
           </Row>
         </Pressy>
 
-        <Section title="About the food" hint="What it is and how much one serving is">
+        <View style={{ gap: 20 }}>
         <View><Label>Food name</Label><Field style={NM} value={name} onChangeText={setName} placeholder="Enter food name" accessibilityLabel="Food name" /></View>
 
         <View>
@@ -232,7 +232,7 @@ export default function FoodNew() {
             ))}
           </View>
         </View>
-        </Section>
+        </View>
 
         <Section title="Nutrition" hint="For one serving">
             <View style={{ gap: 6 }}>
