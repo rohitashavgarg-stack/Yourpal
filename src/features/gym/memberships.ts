@@ -97,7 +97,7 @@ export function useMemberships(): Membership[] {
     { id: 'm5', name: 'Joining offer', price: 3600, start: '1 Mar 2025', end: '31 May 2025', status: 'Expired', pct: 100, note: 'Ended on 31 May 2025', left: { n: '0', unit: 'days left' }, payments: [pay('p6', 'INV-2025-0102', 'Joining offer', '1 Mar 2025', 3600, 'UPI')] },
   ];
   // Plans other members transferred to this member (sample). Which plan, from whom and when comes from the CRM; the name is optional.
-  const TRANSFERRED: Record<string, Membership['transferred']> = { m2: { from: 'Rahul Mehta', on: '2 Aug 2026' }, m3: { from: 'Anita Rao', on: '28 Dec 2025' }, m4: { on: '28 May 2025' } };
+  const TRANSFERRED: Record<string, Membership['transferred']> = { m2: { from: 'Rahul Mehta', on: '2 Aug 2026' }, m3: { from: 'Anita Rao', on: '28 Dec 2025' }, m4: { from: 'Neha Kapoor', on: '28 May 2025' } };
   return all.map((m) => (TRANSFERRED[m.id] ? { ...m, transferred: TRANSFERRED[m.id] } : m));
 }
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Play } from '@/lib/icons';
+import { Pencil, Play } from '@/lib/icons';
 import { Button } from '@/design-system/primitives/Button';
 import { TopGlow } from '@/design-system/primitives/TopGlow';
 import { SubPage } from '@/features/progress/parts';
@@ -26,6 +26,10 @@ export default function PlanWorkout() {
   const footer = canStart ? (
     <Button kind="glassAccent" label={live ? 'Resume workout' : 'Start workout'} icon={<Play size={18} color={c.accentInk} fill={c.accentInk} />}
       onPress={() => (live ? router.push('/workout') : startWorkout())} />
+  ) : done && !paused ? (
+    // a logged workout of a day with more than one: its own Edit, for this workout
+    <Button kind="glassPrimary" label="Edit logged workout" icon={<Pencil size={18} color={c.bg} />}
+      onPress={() => router.push({ pathname: '/plans/entries', params: { day: String(p.day), week: String(p.week), wi: String(p.wi) } })} />
   ) : undefined;
   return (
     <SubPage title="" fallback="/plans" backdrop={<TopGlow color={done ? c.good : c.accent} />} floatingFooter footer={footer}>

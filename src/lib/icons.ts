@@ -53,6 +53,7 @@ export { default as MessageCircle } from 'lucide-react-native/icons/message-circ
 export { default as Mic } from 'lucide-react-native/icons/mic';
 export { default as Minus } from 'lucide-react-native/icons/minus';
 export { default as Moon } from 'lucide-react-native/icons/moon';
+export { default as Donut } from 'lucide-react-native/icons/donut';
 export { default as MoreHorizontal } from 'lucide-react-native/icons/ellipsis';
 export { default as Pause } from 'lucide-react-native/icons/pause';
 export { default as PauseCircle } from 'lucide-react-native/icons/circle-pause';
