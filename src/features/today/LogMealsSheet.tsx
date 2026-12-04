@@ -20,6 +20,8 @@ import { FoodCard } from '@/design-system/patterns/FoodCard';
 import { toastCopy } from '@/lib/microcopy';
 import { TimeSheet } from '@/features/plans/TimeSheet';
 import { QuickChip } from '@/features/plans/QuickChip';
+import { habitsFor } from '@/features/plans/habits';
+import { CardEdge } from '@/design-system/primitives/CardEdge';
 
 // What the sheet edits before it is saved: which planned foods were eaten, how much of each, and the foods added with "Ate something else".
 // held: foods added to the meal that are marked as not consumed. They stay in the meal as an unticked card.
@@ -70,6 +72,16 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
   const oftenAll = CATALOG.filter((x) => OFTEN.includes(x.n) && !taken.has(base(x.n)));
   const often = [...oftenAll.filter((x) => x.meals.includes(mealId)), ...oftenAll.filter((x) => !x.meals.includes(mealId))].slice(0, 3);
   const addOften = gate((x: (typeof CATALOG)[number]) => { haptic.light(); setDr((s) => ({ ...s, extra: [...s.extra, { n: x.n, k: x.k, p: x.p, est: false, type: x.type ?? 'veg' }] })); });
+  // "Same as yesterday": what was eaten the last time at this kind of meal, in one tap. Like the diet page, it goes once a food from it is in the meal.
+  const habits = habitsFor(mealId);
+  const usedLast = [...dr.extra, ...dr.held].some((e) => habits.last.some((h) => base(h.food.n) === base(e.n)));
+  const lastFree = usedLast ? [] : habits.last.filter((h) => !taken.has(base(h.food.n)));
+  const lastList = lastFree.filter((h) => h.note === lastFree[0]?.note);
+  const addLast = gate(() => {
+    if (!lastList.length) return;
+    haptic.success();
+    setDr((s) => ({ ...s, extra: [...s.extra, ...lastList.map((h) => ({ n: h.food.n, k: h.food.k, p: h.food.p, est: false, type: h.food.type ?? ('veg' as const) }))] }));
+  });
   const anyEaten = dr.eaten.length > 0 || dr.extra.length > 0;
   const commit = (at?: number) => {
     const prev = d.meals;
@@ -146,6 +158,18 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
               checkLabel={`${held ? 'Mark' : 'Unmark'} ${e.n} as eaten`} label={`${e.n}, added by you. ${held ? 'Not eaten' : 'Eaten'}. Tap to ${held ? 'mark as eaten' : 'unmark'}`} />
           );
         })}
+        {lastList.length > 0 && (
+          <View style={{ borderRadius: radii.md, overflow: 'hidden', minHeight: 64, paddingVertical: 12, paddingLeft: 14, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.surface3, opacity: 0.8 }} />
+            <CardEdge radius={radii.md} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt v="caption">{`Same as ${lastList[0].note === 'Yesterday' ? 'yesterday' : lastList[0].note}`}</Txt>
+              <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => base(h.food.n).replace(/^./, (ch) => ch.toUpperCase())).join(', ')}</Txt>
+              <Txt v="caption">{`${lastList.reduce((a, h) => a + h.food.k, 0)} kcal`}</Txt>
+            </View>
+            <CheckCircle on={false} size={30} tone="good" label={`Add ${lastList.map((h) => base(h.food.n)).join(' and ')}`} onPress={addLast} />
+          </View>
+        )}
         {often.length ? (
           <View style={{ gap: 8 }}>
             <Txt v="caption" style={{ paddingHorizontal: 6 }}>{`Often ate ${m.n.toLowerCase()}`}</Txt>
