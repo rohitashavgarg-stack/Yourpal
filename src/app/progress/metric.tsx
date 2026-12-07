@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { HEALTH_NAME } from '@/lib/health';
 import { BicepsFlexed, Ruler, Shirt } from '@/lib/icons';
 import { View } from 'react-native';
@@ -47,6 +47,7 @@ export default function MetricDetail() {
   const allowed = rangesFor(k); // Day only where a day has an hourly chart
   const range: Range = allowed.some((r) => r.value === ps.range) ? ps.range : 'week';
   const t = trend(k, range, anchor, { weight: d.weight, water: d.water, part: ps.part });
+  const [sel, setSel] = useState<number | null>(null); // the bar or point tapped on the chart: its value becomes the big number
 
   useProgressScenarios(`Progress · ${METRIC_TITLES[k]}`, [
     { label: 'Period', options: allowed.map((r) => r.label), value: (allowed.find((r) => r.value === range) ?? allowed[0]).label, onPick: (v) => progressStore.set({ range: allowed.find((r) => r.label === v)!.value as Range }) },
@@ -66,6 +67,13 @@ export default function MetricDetail() {
     : k === 'hr' ? [{ l: 'Source', v: HEALTH_NAME }]
     : k === 'weight' ? [{ l: 'Started', v: '74.5 kg · 2 Sep' }] : [];
   const rows = [...t.stats, ...extra];
+  const picked = sel != null && t.vals[sel] != null ? (t.vals[sel] as number) : null;
+  const nums = t.vals.filter((v): v is number => v != null);
+  const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+  const gap = picked != null ? picked - mean : 0;
+  const gapText = picked == null ? '' : Math.abs(gap) < 1e-9 ? 'same as your average' : `${t.fmt(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'} your average`;
+  const bigShown = picked != null ? t.fmt(picked) : t.big;
+  const unitShown = picked != null ? (k === 'steps' ? ' steps' : k === 'water' ? ' L' : k === 'cons' && picked === 1 ? ' workout' : bigUnit.replace(' / day', '')) : bigUnit;
 
   // The main action sticks to the bottom of the page, so it is always in reach however far the chart and numbers scroll.
   const action = k === 'steps' ? <Button label="Add steps" onPress={() => openSheet(<StepsSheet />, { label: 'Add steps' })} />
@@ -86,13 +94,23 @@ export default function MetricDetail() {
       <Card variant="roomy" clip gap={8}>
         <CornerGlow color={look.tint} size={320} />
         <IconBadge size={36} radius={radii.md} bg={look.tint + '26'} style={{ position: 'absolute', top: 16, right: 16 }}><look.Icon size={19} color={look.tint} /></IconBadge>
-        <FadeIn key={t.key + 'h'}>
-          <Txt style={{ fontFamily: font.displayBold, fontSize: 42, lineHeight: 52, letterSpacing: -1 }}>
-            {t.big}{bigUnit && t.hasData ? <Txt style={{ fontFamily: font.display, fontSize: fontSizes.lg, color: c.muted }}>{bigUnit}</Txt> : null}
+        <FadeIn key={t.key + 'h' + (sel ?? 'avg')}>
+          <Txt accessibilityLiveRegion="polite" style={{ fontFamily: font.displayBold, fontSize: fontSizes.xl6, lineHeight: 52, letterSpacing: -1 }}>
+            {bigShown}{unitShown && t.hasData ? <Txt style={{ fontFamily: font.display, fontSize: fontSizes.lg, color: c.muted }}>{unitShown}</Txt> : null}
           </Txt>
-          <Txt muted style={{ fontSize: fontSizes.md }}>{t.hasData ? t.sub : (t.empty ?? '')}</Txt>
+          {picked != null && sel != null ? (
+            <>
+              <Txt style={{ fontSize: fontSizes.md }}>{t.buckets[sel].sub}</Txt>
+              <Txt muted style={{ fontSize: fontSizes.md }}>{`Average ${t.big}, ${gapText}`}</Txt>
+            </>
+          ) : (
+            <>
+              <Txt muted style={{ fontSize: fontSizes.md }}>{t.hasData ? t.sub : (t.empty ?? '')}</Txt>
+              {t.hasData && <Txt muted style={{ fontSize: fontSizes.sm }}>{t.kind === 'bars' ? 'Tap a bar to see that day' : 'Tap the line to see that point'}</Txt>}
+            </>
+          )}
         </FadeIn>
-        <TrendChart t={t} unit={TIP_UNIT[k]} height={190} onSwipe={swipe} color={look.tint} />
+        <TrendChart t={t} unit={TIP_UNIT[k]} height={190} onSwipe={swipe} color={look.tint} sel={sel} onSel={setSel} />
       </Card>
       {rows.length > 0 && <ListCard rows={rows} />}
       {k === 'weight' && (paused ? (
