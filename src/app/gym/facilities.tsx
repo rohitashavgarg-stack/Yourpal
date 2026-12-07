@@ -193,7 +193,7 @@ function BookingsBar() {
     <Pressy accessibilityRole="button" accessibilityLabel="Your bookings" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })}
       style={{ borderRadius: radii.card, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}26`, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 16 }}>
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
-      <View style={{ zIndex: 2 }}>{f ? <FacilityTile f={f} size={52} /> : null}</View>
+      <View style={{ zIndex: 2 }}>{f ? <FacilityTile f={f} unit={b.unit} size={52} /> : null}</View>
       <View style={{ flex: 1, gap: 2, zIndex: 2 }}>
         <Txt v="caption" muted>{bookings.length > 1 ? `Next booking · ${bookings.length} upcoming` : 'Next booking'}</Txt>
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{`${f?.name} · ${unitName(f!, b.unit)}`}</Txt>

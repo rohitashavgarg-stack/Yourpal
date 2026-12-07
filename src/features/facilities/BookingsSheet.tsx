@@ -32,7 +32,7 @@ function Row({ b }: { b: Booking }) {
   return (
     <View style={{ gap: 14, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <FacilityTile f={f} size={56} />
+        <FacilityTile f={f} unit={b.unit} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
           <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{`${f.name} · ${unitName(f, b.unit)}`}</Txt>
           <Txt v="caption" style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)} – ${clock(b.end)}`}</Txt>
@@ -66,7 +66,7 @@ export function BookingsSheet() {
         {bookings.length > 0 ? <Txt v="caption" muted>{`${bookings.length} upcoming`}</Txt> : null}
       </View>
       {bookings.length === 0 ? <Txt muted>You have no upcoming bookings.</Txt> : bookings.map((b) => <Row key={b.id} b={b} />)}
-      <Button kind="surface" label="Close" onPress={closeSheet} />
+      <Button kind="surface" label="Close" onPress={() => closeSheet()} />
     </>
   );
 }
