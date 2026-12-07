@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { HEALTH_NAME } from '@/lib/health';
-import { BicepsFlexed, Ruler, Shirt } from '@/lib/icons';
+import { BicepsFlexed, ChartNoAxesColumn, Ruler, Shirt, TrendingDown, TrendingUp } from '@/lib/icons';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Pill, Txt } from '@/components/ui';
+import { Button, Pill, Row, Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { StepsSheet } from '@/features/today/StepsCards';
 import { WaterSheet } from '@/features/today/Trackers';
@@ -71,7 +71,22 @@ export default function MetricDetail() {
   const nums = t.vals.filter((v): v is number => v != null);
   const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
   const gap = picked != null ? picked - mean : 0;
-  const gapText = picked == null ? '' : Math.abs(gap) < 1e-9 ? 'same as your average' : `${t.fmt(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'} your average`;
+  // a drop is good news for weight, heart rate and measurements, so the colour follows good or bad, not the direction; diet has a target, so it stays plain
+  const lowerBetter = k === 'weight' || k === 'hr' || k === 'meas';
+  const tone = (up: boolean) => (k === 'diet' ? c.ink : up !== lowerBetter ? c.good : c.danger);
+  const lines = t.sub.split('\n');
+  const changeLine = lines[lines.length - 1];
+  const parsed = /^([↑↓])(.+?) vs (.+)$/.exec(changeLine);
+  const labelLine = lines.length > 1 ? lines[0] : '';
+  const change = ({ up, value, caption, side }: { up: boolean; value: string; caption: string; side?: boolean }) => {
+    const Icon = up ? TrendingUp : TrendingDown;
+    return (
+      <View key="change" style={side ? { flexDirection: 'row', alignItems: 'center', gap: 8 } : { gap: 2 }}>
+        <Row style={{ gap: 6 }}><Icon size={16} color={tone(up)} /><Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.basePlus, lineHeight: 22, color: tone(up) }}>{value}</Txt></Row>
+        <Txt muted style={{ fontSize: fontSizes.xs, lineHeight: 16 }}>{caption}</Txt>
+      </View>
+    );
+  };
   const bigShown = picked != null ? t.fmt(picked) : t.big;
   const unitShown = picked != null ? (k === 'steps' ? ' steps' : k === 'water' ? ' L' : k === 'cons' && picked === 1 ? ' workout' : bigUnit.replace(' / day', '')) : bigUnit;
 
@@ -99,15 +114,25 @@ export default function MetricDetail() {
             {bigShown}{unitShown && t.hasData ? <Txt style={{ fontFamily: font.display, fontSize: fontSizes.lg, color: c.muted }}>{unitShown}</Txt> : null}
           </Txt>
           {picked != null && sel != null ? (
-            <>
-              <Txt style={{ fontSize: fontSizes.md }}>{t.buckets[sel].sub}</Txt>
-              <Txt muted style={{ fontSize: fontSizes.md }}>{`Average ${t.big}, ${gapText}`}</Txt>
-            </>
+            <View style={{ gap: 12 }}>
+              <Txt muted style={{ fontSize: fontSizes.md, lineHeight: 20 }}>{t.buckets[sel].sub}</Txt>
+              <Row style={{ alignItems: 'center', gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+                  <Row style={{ gap: 6 }}><ChartNoAxesColumn size={16} color={c.ink} /><Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.basePlus, lineHeight: 22 }}>{t.big}</Txt></Row>
+                  <Txt muted numberOfLines={1} style={{ fontSize: fontSizes.xs, lineHeight: 16, flexShrink: 1 }}>{labelLine || 'Average'}</Txt>
+                </View>
+                <View style={{ width: 1, height: 14, backgroundColor: c.chipLine }} />
+                {Math.abs(gap) < 1e-9
+                  ? <View style={{ justifyContent: 'center' }}><Txt muted style={{ fontSize: fontSizes.xs, lineHeight: 16 }}>Same as your average</Txt></View>
+                  : change({ side: true, up: gap > 0, value: t.fmt(Math.abs(gap)), caption: 'vs your average' })}
+              </Row>
+            </View>
           ) : (
-            <>
-              <Txt muted style={{ fontSize: fontSizes.md }}>{t.hasData ? t.sub : (t.empty ?? '')}</Txt>
-              {t.hasData && <Txt muted style={{ fontSize: fontSizes.sm }}>{t.kind === 'bars' ? 'Tap a bar to see that day' : 'Tap the line to see that point'}</Txt>}
-            </>
+            <View style={{ gap: 8 }}>
+              {!!labelLine && <Txt muted style={{ fontSize: fontSizes.md, lineHeight: 20 }}>{labelLine}</Txt>}
+              {t.hasData && parsed ? change({ side: true, up: parsed[1] === '↑', value: parsed[2], caption: `vs ${parsed[3]}` })
+                : <Txt muted style={{ fontSize: fontSizes.md, lineHeight: 20 }}>{t.hasData ? changeLine : (t.empty ?? '')}</Txt>}
+            </View>
           )}
         </FadeIn>
         <TrendChart t={t} unit={TIP_UNIT[k]} height={190} onSwipe={swipe} color={look.tint} sel={sel} onSel={setSel} />
