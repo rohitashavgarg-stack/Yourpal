@@ -28,7 +28,7 @@ import { QtySheet } from './QtySheet';
 import { fmtClock, TimeSheet } from './TimeSheet';
 import { FoodActionsSheet } from './FoodActionsSheet';
 import { isOffTime, suggestAt } from './mealTime';
-import { fmtNum, fmtQty, gramsText, Qty, splitFood, stepFor, unitLabel } from './qty';
+import { fmtNum, fmtQty, foodWithAmount, gramsText, Qty, splitFood, stepFor, unitLabel } from './qty';
 import { DItem, dietItems, dietTotals, relDay, setP, useCountUp, usePlans } from './store';
 import { PastDiet } from './PastDiet';
 import { radii, fontSizes, fixed, round } from '@/design-system/tokens';
@@ -113,7 +113,7 @@ function QtyControl({ mid, it, qty, locked }: { mid: MealId; it: DItem; qty: Qty
 
   return (
     <View style={{ alignSelf: 'flex-start' }}>
-      <AmountStepper text={text} unit={qty.unit} note={gramsText(cur, qty.unit) || undefined} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max}
+      <AmountStepper text={text} unit={qty.unit} note={gramsText(cur, qty.unit, it.baseN ?? it.n) || undefined} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max}
         accessibilityLabel={`Amount ${text}${changed ? ', changed from plan' : ''}. Hold for units and reset`}
         onLongPress={() => { haptic.medium(); openSheet(<QtySheet mid={mid} itemKey={it.key} />, { label: 'Change amount' }); }} />
       {changed && <View accessibilityLabel="Changed from plan" style={{ position: 'absolute', top: 0, right: 0, width: 8, height: 8, borderRadius: radii.xs, backgroundColor: c.warn }} />}
@@ -237,7 +237,7 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
               <CardEdge radius={radii.md} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt v="caption">{`Same as ${lastList[0].note === 'Yesterday' ? 'yesterday' : lastList[0].note}`}</Txt>
-                <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => base(h.food.n).replace(/^./, (ch) => ch.toUpperCase())).join(', ')}</Txt>
+                <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => foodWithAmount(h.food.n)).join(', ')}</Txt>
                 <Txt v="caption">{`${lastList.reduce((a, h) => a + h.food.k, 0)} kcal`}</Txt>
               </View>
               <CheckCircle on={false} size={30} tone="good" label={`Add ${lastList.map((h) => base(h.food.n)).join(' and ')}`} onPress={addLast} />

@@ -30,7 +30,7 @@ const EDGE = 16;
  * The menu that opens when you hold something, like the iPhone: the screen blurs and dims, the held item lifts a little where it was,
  * and a small menu opens beside it. Tap anywhere else to close. Open it with `useOverlay().openMenu(...)`; you do not render it yourself.
  */
-export function ContextMenu({ anchor, preview, items, label, onClose }: { anchor: MenuAnchor; preview: React.ReactNode; items: MenuItem[]; label?: string; onClose: () => void }) {
+export function ContextMenu({ anchor, preview, items, label, onClose, plain }: { anchor: MenuAnchor; preview: React.ReactNode; items: MenuItem[]; label?: string; onClose: () => void; /** An action popup beside the control: the page stays as it is, with no blur, no dim and no lifted copy. */ plain?: boolean }) {
   const { c, isDark } = useTheme();
   // The layer measures itself: the anchor is in window coordinates, and on the web the phone is a frame inside a wider window.
   const layer = useRef<ViewInstance>(null);
@@ -39,7 +39,7 @@ export function ContextMenu({ anchor, preview, items, label, onClose }: { anchor
   const lift = useSharedValue(1);
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: lift.value }] }));
   const measure = (lw: number, lh: number) => layer.current?.measureInWindow((ox, oy, w) => {
-    if (w > 0) { setBox({ ox, oy, w: lw, h: lh, k: lw / w }); lift.value = withTiming(1.04, { duration: 180, easing: Easing.out(Easing.cubic) }); }
+    if (w > 0) { setBox({ ox, oy, w: lw, h: lh, k: lw / w }); lift.value = withTiming(plain ? 1 : 1.04, { duration: 180, easing: Easing.out(Easing.cubic) }); }
   });
 
   let content: React.ReactNode = null;
@@ -52,11 +52,12 @@ export function ContextMenu({ anchor, preview, items, label, onClose }: { anchor
     const menuH = items.length * ROW_H;
     const below = ay + ah + GAP + menuH <= box.h - EDGE;
     const top = below ? ay + ah + GAP : Math.max(EDGE, ay - GAP - menuH);
-    const left = Math.min(Math.max(EDGE, ax + aw / 2 - MENU_W / 2), box.w - MENU_W - EDGE);
+    const mw = plain ? Math.min(Math.max(aw, 220), box.w - EDGE * 2) : MENU_W;
+    const left = plain ? Math.min(Math.max(EDGE, ax + aw - mw), box.w - mw - EDGE) : Math.min(Math.max(EDGE, ax + aw / 2 - MENU_W / 2), box.w - MENU_W - EDGE);
     content = (
       <>
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ax, top: ay, width: aw, height: ah, shadowColor: fixed.shadow, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 } }, liftStyle]}>{preview}</Animated.View>
-        <Animated.View entering={fade(60)} accessibilityRole="menu" accessibilityLabel={label} style={{ position: 'absolute', top, left, width: MENU_W, borderRadius: radii.md, backgroundColor: c.cardLift, overflow: 'hidden' }}>
+        {plain ? null : <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ax, top: ay, width: aw, height: ah, shadowColor: fixed.shadow, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 } }, liftStyle]}>{preview}</Animated.View>}
+        <Animated.View entering={fade(60)} accessibilityRole="menu" accessibilityLabel={label} style={{ position: 'absolute', top, left, width: mw, borderRadius: radii.md, backgroundColor: c.cardLift, overflow: 'hidden', ...(plain ? { shadowColor: fixed.shadow, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 } : null) }}>
           <CardEdge radius={radii.md} />
           {items.map((it, i) => {
             const color = it.destructive ? c.danger : c.ink;
@@ -77,8 +78,8 @@ export function ContextMenu({ anchor, preview, items, label, onClose }: { anchor
   return (
     <Animated.View ref={layer as any} onLayout={(e) => measure(e.nativeEvent.layout.width, e.nativeEvent.layout.height)} entering={fade()} exiting={fadeOut()} style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={onClose} style={StyleSheet.absoluteFill}>
-        <BlurView intensity={28} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]} />
+        {plain ? null : <BlurView intensity={28} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />}
+        {plain ? null : <View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]} />}
       </Pressable>
       {content}
     </Animated.View>

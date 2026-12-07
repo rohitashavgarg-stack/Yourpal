@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, Plus, Search, X } from '@/lib/icons';
+import { Camera, Images, Plus, Search, UtensilsCrossed, X } from '@/lib/icons';
 import { Field, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
@@ -32,7 +33,8 @@ export default function FoodLibrary() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { d, set } = useDomain();
-  const { toast, openSheet } = useOverlay();
+  const { toast, openSheet, openMenu } = useOverlay();
+  const photoBtn = React.useRef<ViewInstance>(null);
   useLeaveIfPaused();
   const p = useLocalSearchParams<{ mealId?: MealId; replaceIdx?: string; shelf?: string }>();
   const { p: plans } = usePlans();
@@ -96,7 +98,7 @@ export default function FoodLibrary() {
         <View style={{ flex: 1 }}><Field accessibilityLabel="Search the food library" value={q} onChangeText={setQ} placeholder="Search poha, dal, curd…" autoFocus /></View>
         <IconButton label="Close" onPress={close} glass><X size={20} color={c.ink} /></IconButton>
       </Row>
-      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 8, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
         {!qq ? (
           <Row style={{ gap: 8, paddingBottom: 4 }}>
             {SHELVES.map((k) => (
@@ -126,14 +128,24 @@ export default function FoodLibrary() {
             <React.Fragment key={f.n}>
             {newHead ? <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.muted, paddingTop: i === 0 ? 0 : 12, paddingHorizontal: 4 }}>{head}</Txt> : null}
             <FoodCard state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} onHold={() => { haptic.medium(); router.push({ pathname: '/food', params: { mid: mealId, cat: f.n } }); }} checkLabel={f.n}
-              amount={qty ? <AmountStepper text={amountText} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} accessibilityLabel={`Amount ${amountText}`} note={gramsText(cur, qty.unit) || undefined} /> : undefined}
+              amount={qty ? <AmountStepper text={amountText} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} accessibilityLabel={`Amount ${amountText}`} note={gramsText(cur, qty.unit, name) || undefined} /> : undefined}
               label={`${f.n}${why ? `. ${why}` : ''}. Tap to pick, hold for details`} />
             </React.Fragment>
           );
         })}
         {res.length === 0 && qq ? (
-          <View style={{ alignItems: 'center', gap: 20, paddingTop: 48, paddingHorizontal: 16 }}>
-            <View style={{ width: 72, height: 72, borderRadius: round(72), backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Search size={30} color={c.muted} /></View>
+          <View style={{ flex: 1, minHeight: 360, alignItems: 'center', justifyContent: 'center', gap: 20, paddingHorizontal: 16 }}>
+            {/* an empty plate with a magnifier on its rim */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 132, height: 132, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 124, height: 124, borderRadius: round(124), backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 88, height: 88, borderRadius: round(88), borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  <UtensilsCrossed size={36} color={c.muted} strokeWidth={1.5} />
+                </View>
+              </View>
+              <View style={{ position: 'absolute', right: 2, bottom: 6, width: 48, height: 48, borderRadius: round(48), backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: c.bg }}>
+                <Search size={22} color={c.bg} strokeWidth={2.2} />
+              </View>
+            </View>
             <View style={{ gap: 6, alignItems: 'center' }}>
               <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.xl, lineHeight: 28, textAlign: 'center' }}>No food found</Txt>
               <Txt muted style={{ fontSize: fontSizes.base, lineHeight: 22, textAlign: 'center' }}>{`Nothing in the library matches "${q.trim()}". Add it yourself and it joins your library.`}</Txt>
@@ -147,7 +159,15 @@ export default function FoodLibrary() {
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 16) + 6 }}>
         <Row style={{ gap: 10 }}>
           <IconButton label="Create a food" onPress={() => router.push('/food-new')} glass><Plus size={22} color={c.ink} /></IconButton>
-          <IconButton label="Add from a photo: take one or choose from your gallery" onPress={() => openSheet(<AteSomethingElse mealId={mealId} replaceIdx={replaceIdx ?? undefined} backTo={close} fromLibrary />, { label: 'Add from a photo' })} glass><Camera size={22} color={c.ink} /></IconButton>
+          <View ref={photoBtn} collapsable={false}>
+            <IconButton label="Add from a photo: take one or choose from your gallery" glass onPress={() => photoBtn.current?.measureInWindow((x, y, w, h) => {
+              const go = (start: 'camera' | 'gallery') => openSheet(<AteSomethingElse mealId={mealId} replaceIdx={replaceIdx ?? undefined} backTo={close} fromLibrary start={start} />, { label: 'Add from a photo' });
+              openMenu({ plain: true, anchor: { x, y, w, h }, preview: null, label: 'Add from a photo', items: [
+                { label: 'Take photo', icon: (col) => <Camera size={20} color={col} />, onPress: () => go('camera') },
+                { label: 'Choose from gallery', icon: (col) => <Images size={20} color={col} />, onPress: () => go('gallery') },
+              ] });
+            })}><Camera size={22} color={c.ink} /></IconButton>
+          </View>
           {/* a backing exactly the size of the button, so a dimmed one does not show the cards through it and nothing shows around it */}
           <View style={{ flex: 1, borderRadius: round(60), backgroundColor: picked.length ? 'transparent' : c.bg }}>
             <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal to ${meal.n.toLowerCase()}` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />

@@ -15,7 +15,7 @@ import { ContextMenu, MenuAnchor, MenuItem } from '@/design-system/primitives/Co
 // One overlay host for bottom sheets and toasts, rendered inside the phone.
 type SheetOpts = { label?: string; glow?: string; fixed?: boolean }; // glow: a soft radial colour bleeding in from the top-right corner
 type ToastOpts = { undo?: () => void };
-type MenuOpts = { anchor: MenuAnchor; preview: React.ReactNode; items: MenuItem[]; label?: string };
+type MenuOpts = { anchor: MenuAnchor; preview: React.ReactNode; items: MenuItem[]; label?: string; plain?: boolean };
 type Ctx = {
   setToastLift: (px: number) => void;
   openSheet: (content: React.ReactNode, opts?: SheetOpts) => void;
@@ -66,7 +66,7 @@ export function OverlayProvider({ children }: { children: React.ReactNode }) {
           {sheet.node}
         </Sheet>
       )}
-      {menu && <ContextMenu key={menu.key} anchor={menu.anchor} preview={menu.preview} items={menu.items} label={menu.label} onClose={closeMenu} />}
+      {menu && <ContextMenu key={menu.key} anchor={menu.anchor} preview={menu.preview} items={menu.items} label={menu.label} plain={menu.plain} onClose={closeMenu} />}
       {toastMsg && <Snackbar key={toastMsg.key} msg={toastMsg.msg} undo={toastMsg.undo} onGone={() => setToastMsg(null)} raised={!!sheet} lift={lift} />}
     </OverlayCtx.Provider>
   );

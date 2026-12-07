@@ -13,7 +13,7 @@ import { haptic } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';
 import { radii, fontSizes } from '@/design-system/tokens';
-import { fmtQty, parseQty, stepFor } from '@/features/plans/qty';
+import { fmtQty, foodWithAmount, gramsText, parseQty, stepFor } from '@/features/plans/qty';
 import { AmountStepper } from '@/design-system/primitives/AmountStepper';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
 import { toastCopy } from '@/lib/microcopy';
@@ -133,7 +133,7 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
           const to = (v: number) => qty && setAmount(k, Math.min(max, Math.max(step, Math.round(v * 100) / 100)) / qty.n);
           return (
             <FoodCard key={k} pick state={on ? 'eaten' : 'todo'} name={n.n} type={it.type}
-              amount={qty ? <AmountStepper text={fmtQty(cur, qty.unit)} unit={qty.unit} onLess={() => to(cur - step)} onMore={() => to(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} /> : undefined}
+              amount={qty ? <AmountStepper text={fmtQty(cur, qty.unit)} unit={qty.unit} note={gramsText(cur, qty.unit, n.n) || undefined} onLess={() => to(cur - step)} onMore={() => to(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} /> : undefined}
               amountText={qty ? fmtQty(cur, qty.unit) : ''} kcal={`${n.k} kcal`} macros={`P ${n.p} · C ${Math.round((n.k * 0.5) / 4)} · F ${Math.round((n.k * 0.3) / 9)} g`}
               onPress={() => tick(k)} onCheck={() => tick(k)} onHold={() => { haptic.medium(); openFood(k, false); }}
               checkLabel={`Mark ${n.n} as eaten`} label={`${n.n}. ${on ? 'Eaten' : 'Not eaten'}. Tap to ${on ? 'unmark' : 'mark as eaten'}, hold for details`} />
@@ -151,7 +151,7 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
           const toggle = held ? () => tickHeld(j) : () => untickExtra(j);
           return (
             <FoodCard key={`${held ? 'h' : 'x'}${j}`} pick state={held ? 'todo' : 'eaten'} name={name} type={e.type ?? 'veg'}
-              amount={qty ? <AmountStepper text={fmtQty(cur, qty.unit)} unit={qty.unit} onLess={() => to(cur - step)} onMore={() => to(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} /> : undefined}
+              amount={qty ? <AmountStepper text={fmtQty(cur, qty.unit)} unit={qty.unit} note={gramsText(cur, qty.unit, name) || undefined} onLess={() => to(cur - step)} onMore={() => to(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} /> : undefined}
               amountText={qty ? fmtQty(cur, qty.unit) : ''} kcal={`${e.k} kcal`} macros={`P ${e.p} · C ${Math.round((e.k * 0.5) / 4)} · F ${Math.round((e.k * 0.3) / 9)} g`}
               onPress={toggle} onCheck={toggle} onHold={held ? undefined : () => { haptic.medium(); openFood(j, true); }}
               checkLabel={`${held ? 'Mark' : 'Unmark'} ${e.n} as eaten`} label={`${e.n}, added by you. ${held ? 'Not eaten' : 'Eaten'}. Tap to ${held ? 'mark as eaten' : 'unmark'}`} />
@@ -163,7 +163,7 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
             <CardEdge radius={radii.md} />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt v="caption">{`Same as ${lastList[0].note === 'Yesterday' ? 'yesterday' : lastList[0].note}`}</Txt>
-              <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => base(h.food.n).replace(/^./, (ch) => ch.toUpperCase())).join(', ')}</Txt>
+              <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => foodWithAmount(h.food.n)).join(', ')}</Txt>
               <Txt v="caption">{`${lastList.reduce((a, h) => a + h.food.k, 0)} kcal`}</Txt>
             </View>
             <CheckCircle on={false} size={30} tone="good" label={`Add ${lastList.map((h) => base(h.food.n)).join(' and ')}`} onPress={addLast} />

@@ -24,7 +24,7 @@ import { mealById, mealKcal } from './meals';
  * A photo, taken or chosen, stays in this sheet: the viewfinder shows it while the plate is read, then the foods found are listed as dotted cards, each with a tick that can be
  * taken off, and one button adds them to the meal.
  */
-export function AteSomethingElse({ mealId, replaceIdx, backTo, fromLibrary }: { mealId: MealId; /** Swapping this planned item: what is found replaces it instead of being added. */ replaceIdx?: number; backTo?: () => void; /** Opened from the food library page: no button back to the library. */ fromLibrary?: boolean }) {
+export function AteSomethingElse({ mealId, replaceIdx, backTo, fromLibrary, start }: { mealId: MealId; /** Open the camera or the gallery straight away, with no buttons first. */ start?: 'camera' | 'gallery'; /** Swapping this planned item: what is found replaces it instead of being added. */ replaceIdx?: number; backTo?: () => void; /** Opened from the food library page: no button back to the library. */ fromLibrary?: boolean }) {
   const { c } = useTheme();
   const { d, set } = useDomain();
   const { closeSheet, toast } = useOverlay();
@@ -45,19 +45,28 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo, fromLibrary }: { 
   const again = () => { clearTimeout(timer.current); setShot(null); setScan('idle'); setOff([]); haptic.tick(); };
 
   const library = () => closeSheet(() => router.push({ pathname: '/food-library', params: { mealId, ...(replaceIdx != null ? { replaceIdx: String(replaceIdx) } : null) } }));
-  const shoot = async () => {
+  const shoot = async (): Promise<boolean> => {
     try {
-      if (Platform.OS !== 'web') { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) { haptic.error(); toast('Allow the camera in your settings to take a photo'); return; } }
+      if (Platform.OS !== 'web') { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) { haptic.error(); toast('Allow the camera in your settings to take a photo'); return false; } }
       const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.6 });
-      if (!r.canceled && r.assets?.[0]?.uri) read(r.assets[0].uri);
+      if (!r.canceled && r.assets?.[0]?.uri) { read(r.assets[0].uri); return true; }
     } catch { toast('Could not open the camera'); }
+    return false;
   };
-  const choose = async () => {
+  const choose = async (): Promise<boolean> => {
     try {
       const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6 });
-      if (!r.canceled && r.assets?.[0]?.uri) read(r.assets[0].uri);
+      if (!r.canceled && r.assets?.[0]?.uri) { read(r.assets[0].uri); return true; }
     } catch { toast('Could not open your photos'); }
+    return false;
   };
+  // started from the popup menu: the picker opens at once, and the sheet closes if nothing was taken
+  useEffect(() => {
+    if (!start) return;
+    const t = setTimeout(() => { (start === 'camera' ? shoot() : choose()).then((ok) => { if (!ok) closeSheet(); }); }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const items = SCAN_RESULT.filter((_, i) => !off.includes(i));
   const total = items.reduce((a, x) => a + x.k, 0);
