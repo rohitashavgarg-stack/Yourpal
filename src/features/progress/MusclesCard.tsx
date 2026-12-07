@@ -20,14 +20,13 @@ export function MusclesCard() {
     <PCard onPress={() => router.push('/progress/muscles')} label={`Muscles trained. ${musclesTrained(g)} of ${g.length} muscle groups this week. ${line}. Open`} style={{ overflow: 'hidden' }}>
       <CornerGlow color={c.accent} />
       <CardTitle title="Muscles trained" icon={<Dumbbell size={16} color={c.accent} />} tint={c.accent} />
-      {/* the same number style as the Weight, Consistency and Diet cards, then one quiet line under it with the card's normal gap */}
+      {/* the same number style as the Weight, Consistency and Diet cards; the open muscles are read out in the card's label, and the rings show them */}
       <View style={{ gap: 2 }}>
         <Row style={{ alignItems: 'baseline', columnGap: 8 }}>
           <Txt style={{ fontFamily: font.display, fontSize: fontSizes.xl4, lineHeight: 40, letterSpacing: -0.6 }}>{musclesTrained(g)} of {g.length}</Txt>
           {/* the same small grey text as "Average" beside the number on the Weight card */}
           <Txt v="caption" style={{ fontSize: fontSizes.sm }}>muscle groups</Txt>
         </Row>
-        <Txt v="caption" style={{ fontSize: fontSizes.sm, lineHeight: 19 }}>{line}</Txt>
       </View>
       <View style={{ alignItems: 'center', marginTop: 6 }}><MuscleRings groups={g} /></View>
     </PCard>
