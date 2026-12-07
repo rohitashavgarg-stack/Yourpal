@@ -11,7 +11,7 @@ import { GlassBackdrop, ProgressiveBlur } from '@/design-system/primitives/Glass
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { useOverlay } from '@/components/Overlay';
-import { Armchair, CalendarCheck, CalendarClock, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Ticket, Trophy, Users, Wind } from '@/lib/icons';
+import { Armchair, CalendarCheck, CalendarClock, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Trophy, Users, Wind } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { facilityById, minutesLabel, unitsLine, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { useSessions } from '@/features/facilities/bookings';
@@ -49,7 +49,6 @@ export default function FacilityScreen() {
     const booked = list.reduce((n, x) => n + (sharedType ? x.capacity - x.left : x.left === 0 ? 1 : 0), 0);
     return { total, booked, free: total - booked };
   };
-  const dot = (col: string) => <View style={{ width: 8, height: 8, borderRadius: radii.pill, backgroundColor: col }} />;
   const heading = (t: string) => <Txt v="label" style={{ paddingHorizontal: 6, paddingTop: 24 }}>{t}</Txt>;
 
   const hero = (
@@ -62,20 +61,13 @@ export default function FacilityScreen() {
     </View>
   );
 
-  // A small pill under the details: frosted when it sits over the photo, solid otherwise. With `onPress` it is a button.
-  const chip = (label: string, opts?: { icon?: React.ReactNode; onPress?: () => void }) => {
-    const st = { height: 32, paddingHorizontal: 12, borderRadius: radii.lg, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: undefined } as const;
-    const inner = (
-      <>
-        <GlassBackdrop radius={radii.lg} frost={70} tint={`${c.ink}33`} />
-        {opts?.icon ? <View style={{ zIndex: 2 }}>{opts.icon}</View> : null}
-        <Txt v="caption" style={{ zIndex: 2, fontFamily: font.semibold, color: c.ink }}>{label}</Txt>
-      </>
-    );
-    return opts?.onPress
-      ? <Pressy key={label} accessibilityRole="link" accessibilityLabel={label} onPress={opts.onPress} style={st}>{inner}</Pressy>
-      : <View key={label} style={st}>{inner}</View>;
-  };
+  // One number of the stats card: a big value with a small label under it.
+  const stat = (value: string, label: string, last?: boolean) => (
+    <View key={label} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 14, borderRightWidth: last ? 0 : 1, borderRightColor: c.chipLine }}>
+      <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, color: c.ink }}>{value}</Txt>
+      <Txt v="caption" muted numberOfLines={1}>{label}</Txt>
+    </View>
+  );
   const detail = (icon: React.ReactNode, text: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{icon}<Txt v="caption" style={{ color: c.muted, flex: 1 }}>{text}</Txt></View>
   );
@@ -106,12 +98,23 @@ export default function FacilityScreen() {
           {detail(<Clock size={14} color={c.muted} />, about.hours)}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {chip('Directions', { icon: <Navigation size={14} color={c.ink} />, onPress: () => openDirections(() => toast('Could not open maps')) })}
-        {caps ? chip(`${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots`) : null}
-        {caps ? (() => { const t = tally(today.filter((x) => !unit || x.unit === unit)); const w = sharedType ? 'places' : 'slots'; return [chip(`${t.free} ${w} free`, { icon: dot(c.cNutri) }), chip(`${t.booked} booked`, { icon: dot(c.accent) })]; })() : null}
-        {caps ? chip(sess.total == null ? 'Unlimited sessions' : `${sess.left} of ${sess.total} sessions left`, { icon: <Ticket size={14} color={c.ink} /> }) : null}
+      <View style={{ flexDirection: 'row' }}>
+        <Pressy accessibilityRole="link" accessibilityLabel="Directions" onPress={() => openDirections(() => toast('Could not open maps'))} style={{ height: 32, paddingHorizontal: 12, borderRadius: radii.lg, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <GlassBackdrop radius={radii.lg} frost={70} tint={`${c.ink}33`} />
+          <View style={{ zIndex: 2 }}><Navigation size={14} color={c.ink} /></View>
+          <Txt v="caption" style={{ zIndex: 2, fontFamily: font.semibold, color: c.ink }}>Directions</Txt>
+        </Pressy>
       </View>
+      {caps ? (() => {
+        const t = tally(today.filter((x) => !unit || x.unit === unit));
+        return (
+          <View style={{ flexDirection: 'row', borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine, overflow: 'hidden' }}>
+            {stat(String(t.free), sharedType ? 'places free today' : 'slots free today')}
+            {stat(String(t.booked), 'booked today')}
+            {stat(sess.total == null ? 'Unlimited' : `${sess.left} of ${sess.total}`, 'sessions left', true)}
+          </View>
+        );
+      })() : null}
 
       {heading(`${f.units} ${f.unit.toUpperCase()}${f.units === 1 ? '' : 'S'} AVAILABLE`)}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

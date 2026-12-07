@@ -9,14 +9,25 @@ let list: Booking[] = [
   { id: 'b1', facility: 'badminton', unit: 1, dayOffset: 1, start: 19 * 60, end: 20 * 60 },
   { id: 'b2', facility: 'pool', unit: 2, dayOffset: 2, start: 7 * 60, end: 8 * 60 },
 ];
+/** A booking that is over: visited, cancelled by the member, or not turned up for. `dayOffset` is negative for days gone by. */
+export type PastBooking = Booking & { status: 'attended' | 'cancelled' | 'missed' };
+// Sample history; the real one comes from the gym.
+let past: PastBooking[] = [
+  { id: 'p1', facility: 'pool', unit: 1, dayOffset: -1, start: 7 * 60, end: 8 * 60, status: 'attended' },
+  { id: 'p2', facility: 'tabletennis', unit: 2, dayOffset: -3, start: 18 * 60, end: 19 * 60, status: 'attended' },
+  { id: 'p3', facility: 'badminton', unit: 1, dayOffset: -4, start: 19 * 60, end: 20 * 60, status: 'cancelled' },
+  { id: 'p4', facility: 'pool', unit: 2, dayOffset: -6, start: 6 * 60, end: 7 * 60, status: 'missed' },
+];
 // Sessions used so far per facility: past visits plus the upcoming bookings above (a booking takes its session when it is made).
 let used: Record<FacilityId, number> = { pool: 6, tabletennis: 3, badminton: 1, cafe: 0 };
 const subs = new Set<() => void>();
 const sub = (fn: () => void) => { subs.add(fn); return () => { subs.delete(fn); }; };
 const snap = () => list;
+const snapPast = () => past;
 const emit = () => subs.forEach((f) => f());
 
 export const useBookings = () => useSyncExternalStore(sub, snap, snap);
+export const usePastBookings = () => useSyncExternalStore(sub, snapPast, snapPast);
 
 /** Books a slot and takes one session. Returns the new booking's id. */
 export function addBooking(b: Omit<Booking, 'id'>): string {
@@ -28,9 +39,10 @@ export function addBooking(b: Omit<Booking, 'id'>): string {
 }
 
 /** Cancels a booking. Before the free-cancel cut-off the session is given back; after it (`late`) the session stays used. */
-export function cancelBooking(id: string, opts?: { late?: boolean }) {
+export function cancelBooking(id: string, opts?: { late?: boolean; moving?: boolean }) {
   const b = list.find((x) => x.id === id);
   list = list.filter((x) => x.id !== id);
+  if (b && !opts?.moving) past = [{ ...b, status: 'cancelled' }, ...past];
   if (b && !opts?.late) used = { ...used, [b.facility]: Math.max(0, used[b.facility] - 1) };
   emit();
 }
@@ -42,9 +54,10 @@ export function useSessions(facility: FacilityId, caps?: FacilityCaps): { total?
   return { total, used: u, left: total == null ? undefined : Math.max(0, total - u) };
 }
 
-/** "Today", "Tomorrow", "Sat 6 Dec" for a day offset. */
+/** "Today", "Tomorrow", "Yesterday", "Sat 6 Dec" for a day offset. */
 export function dayLabel(offset: number, now = new Date()) {
   if (offset === 0) return 'Today';
+  if (offset === -1) return 'Yesterday';
   if (offset === 1) return 'Tomorrow';
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
