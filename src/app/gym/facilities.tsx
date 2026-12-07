@@ -34,7 +34,7 @@ type Kind = 'all' | 'Private' | 'Shared';
 type Res = { f: Facility; caps: FacilityCaps; unit: number };
 
 // Section 1: one card per facility the plan includes (the ones it does not include are not listed). Each resource with its next open times, then View all.
-function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps; onViewAll: () => void }) {
+function FacilityCard({ f, caps, onViewAll, full }: { f: Facility; caps: FacilityCaps; onViewAll: () => void; /** The only card on the page: it takes the whole width instead of leaving a gap beside it. */ full?: boolean }) {
   const { c } = useTheme();
   const all = slotsFor(f, caps, 0);
   const openCount = all.filter((s) => s.left > 0).length;
@@ -42,7 +42,7 @@ function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps;
   const art = illustrationFor(f.id);
   const tint = f.id === 'tabletennis' ? c.cAct : f.id === 'badminton' ? c.cNutri : c.cWater;
   return (
-    <Card variant="tight" gap={14} style={{ width: 288, overflow: 'hidden' }}>
+    <Card variant="tight" gap={14} style={{ ...(full ? null : { width: 288 }), overflow: 'hidden' }}>
       {/* the top of the card: a soft tint with the 3D illustration reaching into the corner */}
       {/* a colour per facility: it fades out down the card (so no hard edge at the bottom) and, with the card colour laid from the left, out to the left too */}
       <LinearGradient pointerEvents="none" colors={[`${tint}66`, `${tint}44`, `${tint}26`, `${tint}10`, `${tint}00`]} locations={[0, 0.3, 0.55, 0.8, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 170 }} />
@@ -54,6 +54,8 @@ function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps;
       </View>
       {units.map((u) => {
         const next = nextOpen(all, u);
+        // where nothing is left today: tomorrow's first open times, each with a Tomorrow tag under the time
+        const later = next.length === 0 ? nextOpen(slotsFor(f, caps, 1), u, 3) : [];
         const photo = photoFor(f.id, u);
         return (
           <View key={u} style={{ gap: 12 }}>
@@ -68,7 +70,11 @@ function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps;
             </View>
             {next.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {next.map((s) => <View key={s.start} style={{ flex: 1 }}><SlotChip slot={s} onPress={() => openSlots(f.id, { unit: String(u), start: String(s.start) })} /></View>)}
+                {next.map((s) => <View key={s.start} style={{ flex: 1 }}><SlotChip slot={s} sub="Today" onPress={() => openSlots(f.id, { unit: String(u), start: String(s.start) })} /></View>)}
+              </View>
+            ) : later.length > 0 ? (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {later.map((s) => <View key={s.start} style={{ flex: 1 }}><SlotChip slot={s} sub="Tomorrow" onPress={() => openSlots(f.id, { unit: String(u), start: String(s.start), day: '1' })} /></View>)}
               </View>
             ) : <Txt v="caption" muted>Full today</Txt>}
           </View>
@@ -221,18 +227,14 @@ export default function Facilities() {
     const caps = accessFor(f.id, plans).caps!;
     return Array.from({ length: f.units }, (_, i) => ({ f, caps, unit: i + 1 }));
   }).filter((r) => (facility === 'all' || r.f.id === facility) && (kind === 'all' || r.caps.bookingType === kind));
-  // the cards at the top are only for facilities with a slot open today: a full one drops out (its pools and courts are still listed below)
-  const withSlots = included.filter((f) => { const caps = accessFor(f.id, plans).caps; return !!caps && slotsFor(f, caps, 0).some((x) => x.left > 0); });
   const pick = (fa: FacilityId | 'all', k: Kind) => { setFacility(fa); setKind(k); };
   return (
     <SubPage title="Facilities" fallback="/gym" right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
       {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
         <>
-          {withSlots.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-              {withSlots.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}
-            </ScrollView>
-          ) : <Hint>Every facility is full today. Pick another day to book.</Hint>}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+            {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}
+          </ScrollView>
           <SectionTitle label="BROWSE ALL RESOURCES" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
             <Pill label="Filters" on={false} icon={() => <SlidersHorizontal size={16} color={c.ink} />}
