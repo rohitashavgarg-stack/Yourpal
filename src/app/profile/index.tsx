@@ -11,7 +11,7 @@ import { View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { router } from 'expo-router';
 import { useSubscriptions, isPast } from '@/features/subscriptions/data';
-import { Crown, FileText, Volume2, Activity, ArrowRight, Bell, Check, ChevronRight, ClipboardList, Languages, Lock, LogOut, MessageCircle, Star, PenLine, Ruler, Share, ShieldCheck, Smartphone, SlidersHorizontal, Sun, Trash2, UserRound } from '@/lib/icons';
+import { CalendarClock, Crown, FileText, Volume2, Activity, ArrowRight, Bell, Check, ChevronRight, ClipboardList, Languages, Lock, LogOut, MessageCircle, Star, PenLine, Ruler, Share, ShieldCheck, Smartphone, SlidersHorizontal, Sun, Trash2, UserRound } from '@/lib/icons';
 import { Chip, ChipTone } from '@/design-system/primitives/Chip';
 import { Button, Pressy, Row, Txt } from '@/components/ui';
 import { Avatar } from '@/components/GymHeader';
@@ -120,6 +120,7 @@ export default function Profile() {
         { l: 'Training and diet', icon: <SlidersHorizontal size={18} color={c.ink} />, go: go('/profile/preferences') },
         { l: 'Subscriptions', icon: <Crown size={18} color={c.ink} />, chip: activeSubs ? { label: activeSubs + ' active', tone: 'good' as ChipTone } : { label: 'None active' }, go: go('/profile/subscriptions') },
         ...(d.hasGym ? [{ l: 'Payments and invoices', icon: <FileText size={18} color={c.ink} />, go: go('/gym/payments') }] : []),
+        ...(d.hasGym ? [{ l: 'Booking history', icon: <CalendarClock size={18} color={c.ink} />, go: go('/profile/booking-history') }] : []),
         ...(d.hasGym ? [{ l: 'Waiver', icon: <PenLine size={18} color={c.ink} />, chip: p.waiver ? { label: 'Signed', tone: 'good' as ChipTone } : { label: 'Pending', tone: 'warn' as ChipTone }, go: go('/profile/waiver') }] : []),
       ])}
       {group('PREFERENCES AND SETTINGS', [
