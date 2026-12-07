@@ -336,25 +336,24 @@ function FacilitiesCard() {
     <View style={{ borderRadius: radii.lg, backgroundColor: c.cardLift, padding: 14, gap: 12 }}>
       <CardEdge radius={radii.lg} />
       <Pressy accessibilityRole="button" accessibilityLabel={`Facilities. ${rows.length} in your Club plan. See all`} onPress={() => router.push('/gym/facilities')} scaleTo={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: radii.md, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Dumbbell size={22} color={c.accentText} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>Facilities</Txt>
-          <Txt style={{ fontSize: fontSizes.sm, lineHeight: 19, color: c.muted }}>{`${rows.length} in your plan, ${openToday} slots open today`}</Txt>
+          <Txt style={{ fontSize: fontSizes.sm, lineHeight: 19, color: c.muted }}>{openToday > 0 ? `${openToday} slots open today` : 'Full today'}</Txt>
         </View>
         <ChevronRight size={18} color={c.muted} />
       </Pressy>
-      <Row style={{ gap: 10, alignItems: 'stretch' }}>
+      <Row style={{ alignItems: 'stretch', paddingTop: 4 }}>
         {shown.map((f) => {
           const { count, total } = info(f);
           return (
             <Pressy key={f.id} accessibilityRole="button" accessibilityLabel={`${f.name}, ${count === 0 ? 'full today' : `${count} of ${total} slots open today`}. Details`} onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })} scaleTo={0.97}
-              style={{ flex: 1, minWidth: 0, borderRadius: radii.md, backgroundColor: c.surface2, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', gap: 6 }}>
+              style={{ flex: 1, minWidth: 0, paddingHorizontal: 4, alignItems: 'center', gap: 6 }}>
               {illustrationFor(f.id)
                 ? <Image source={illustrationFor(f.id)} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: 72, height: 54, opacity: count === 0 ? 0.5 : 1 }} />
                 : <FacilityTile f={f} unit={1} size={48} />}
               <View style={{ alignItems: 'center', gap: 1 }}>
                 <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 19 }}>{f.name}</Txt>
-                <Txt numberOfLines={1} style={{ fontSize: fontSizes.xs, lineHeight: 17, color: c.muted }}>{count === 0 ? 'Full today' : `${count} open today`}</Txt>
+                <Txt numberOfLines={1} style={{ fontSize: fontSizes.xs, lineHeight: 17, color: count === 0 ? c.muted : c.accentText }}>{count === 0 ? 'Full today' : `${count} open`}</Txt>
               </View>
             </Pressy>
           );
