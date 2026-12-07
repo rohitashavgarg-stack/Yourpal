@@ -16,6 +16,7 @@ import { CLUB, openDirections } from '@/features/facilities/location';
 import { facilityById, minutesLabel, unitsLine, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { ABOUT, AMENITY_LABEL, type Amenity } from '@/features/facilities/about';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
+import { PoolDimensions } from '@/features/facilities/PoolDimensions';
 import { heroFor, heroFrame, photoFor, photosOf } from '@/features/facilities/photos';
 import { bookedIn, slotsFor, unitName } from '@/features/facilities/slots';
 
@@ -110,6 +111,15 @@ export default function FacilityScreen() {
           </View>
         ))}
       </View>
+
+      {f.id === 'pool' ? (
+        <>
+          {heading('POOL DIMENSIONS')}
+          <View style={{ gap: 12 }}>
+            {Array.from({ length: f.units }, (_, i) => i + 1).map((u) => <PoolDimensions key={u} f={f} unit={u} />)}
+          </View>
+        </>
+      ) : null}
 
       {!a.included ? <Hint>Add a Club membership at the front desk to use this facility.</Hint> : null}
 

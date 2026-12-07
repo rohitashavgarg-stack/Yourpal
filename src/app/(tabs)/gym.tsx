@@ -3,9 +3,10 @@ import React from 'react';
 import { useGrowOpen } from '@/lib/cardGrow';
 import Svg, { Line } from 'react-native-svg';
 import { CardEdge } from '@/design-system/primitives/CardEdge';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { ChevronRight, ClipboardCheck, CreditCard, Dumbbell, MessageCircle } from '@/lib/icons';
+import { CalendarClock, ChevronRight, ClipboardCheck, CreditCard, Dumbbell, MessageCircle } from '@/lib/icons';
 import { fadeOut } from '@/theme/motion';
 import { TabScreen } from '@/components/TabScreen';
 import { GymHeader } from '@/components/GymHeader';
@@ -22,6 +23,7 @@ import { FACILITIES, accessFor, facilityById } from '@/features/facilities/data'
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
 import { dayLabel, useBookings } from '@/features/facilities/bookings';
 import { clock } from '@/features/facilities/slots';
+import { illustrationFor } from '@/features/facilities/photos';
 import { DeclinePtSheet, PtInviteFacts, useAcceptPtInvite } from '@/features/gym/PtInviteSheet';
 import { useOverlay } from '@/components/Overlay';
 import { PT_INVITE } from '@/features/gym/ptInvite';
@@ -327,9 +329,30 @@ function FacilitiesCard() {
     <PCard onPress={() => router.push('/gym/facilities')} label={`Facilities. ${rows.map((f) => f.name).join(', ')}. ${next && nf ? `Next booking: ${nf.name}, ${dayLabel(next.dayOffset)}, ${clock(next.start)}` : 'Book a slot'}`} style={{ gap: 14 }}>
       <CardTitle title="Facilities" right={<Txt style={{ fontSize: fontSizes.sm, fontFamily: font.semibold, color: c.accentText }}>Book ›</Txt>} />
       <Row style={{ gap: 10 }}>
-        {rows.map((f) => <IconBadge key={f.id} size={44} radius={radii.md} bg={c.accentSoft}><FacilityIcon f={f} size={22} color={c.accentText} /></IconBadge>)}
+        {rows.map((f) => {
+          const tint = f.id === 'tabletennis' ? c.cAct : f.id === 'badminton' ? c.cNutri : c.cWater;
+          const art = illustrationFor(f.id);
+          return (
+            <View key={f.id} style={{ flex: 1, height: 104, borderRadius: radii.md, overflow: 'hidden', backgroundColor: c.surface2 }}>
+              <LinearGradient pointerEvents="none" colors={[`${tint}55`, `${tint}14`, `${tint}00`]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 6 }}>
+                {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 76, height: 56 }} /> : <FacilityIcon f={f} size={30} color={c.accentText} />}
+              </View>
+              <Txt numberOfLines={1} style={{ textAlign: 'center', paddingBottom: 10, paddingHorizontal: 4, fontFamily: font.medium, fontSize: fontSizes.xs }}>{f.name}</Txt>
+            </View>
+          );
+        })}
       </Row>
-      <Txt v="caption" style={{ fontSize: fontSizes.sm }}>{next && nf ? `Next: ${nf.name}, ${dayLabel(next.dayOffset)} ${clock(next.start)}` : rows.map((f) => f.name).join(' · ')}</Txt>
+      {next && nf ? (
+        <Row style={{ gap: 10, padding: 12, borderRadius: radii.md, backgroundColor: c.surface2 }}>
+          <IconBadge size={36} radius={radii.sm} bg={c.accentSoft}><CalendarClock size={18} color={c.accentText} /></IconBadge>
+          <View style={{ flex: 1 }}>
+            <Txt v="caption" muted>Next booking</Txt>
+            <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.sm }}>{`${nf.name} · ${dayLabel(next.dayOffset)} ${clock(next.start)}`}</Txt>
+          </View>
+          <ChevronRight size={18} color={c.muted} />
+        </Row>
+      ) : <Txt v="caption" muted style={{ fontSize: fontSizes.sm }}>Pick a pool, table or court and book a slot.</Txt>}
     </PCard>
   );
 }
