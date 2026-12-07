@@ -37,7 +37,7 @@ export function setText(e: Ex, x: SetT, done = false) {
 export const COL_LABEL = { rw: 'kg × reps', r: 'Reps', t: 'Time', tw: 'Time · kg' } as const;
 
 export function stats(s: Session) {
-  const mins = Math.max(1, Math.round((Date.now() - s.startAt) / 60000));
+  const mins = Math.max(1, Math.round(((s.pausedAt ?? Date.now()) - s.startAt) / 60000));
   let sets = 0;
   let pr: { name: string; kg: number } | null = null;
   const base = legDay();

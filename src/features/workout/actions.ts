@@ -58,6 +58,22 @@ export function useSessionActions() {
       });
     },
     skipRest() { cancelTimerEnd(); upd(() => ({ rest: null })); },
+    // One pause for the whole workout: the total time and the rest (or a timed set) stop together and carry on from the same second
+    togglePause() {
+      haptic.medium();
+      upd((s) => {
+        if (!s.pausedAt) { cancelTimerEnd(); return { pausedAt: Date.now() }; }
+        const dt = Date.now() - s.pausedAt;
+        if (s.rest) scheduleTimerEnd(s.rest.endAt + dt, 'Rest is over. Time for your next set.');
+        else if (s.setTimer) scheduleTimerEnd(s.setTimer.endAt + dt, 'Your timed set is done.');
+        return {
+          pausedAt: null, startAt: s.startAt + dt,
+          rest: s.rest ? { ...s.rest, endAt: s.rest.endAt + dt } : null,
+          setTimer: s.setTimer ? { ...s.setTimer, endAt: s.setTimer.endAt + dt } : null,
+          itemTimer: s.itemTimer ? { ...s.itemTimer, endAt: s.itemTimer.endAt + dt } : null,
+        };
+      });
+    },
     goEx(exIdx: number) { upd(() => ({ exIdx, rest: null })); },
     phase(phase: Session['phase']) { upd(() => ({ phase, itemTimer: null, rest: null, ...(phase === 'cooldown' ? { listDone: {} } : {}) })); },
   }), [upd, updEx]);

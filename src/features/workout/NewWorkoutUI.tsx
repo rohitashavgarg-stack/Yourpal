@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useEvent } from 'expo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronDown, ChevronLeft, ChevronUp, Ellipsis, Maximize2, Play, X } from '@/lib/icons';
+import { ChevronDown, ChevronLeft, ChevronUp, Ellipsis, Maximize2, Pause, Play, X } from '@/lib/icons';
 import { Button, Card, Chip, Pressy, Row, Txt } from '@/components/ui';
 import { CheckCircle, RoundBtn } from '@/components/bits';
 import { Ex, ListItem } from '@/lib/data';
@@ -120,8 +120,8 @@ function ClipRow({ thumb, onOpen }: { thumb?: number; onOpen: () => void }) {
   );
 }
 
-export function NewExercise({ s, e, cur, elapsed, now, onMinimise, onFinish, onMenu, prevEx, nextEx, prevName, nextName, sets, note, onAdd30, onSkipRest }: {
-  s: Session; e: Ex; cur: number; elapsed: string; now: number; onMinimise: () => void; onFinish: () => void; onMenu: () => void;
+export function NewExercise({ s, e, cur, elapsed, now, onTogglePause, onMinimise, onFinish, onMenu, prevEx, nextEx, prevName, nextName, sets, note, onAdd30, onSkipRest }: {
+  s: Session; e: Ex; cur: number; elapsed: string; now: number; onTogglePause: () => void; onMinimise: () => void; onFinish: () => void; onMenu: () => void;
   prevEx: () => void; nextEx: () => void; prevName: string; nextName: string; sets: React.ReactNode; note: React.ReactNode; onAdd30: () => void; onSkipRest: () => void;
 }) {
   const { c } = useTheme();
@@ -147,8 +147,12 @@ export function NewExercise({ s, e, cur, elapsed, now, onMinimise, onFinish, onM
         <ProgressSegments height={4} gap={4} segments={Array.from({ length: n }, (_, i) => ({ color: i <= pos ? c.accent : c.surface3 }))} />
         <Row style={{ gap: 10 }}>
           <RoundBtn label="Minimise workout" onPress={onMinimise} glass><X size={20} color={c.ink} /></RoundBtn>
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <Txt accessibilityLabel={`Workout time ${elapsed}`} style={{ fontFamily: font.monoBold, fontSize: fontSizes.xl, lineHeight: 28 }}>{elapsed}</Txt>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            {/* the time and its pause button in one container */}
+            <Row style={{ gap: 6, height: 44, paddingLeft: 16, paddingRight: 4, borderRadius: radii.pill, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
+              <Txt accessibilityLabel={`Workout time ${elapsed}${s.pausedAt ? ', paused' : ''}`} style={{ fontFamily: font.monoBold, fontSize: fontSizes.xl, lineHeight: 28, opacity: s.pausedAt ? 0.5 : 1 }}>{elapsed}</Txt>
+              <IconButton label={s.pausedAt ? 'Resume workout' : 'Pause workout'} onPress={onTogglePause} size={36} radius={radii.pill}>{s.pausedAt ? <Play size={16} color={c.ink} /> : <Pause size={16} color={c.ink} />}</IconButton>
+            </Row>
           </View>
           <FinishPill onPress={onFinish} />
         </Row>
@@ -177,7 +181,7 @@ export function NewExercise({ s, e, cur, elapsed, now, onMinimise, onFinish, onM
 
       <ProgressiveBlur edge="bottom" height={dockH + 28} />
       <View onLayout={(ev) => setDockH(ev.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8 }}>
-        {s.rest && <RestPanel docked rest={s.rest} now={now} onAdd30={onAdd30} onSkip={onSkipRest} onDone={onSkipRest} />}
+        {s.rest && <RestPanel docked rest={s.rest} now={now} paused={!!s.pausedAt} onTogglePause={onTogglePause} onAdd30={onAdd30} onSkip={onSkipRest} onDone={onSkipRest} />}
         {cur >= 0 && marked && <Txt v="caption" style={{ textAlign: 'center' }}>{left} set{left === 1 ? '' : 's'} not done · you can come back to them</Txt>}
         <Row style={{ gap: 10 }}>
           <IconButton label={`Back to ${prevName}`} onPress={prevEx} scaleTo={0.92} size={56} radius={radii.xl} bg={c.surface} borderWidth={1} borderColor={c.line}>
@@ -194,8 +198,8 @@ export function NewExercise({ s, e, cur, elapsed, now, onMinimise, onFinish, onM
 // Warm-up and cool-down: a simple list with a big plain timer. No clip on top. The cool-down has a back button to the main workout.
 // ---------------------------------------------------------------------------------------------
 const TOTAL_SEC = 240;
-export function NewList({ s, list, now, cool, onToggle, onMain, onBack, onFinishNow, onMinimise }: {
-  s: Session; list: ListItem[]; now: number; cool: boolean; onToggle: (id: string, on: boolean) => void; onMain: () => void; onBack?: () => void; onFinishNow: () => void; onMinimise: () => void;
+export function NewList({ s, list, now, onTogglePause, cool, onToggle, onMain, onBack, onFinishNow, onMinimise }: {
+  s: Session; list: ListItem[]; now: number; onTogglePause: () => void; cool: boolean; onToggle: (id: string, on: boolean) => void; onMain: () => void; onBack?: () => void; onFinishNow: () => void; onMinimise: () => void;
 }) {
   const { c } = useTheme();
   const [clip, setClip] = useState<number | null>(null);
@@ -235,8 +239,12 @@ export function NewList({ s, list, now, cool, onToggle, onMain, onBack, onFinish
       </ScrollView>
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
         <ProgressiveBlur edge="bottom" height={270} />
-        <Row style={{ justifyContent: 'center', gap: 8, paddingVertical: 8 }}>
-          <Txt accessibilityLabel={`Total time left ${mmss(left)}`} style={{ fontFamily: font.monoBold, fontSize: 34, lineHeight: 44 }}>{mmss(left).padStart(5, '0')}</Txt>
+        <Row style={{ justifyContent: 'center', paddingVertical: 8 }}>
+          {/* the time and its pause button in one container */}
+          <Row style={{ gap: 10, height: 60, paddingLeft: 22, paddingRight: 8, borderRadius: radii.pill, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
+            <Txt accessibilityLabel={`Total time left ${mmss(left)}${s.pausedAt ? ', paused' : ''}`} style={{ fontFamily: font.monoBold, fontSize: fontSizes.xl5, lineHeight: 44, opacity: s.pausedAt ? 0.5 : 1 }}>{mmss(left).padStart(5, '0')}</Txt>
+            <IconButton label={s.pausedAt ? 'Resume workout' : 'Pause workout'} onPress={onTogglePause} size={44} radius={radii.pill}>{s.pausedAt ? <Play size={20} color={c.ink} /> : <Pause size={20} color={c.ink} />}</IconButton>
+          </Row>
         </Row>
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: cool ? 12 : 4 }}>
         <Button kind={allDone || cool ? 'accent' : 'primary'} label={cool ? 'Finish workout' : 'Start main workout'} onPress={cool ? onFinishNow : onMain} />

@@ -65,7 +65,7 @@ export function TodayWorkoutCard({ restart = false }: { restart?: boolean } = {}
     const ex = d.session.ex;
     const doneEx = ex.filter((e) => e.sets.every((x) => x.st !== 'todo')).length;
     const next = ex.find((e) => e.sets.some((x) => x.st === 'todo'));
-    live = { elapsed: mmss((now - d.session.startAt) / 1000).padStart(5, '0'), done: doneEx, total: ex.length, next: next?.name };
+    live = { elapsed: mmss(((d.session.pausedAt ?? now) - d.session.startAt) / 1000).padStart(5, '0'), done: doneEx, total: ex.length, next: next?.name };
   }
   if (ps === 'done') {
     const info = wkDoneInfo(d);

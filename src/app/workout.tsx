@@ -73,7 +73,8 @@ export default function Workout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const s = d.session ?? pending;
-  const now = useNow(!!s, 500);
+  const live = useNow(!!s, 500);
+  const now = s?.pausedAt ?? live; // paused: every clock on the page stands still
   const [activeRow, setActiveRow] = useState<number | null>(null);
   const [reveal, setReveal] = useState<number | null>(null);
   const [justDone, setJustDone] = useState<number | null>(null);
@@ -263,10 +264,10 @@ export default function Workout() {
   // The new design: full-screen clip with the sets in a bottom sheet (exercises); a simple list with a big timer (warm-up and cool-down).
   if (newUi) {
     if (isList) {
-      return <NewList key={s.phase} s={s} list={list} now={now} cool={s.phase === 'cooldown'} onToggle={(id, on) => A.upd((x) => ({ listDone: { ...x.listDone, [id]: on } }))}
+      return <NewList key={s.phase} s={s} list={list} now={now} onTogglePause={A.togglePause} cool={s.phase === 'cooldown'} onToggle={(id, on) => A.upd((x) => ({ listDone: { ...x.listDone, [id]: on } }))}
         onMain={() => A.phase('main')} onBack={s.phase === 'cooldown' ? backToMain : undefined} onFinishNow={finishNow} onMinimise={minimise} />;
     }
-    return <NewExercise key={s.exIdx} s={s} e={e} cur={cur} elapsed={elapsed} now={now} onMinimise={minimise} onFinish={askFinish}
+    return <NewExercise key={s.exIdx} s={s} e={e} cur={cur} elapsed={elapsed} now={now} onTogglePause={A.togglePause} onMinimise={minimise} onFinish={askFinish}
       onMenu={() => openSheet(<WkMenuSheet api={api} />, { label: 'Workout options' })} prevEx={prevEx} nextEx={nextEx} prevName={prevName} nextName={nextName}
       sets={setsBlock} note={noteBlock} onAdd30={A.add30} onSkipRest={A.skipRest} />;
   }
@@ -364,7 +365,7 @@ export default function Workout() {
         <ProgressiveBlur edge="bottom" height={dockH + 28} />
         <View onLayout={(ev) => setDockH(ev.nativeEvent.layout.height)}
           style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 10 }}>
-          {s.rest && <RestPanel docked rest={s.rest} now={now} onAdd30={A.add30} onSkip={A.skipRest} onDone={A.skipRest} />}
+          {s.rest && <RestPanel docked rest={s.rest} now={now} paused={!!s.pausedAt} onTogglePause={A.togglePause} onAdd30={A.add30} onSkip={A.skipRest} onDone={A.skipRest} />}
           {cur >= 0 && e.sets.some((x) => x.st === 'done') && (
             <Txt v="caption" style={{ textAlign: 'center' }}>{e.sets.filter((x) => x.st === 'todo').length} set{e.sets.filter((x) => x.st === 'todo').length === 1 ? '' : 's'} not done · you can come back to them</Txt>
           )}
@@ -377,7 +378,7 @@ export default function Workout() {
         </View>
         </>
       ) : null}
-      {isList && s.rest && <RestPanel rest={s.rest} now={now} onAdd30={A.add30} onSkip={A.skipRest} onDone={A.skipRest} />}
+      {isList && s.rest && <RestPanel rest={s.rest} now={now} paused={!!s.pausedAt} onTogglePause={A.togglePause} onAdd30={A.add30} onSkip={A.skipRest} onDone={A.skipRest} />}
     </View>
   );
 }
