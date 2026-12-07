@@ -35,13 +35,13 @@ type Cell = 'available' | 'few' | 'full' | 'yours' | 'unavailable' | 'past';
 export default function FacilitySlotsScreen() {
   const { c } = useTheme();
   const { openSheet } = useOverlay();
-  const { id, unit: unitP, start: startP, replace: replaceP } = useLocalSearchParams<{ id?: string; unit?: string; start?: string; replace?: string }>();
+  const { id, unit: unitP, start: startP, replace: replaceP, day: dayP } = useLocalSearchParams<{ id?: string; unit?: string; start?: string; replace?: string; day?: string }>();
   const f = facilityById(id);
   const a = useFacilityAccess((f?.id ?? 'pool') as FacilityId);
   const bookings = useBookings();
   const caps = a.caps;
   const sess = useSessions((f?.id ?? 'pool') as FacilityId, caps);
-  const [day, setDay] = useState(0);
+  const [day, setDay] = useState(Number(dayP) || 0); // a card on the Facilities page can open tomorrow
   const [pick, setPick] = useState<number | null>(startP ? Number(startP) : null);
   const [chosenUnit, setChosenUnit] = useState<number | null>(unitP ? Number(unitP) : null); // opened for one pool, court or table: that one is ticked first
   const all = useMemo(() => (f && caps ? daySlots(f, caps, day) : []), [f, caps, day]);
