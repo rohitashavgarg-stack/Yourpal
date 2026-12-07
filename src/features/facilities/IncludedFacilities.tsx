@@ -20,7 +20,7 @@ export function IncludedFacilities({ plan }: { plan: ClubMembership }) {
         {rows.map((f, i) => (
           <LineRow key={f.id} title={f.name} sub={unitsLine(f)}
             icon={<FacilityIcon f={f} color={c.accentText} />} last={i === rows.length - 1}
-            onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })}
+            onPress={() => router.push({ pathname: '/gym/facility-rules', params: { id: f.id } })}
             a11yHint="Opens the facility"
             right={<ChevronRight size={18} color={c.muted} />} />
         ))}

@@ -4,9 +4,10 @@ import { router } from 'expo-router';
 import { Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fontSizes, radii } from '@/design-system/tokens';
+import { font, fontSizes, radii } from '@/design-system/tokens';
 import { Button } from '@/design-system/primitives/Button';
-import { Chip } from '@/design-system/primitives/Chip';
+import { Clock } from '@/lib/icons';
+import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { accessFor, facilityById, minutesLabel } from '@/features/facilities/data';
 import { cancelBooking, dayLabel, useBookings, type Booking } from '@/features/facilities/bookings';
 import { clock, minutesNow, unitName } from '@/features/facilities/slots';
@@ -29,15 +30,19 @@ function Row({ b }: { b: Booking }) {
   const caps = accessFor(b.facility, plans).caps;
   const rule = cancelRule(b, caps?.freeCancelMinutes ?? 0);
   return (
-    <View style={{ gap: 12, padding: 14, borderRadius: radii.lg, backgroundColor: c.surface2 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={{ gap: 14, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <FacilityTile f={f} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt style={{ fontSize: fontSizes.lg }}>{`${f.name} · ${unitName(f, b.unit)}`}</Txt>
-          <Txt muted>{`${dayLabel(b.dayOffset)} · ${clock(b.start)} – ${clock(b.end)}`}</Txt>
+          <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{`${f.name} · ${unitName(f, b.unit)}`}</Txt>
+          <Txt v="caption" style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)} – ${clock(b.end)}`}</Txt>
+          {caps ? <Txt v="caption" muted>{`${caps.bookingType} · ${minutesLabel(caps.slotMinutes)}`}</Txt> : null}
         </View>
-        {caps ? <Chip label={caps.bookingType} /> : null}
       </View>
-      <Txt v="caption" muted>{rule.text}</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radii.sm, backgroundColor: c.surface2 }}>
+        <Clock size={14} color={c.muted} />
+        <Txt v="caption" muted style={{ flex: 1 }}>{rule.text}</Txt>
+      </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />
@@ -56,7 +61,10 @@ export function BookingsSheet() {
   const { closeSheet } = useOverlay();
   return (
     <>
-      <Txt v="title" accessibilityRole="header">Your bookings</Txt>
+      <View style={{ gap: 2 }}>
+        <Txt v="title" accessibilityRole="header">Your bookings</Txt>
+        {bookings.length > 0 ? <Txt v="caption" muted>{`${bookings.length} upcoming`}</Txt> : null}
+      </View>
       {bookings.length === 0 ? <Txt muted>You have no upcoming bookings.</Txt> : bookings.map((b) => <Row key={b.id} b={b} />)}
       <Button kind="surface" label="Close" onPress={closeSheet} />
     </>
