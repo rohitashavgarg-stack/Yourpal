@@ -59,26 +59,29 @@ export function WebLiquidGlass({ radius }: { radius: number }) {
 
 // Progressive blur: stacked blur layers that get shorter, so the blur is strongest at the edge and fades to nothing, with only a faint colour wash on top, so the content stays visible, just softly blurred (like the iOS App Library edge).
 // Used behind a header so content blurs more the closer it gets to the top. Android has no real blur, so it gets the fade only.
-export function ProgressiveBlur({ height, layers = 12, edge = 'top' }: { height: number; layers?: number; edge?: 'top' | 'bottom' }) {
+export function ProgressiveBlur({ height, layers = 12, edge = 'top', strength = 1, wash, hold = 0 }: { height: number; layers?: number; edge?: 'top' | 'bottom'; /** 1 is the usual blur; more is blurrier (the photo cards use it) */ strength?: number; /** how solid the colour wash is at the edge, as a two-digit hex alpha ("E6" is 90%); it hides what is behind almost completely */ wash?: string; /** 0 to 1: the share of the height, from the edge, that stays fully blurred before the blur starts to fade (0 is the usual straight fade) */ hold?: number }) {
   const { c, isDark } = useTheme();
   const top = edge === 'top';
   if (Platform.OS === 'web') {
     // One backdrop blur faded out with a CSS mask: strongest at the edge, nothing at the bottom, no colour shift.
-    const mask = top ? 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.6) 45%, transparent 100%)' : 'linear-gradient(to top, #000 0%, rgba(0,0,0,0.6) 45%, transparent 100%)';
+    // the blur stays solid for `hold`, then fades out; without `hold` it is the usual three-stop fade, with it the fade is eased over more stops so no edge shows
+    const h = Math.round(hold * 100); const at = (t: number) => Math.round(h + (100 - h) * t);
+    const stops = hold > 0 ? `#000 0%, #000 ${h}%, rgba(0,0,0,0.85) ${at(0.2)}%, rgba(0,0,0,0.55) ${at(0.45)}%, rgba(0,0,0,0.25) ${at(0.7)}%, rgba(0,0,0,0.08) ${at(0.88)}%, transparent 100%` : `#000 0%, rgba(0,0,0,0.6) 45%, transparent 100%`;
+    const mask = `linear-gradient(to ${top ? 'bottom' : 'top'}, ${stops})`;
     return (
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, height, [top ? 'top' : 'bottom']: 0 }}>
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', maskImage: mask, WebkitMaskImage: mask } as any} />
-        <LinearGradient colors={top ? [c.bg + '8C', c.bg + '00'] : [c.bg + '00', c.bg + '8C']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backdropFilter: `blur(${14 * strength}px)`, WebkitBackdropFilter: `blur(${14 * strength}px)`, maskImage: mask, WebkitMaskImage: mask } as any} />
+        <LinearGradient colors={top ? [c.bg + (wash ?? '8C'), c.bg + '00'] : [c.bg + '00', c.bg + (wash ?? '8C')]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       </View>
     );
   }
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, height, [top ? 'top' : 'bottom']: 0 }}>
       {Platform.OS !== 'android' && Array.from({ length: layers }, (_, i) => (
-        <BlurView key={i} intensity={4} tint={isDark ? 'dark' : 'light'}
-          style={{ position: 'absolute', left: 0, right: 0, height: height * Math.pow(1 - i / layers, 1.4), [top ? 'top' : 'bottom']: 0 } as any} />
+        <BlurView key={i} intensity={4 * strength} tint={isDark ? 'dark' : 'light'}
+          style={{ position: 'absolute', left: 0, right: 0, height: height * (hold + (1 - hold) * Math.pow(1 - i / layers, 1.4)), [top ? 'top' : 'bottom']: 0 } as any} />
       ))}
-      <LinearGradient colors={top ? [c.bg + '59', c.bg + '00'] : [c.bg + '00', c.bg + '59']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <LinearGradient colors={top ? [c.bg + (wash ?? '59'), c.bg + '00'] : [c.bg + '00', c.bg + (wash ?? '59')]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
     </View>
   );
 }

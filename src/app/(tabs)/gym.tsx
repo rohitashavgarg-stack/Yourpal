@@ -17,7 +17,11 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';
 import { CardTitle, cardShadow, GrowBar, PCard } from '@/features/progress/parts';
 import { PT_TOTAL, VISITS } from '@/features/gym/data';
-import { ptKind, useMemberships, usePtPackages } from '@/features/gym/memberships';
+import { ptKind, useClubMemberships, useMemberships, usePtPackages } from '@/features/gym/memberships';
+import { FACILITIES, accessFor, facilityById } from '@/features/facilities/data';
+import { FacilityIcon } from '@/features/facilities/FacilityIcon';
+import { dayLabel, useBookings } from '@/features/facilities/bookings';
+import { clock } from '@/features/facilities/slots';
 import { DeclinePtSheet, PtInviteFacts, useAcceptPtInvite } from '@/features/gym/PtInviteSheet';
 import { useOverlay } from '@/components/Overlay';
 import { PT_INVITE } from '@/features/gym/ptInvite';
@@ -310,6 +314,26 @@ function PTCard({ isPT }: { isPT: boolean }) {
   );
 }
 
+// Facilities the Club plan includes: how many, a small icon for each, and the next booking. Not shown without an Active Club plan that includes one.
+function FacilitiesCard() {
+  const { c } = useTheme();
+  const plans = useClubMemberships();
+  const bookings = useBookings();
+  const rows = FACILITIES.filter((f) => accessFor(f.id, plans).included);
+  if (rows.length === 0) return null;
+  const next = bookings[0];
+  const nf = next ? facilityById(next.facility) : undefined;
+  return (
+    <PCard onPress={() => router.push('/gym/facilities')} label={`Facilities. ${rows.map((f) => f.name).join(', ')}. ${next && nf ? `Next booking: ${nf.name}, ${dayLabel(next.dayOffset)}, ${clock(next.start)}` : 'Book a slot'}`} style={{ gap: 14 }}>
+      <CardTitle title="Facilities" right={<Txt style={{ fontSize: fontSizes.sm, fontFamily: font.semibold, color: c.accentText }}>Book ›</Txt>} />
+      <Row style={{ gap: 10 }}>
+        {rows.map((f) => <IconBadge key={f.id} size={44} radius={radii.md} bg={c.accentSoft}><FacilityIcon f={f} size={22} color={c.accentText} /></IconBadge>)}
+      </Row>
+      <Txt v="caption" style={{ fontSize: fontSizes.sm }}>{next && nf ? `Next: ${nf.name}, ${dayLabel(next.dayOffset)} ${clock(next.start)}` : rows.map((f) => f.name).join(' · ')}</Txt>
+    </PCard>
+  );
+}
+
 export default function Gym() {
   const { d } = useDomain();
   const { state } = useStore();
@@ -320,6 +344,7 @@ export default function Gym() {
       <FadeIn i={0}><ChatCard /></FadeIn>
       <FadeIn i={1}><PTCard isPT={isPT} /></FadeIn>
       <FadeIn i={2}><GymMembership /></FadeIn>
+      <FadeIn i={2}><FacilitiesCard /></FadeIn>
       {d.onBreak && <BreakCard />}
       <FadeIn i={3}><AttendanceCard /></FadeIn>
       <FadeIn i={4}><AssessCard /></FadeIn>
