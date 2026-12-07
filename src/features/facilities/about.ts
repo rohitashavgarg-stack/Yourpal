@@ -14,3 +14,19 @@ export const AMENITY_LABEL: Record<Amenity, string> = {
   water: 'Drinking water', locker: 'Lockers', dryer: 'Hair dryers', changing: 'Changing rooms', cafe: 'Cafeteria', lights: 'Flood lights',
   seating: 'Seating', ac: 'Air conditioned', equipment: 'Equipment (free)', towel: 'Towels',
 };
+
+/** The size of each pool: length and width in metres, the shallow and the deep end. Sample numbers; the real ones come from the gym. */
+export type PoolSize = { setting: 'Indoor' | 'Outdoor'; length: number; width: number; min: string; max: string };
+export const POOLS: PoolSize[] = [
+  { setting: 'Outdoor', length: 20, width: 10, min: "2'0 ft", max: "5'0 ft" },
+  { setting: 'Indoor', length: 12, width: 6, min: "3'0 ft", max: "4'6 ft" },
+];
+export const poolSize = (unit: number): PoolSize => POOLS[(unit - 1) % POOLS.length];
+
+/** One line about a single pool, table or court, for the list on the slot picker: "Indoor | Synthetic | Standard". */
+export function unitInfo(id: FacilityId, unit: number): string {
+  if (id === 'pool') return poolSize(unit).setting;
+  if (id === 'badminton') return 'Indoor | Synthetic | Standard';
+  if (id === 'tabletennis') return unit % 2 ? 'Indoor | Standard' : 'Indoor | Tournament';
+  return 'Indoor';
+}
