@@ -7,6 +7,8 @@ import { fadeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { Button, Txt } from '@/components/ui';
+import { IconButton } from '@/design-system/primitives/Button';
+import { Pause, Play } from '@/lib/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';
 import { useTimerEnd } from '@/lib/useTimerEnd';
@@ -19,23 +21,24 @@ const R = 19;
 const C = 2 * Math.PI * R;
 
 // Slim rest bar. It only counts down: +30 s and Skip are the only controls, so it can't be mistaken for a sheet to edit.
-export function RestPanel({ rest, now, onAdd30, onSkip, onDone, docked }: { rest: { endAt: number; total: number }; now: number; onAdd30: () => void; onSkip: () => void; onDone: () => void; docked?: boolean }) {
+export function RestPanel({ rest, now, onAdd30, onSkip, onDone, docked, paused, onTogglePause }: { rest: { endAt: number; total: number }; now: number; onAdd30: () => void; onSkip: () => void; onDone: () => void; docked?: boolean; paused?: boolean; onTogglePause?: () => void }) {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const cue = useTimerEnd();
   const left = Math.max(0, (rest.endAt - now) / 1000);
-  const finished = left <= 0;
+  const finished = left <= 0 && !paused;
   const p = useSharedValue(1 - left / rest.total);
   const beat = useSharedValue(1);
   const doneT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Smooth ring: animate linearly to full over the time that's left.
   useEffect(() => {
+    if (paused) { cancelAnimation(p); p.value = 1 - left / rest.total; return; } // paused: the ring stands still
     const l = Math.max(0, rest.endAt - Date.now());
     p.value = 1 - l / 1000 / rest.total;
     p.value = withTiming(1, { duration: l, easing: Easing.linear });
-  }, [rest.endAt, rest.total]);
-  const last5 = left <= 5 && !finished;
+  }, [rest.endAt, rest.total, paused]);
+  const last5 = left <= 5 && !finished && !paused;
   const reduce = useReduce(); // Reduce Motion: the loop does not run
   useEffect(() => {
     if (last5 && !reduce) beat.value = withRepeat(withSequence(withTiming(1.08, { duration: 500 }), withTiming(1, { duration: 500 })), -1, false);
@@ -65,8 +68,9 @@ export function RestPanel({ rest, now, onAdd30, onSkip, onDone, docked }: { rest
       </Animated.View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt style={{ fontFamily: font.display, fontSize: fontSizes.xl3, lineHeight: 33 }}>{finished ? 'Go' : mmss(left)}</Txt>
-        <Txt v="caption">{finished ? 'Rest done' : 'Rest'}</Txt>
+        <Txt v="caption">{finished ? 'Rest done' : paused ? 'Rest paused' : 'Rest'}</Txt>
       </View>
+      {onTogglePause && !finished ? <IconButton label={paused ? 'Resume workout' : 'Pause workout'} onPress={onTogglePause} size={40} radius={radii.pill}>{paused ? <Play size={18} color={c.ink} /> : <Pause size={18} color={c.ink} />}</IconButton> : null}
       <Button kind="secondary" small label="+30 s" onPress={onAdd30} style={{ paddingHorizontal: 14 }} />
       <Button kind="secondary" small label="Skip" onPress={onSkip} style={{ paddingHorizontal: 14 }} />
     </FadeIn>

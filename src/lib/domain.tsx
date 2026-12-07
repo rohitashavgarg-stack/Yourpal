@@ -21,6 +21,7 @@ export type Session = {
   rest: { endAt: number; total: number } | null;
   setTimer?: { exIdx: number; i: number; endAt: number; total: number } | null; // timed set running
   itemTimer?: { id: string; endAt: number } | null; // warm-up / cool-down timer
+  pausedAt?: number | null; // when the member paused: every clock stands still, and on resume all of them move on by the time paused
 };
 
 export type Domain = {
