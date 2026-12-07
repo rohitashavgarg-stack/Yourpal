@@ -7,7 +7,6 @@ import { ChevronRight, Flame, Lock, MoreHorizontal } from '@/lib/icons';
 import { useLook } from '@/features/progress/look';
 import { TabScreen } from '@/components/TabScreen';
 import { GymHeader } from '@/components/GymHeader';
-import { CheckInBar } from '@/features/today/CheckInBar';
 import { Row, Txt } from '@/components/ui';
 import { Skeleton } from '@/components/bits';
 import { useOverlay } from '@/components/Overlay';
@@ -208,7 +207,6 @@ export default function ProgressScreen() {
   const cards = order.filter((k) => !hidden.includes(k));
 
   return (
-    <View style={{ flex: 1 }}>
     <TabScreen title="Progress" header={<GymHeader />} compactTitle={false} titleRight={(
       <IconButton label="Progress menu" onPress={() => openSheet(<ProgressMenuSheet />, { label: 'Progress menu' })} size={52} radius={radii.xl} bg={c.surface} borderWidth={1} borderColor={c.line}>
         <MoreHorizontal size={22} color={c.ink} />
@@ -233,7 +231,5 @@ export default function ProgressScreen() {
         </>
       )}
     </TabScreen>
-    {!d.loading && <CheckInBar />}
-    </View>
   );
 }

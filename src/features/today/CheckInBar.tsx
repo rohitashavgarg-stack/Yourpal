@@ -38,13 +38,13 @@ export function useCiMode(): CiMode {
 }
 
 // Floats above the tab bar and follows it down when the nav hides on scroll.
-function Floating({ children, lift = 0 }: { children: React.ReactNode; lift?: number }) {
+function Floating({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const hidden = useNavHidden();
   const navBottom = Math.max(insets.bottom - 6, 14);
   const a = useAnimatedStyle(() => ({ transform: [{ translateY: (hidden?.value ?? 0) * 20 }] }));
   return (
-    <FadeIn style={[{ position: 'absolute', left: 16, right: 16, bottom: navBottom + 74 + lift, zIndex: 4 }, a]}>
+    <FadeIn style={[{ position: 'absolute', left: 16, right: 16, bottom: navBottom + 74, zIndex: 4 }, a]}>
       {children}
     </FadeIn>
   );
@@ -182,7 +182,7 @@ function BookingItem() {
 }
 
 // The bars above the tab bar. With the check-in (or workout) bar and a booking bar both, they sit side by side and slide: the second peeks in at the edge.
-export function CheckInBar({ lift = 0 }: { lift?: number } = {}) {
+export function CheckInBar() {
   const showCi = useCheckInShown();
   const hasBooking = useBookings().length > 0;
   const [w, setW] = useState(0);
@@ -203,9 +203,9 @@ export function CheckInBar({ lift = 0 }: { lift?: number } = {}) {
   }, [both, item]);
   const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => { at.current = e.nativeEvent.contentOffset.x > (item + 8) / 2 ? 1 : 0; };
   if (!showCi && !hasBooking) return null;
-  if (!(showCi && hasBooking)) return <Floating lift={lift}>{showCi ? <CheckInItem /> : <BookingItem />}</Floating>;
+  if (!(showCi && hasBooking)) return <Floating>{showCi ? <CheckInItem /> : <BookingItem />}</Floating>;
   return (
-    <Floating lift={lift}>
+    <Floating>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {w > 0 ? (
           <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} snapToInterval={item + 8} decelerationRate="fast" onScrollBeginDrag={() => { pausedUntil.current = Date.now() + 9000; }} onMomentumScrollEnd={settle} scrollEventThrottle={64} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
