@@ -6,6 +6,8 @@ import { X } from '@/lib/icons';
 import { Field, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
+import { AmountStepper } from '@/design-system/primitives/AmountStepper';
+import { fmtQty, parseQty, stepFor } from '@/features/plans/qty';
 import { useOverlay } from '@/components/Overlay';
 import { CATALOG, CatalogItem, FoodCat, MealId, SWAPS } from '@/lib/data';
 import { habitsFor } from '@/features/plans/habits';
@@ -46,22 +48,31 @@ export default function FoodLibrary() {
   const habits = cat === 'All foods' ? [...CATALOG].sort((x, y) => x.n.localeCompare(y.n)).map((food) => ({ food, note: '' })) : cat === 'Last eaten' ? H.last : cat === 'Often eaten' ? H.often : [...related.map((food) => ({ food, note: `Instead of ${repl?.n.toLowerCase()}` })), ...H.suggested.filter((h) => !related.some((o) => o.n === h.food.n))];
   const noteOf = new Map(habits.map((h) => [h.food.n, h.note]));
   const res = qq ? pool.filter((x) => x.n.toLowerCase().includes(qq)) : habits.map((h) => h.food);
+  // the amount picked on a card, before it is added: the food's name and its usual amount are in one string ("Poha, 1 plate")
+  const [amts, setAmts] = useState<Record<string, number>>({});
+  const split = (f: CatalogItem) => { const cut = f.n.lastIndexOf(', '); return { name: cut > 0 ? f.n.slice(0, cut) : f.n, qty: parseQty(cut > 0 ? f.n.slice(cut + 2) : undefined) }; };
+  const curOf = (f: CatalogItem) => amts[f.n] ?? split(f).qty?.n ?? 1;
+  const porOf = (f: CatalogItem) => curOf(f) / (split(f).qty?.n ?? 1);
+  const kOf = (f: CatalogItem) => Math.round(f.k * porOf(f));
+  const pOf = (f: CatalogItem) => Math.round(f.p * porOf(f));
+  const to = (f: CatalogItem, v: number) => { const q = split(f).qty; if (!q) return; const st = stepFor(q.unit); const max = Math.max(q.n * 4, st * 10); haptic.tick(); setAmts((o) => ({ ...o, [f.n]: Math.min(max, Math.max(st, Math.round(v * 100) / 100)) })); };
+  const nameOf = (f: CatalogItem) => { const q = split(f).qty; return q ? `${split(f).name}, ${fmtQty(curOf(f), q.unit)}` : f.n; };
   const picked = pool.filter((x) => sel.includes(x.n));
-  const total = picked.reduce((a, x) => a + x.k, 0);
+  const total = picked.reduce((a, x) => a + kOf(x), 0);
 
   const add = () => {
     if (!picked.length) return;
     const prev = d.meals;
     const cur = mealLog(d, mealId);
     if (repl && replaceIdx != null) {
-      const label = picked.map((x) => x.n).join(' + ');
-      set({ meals: { ...d.meals, [mealId]: { ...cur, repl: { ...cur.repl, [replaceIdx]: { n: label, k: total, p: picked.reduce((a, x) => a + x.p, 0), est: false, type: picked[0]?.type ?? 'veg' } }, skip: false } }, openMeal: mealId });
+      const label = picked.map((x) => nameOf(x)).join(' + ');
+      set({ meals: { ...d.meals, [mealId]: { ...cur, repl: { ...cur.repl, [replaceIdx]: { n: label, k: total, p: picked.reduce((a, x) => a + pOf(x), 0), est: false, type: picked[0]?.type ?? 'veg' } }, skip: false } }, openMeal: mealId });
       haptic.success();
       toast(`Swapped ${repl.n.toLowerCase()} for ${label}`, { undo: () => set({ meals: prev }) });
       close();
       return;
     }
-    set({ meals: { ...d.meals, [mealId]: { ...cur, extra: [...cur.extra, ...picked.map((x) => ({ n: x.n, k: x.k, p: x.p, est: false, type: x.type ?? 'veg' }))], at: cur.at ?? d.min, skip: false } }, openMeal: mealId });
+    set({ meals: { ...d.meals, [mealId]: { ...cur, extra: [...cur.extra, ...picked.map((x) => ({ n: nameOf(x), k: kOf(x), p: pOf(x), est: false, type: x.type ?? 'veg' }))], at: cur.at ?? d.min, skip: false } }, openMeal: mealId });
     haptic.success();
     toast(`Added to ${meal.n.toLowerCase()}. Coach sees what changed`, { undo: () => set({ meals: prev }) });
     close();
@@ -76,19 +87,35 @@ export default function FoodLibrary() {
       </Row>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
         {!qq ? (
-          <Row style={{ gap: 8, paddingBottom: 4 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }}>
             {SHELVES.map((k) => (
               <Option key={k} selected={cat === k} role="tab" accessibilityLabel={k === 'Suggested' ? `Suggested for ${meal.n.toLowerCase()}` : k} offLine={c.line} radius={round(36)} height={36} padX={14} onPress={() => { haptic.tick(); setCat(k); }}>
                 <Txt style={{ fontSize: fontSizes.md, lineHeight: 20, color: cat === k ? c.bg : c.ink }}>{k}</Txt>
               </Option>
             ))}
-          </Row>
+          </ScrollView>
         ) : null}
-        {res.map((f) => {
+        {res.map((f, i) => {
           const on = sel.includes(f.n);
           const tog = () => setSel((l) => (on ? l.filter((x) => x !== f.n) : [...l, f.n]));
           const why = noteOf.get(f.n);
-          return <FoodCard key={f.n} state="todo" checked={on} name={f.n} kcal={`${f.k} kcal`} macros={why ? `${why}, P ${f.p} g` : `P ${f.p} g`} onPress={tog} onCheck={tog} checkLabel={f.n} label={`${f.n}${why ? `. ${why}` : ''}`} />;
+          const { name, qty } = split(f);
+          const cur = curOf(f), kc = kOf(f), pr = pOf(f);
+          const step = qty ? stepFor(qty.unit) : 0;
+          const max = qty ? Math.max(qty.n * 4, step * 10) : 0;
+          // on Last eaten the foods are grouped by the day they were eaten; on the other shelves the reason sits in the nutrition line
+          const heading = !qq && cat === 'Last eaten' && why && (i === 0 || noteOf.get(res[i - 1].n) !== why) ? why : null;
+          const line = `P ${pr} · C ${Math.round((kc * 0.5) / 4)} · F ${Math.round((kc * 0.3) / 9)} g`;
+          return (
+            <React.Fragment key={f.n}>
+              {heading ? <Txt v="caption" style={{ paddingTop: i === 0 ? 0 : 10, paddingHorizontal: 4 }}>{heading}</Txt> : null}
+              <FoodCard pick state={on ? 'eaten' : 'todo'} name={name} type={f.type ?? 'veg'}
+                amount={qty ? <AmountStepper text={fmtQty(cur, qty.unit)} unit={qty.unit} onLess={() => to(f, cur - step)} onMore={() => to(f, cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} /> : undefined}
+                kcal={`${kc} kcal`} macros={why && cat !== 'Last eaten' ? `${why}, ${line}` : line}
+                onPress={tog} onCheck={tog} onHold={() => { haptic.medium(); router.push({ pathname: '/food', params: { mid: mealId, cat: f.n } }); }}
+                checkLabel={`${on ? 'Remove' : 'Pick'} ${name}`} label={`${name}, ${qty ? fmtQty(cur, qty.unit) + ', ' : ''}${kc} kcal${why ? `. ${why}` : ''}. Tap to ${on ? 'remove' : 'pick'}, hold for details`} />
+            </React.Fragment>
+          );
         })}
         {res.length === 0 && <Txt muted style={{ fontSize: fontSizes.md, paddingVertical: 16 }}>{qq ? 'Nothing in the library matches that. Go back and type it instead.' : `Nothing in ${cat.toLowerCase()} yet.`}</Txt>}
       </ScrollView>
