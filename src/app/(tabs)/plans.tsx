@@ -31,6 +31,7 @@ import { radii, fontSizes, round } from '@/design-system/tokens';
 import { Callout } from '@/design-system/primitives/Callout';
 import { IconBadge } from '@/design-system/primitives/IconBadge';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
+import { CheckInBar } from '@/features/today/CheckInBar';
 
 const JUMP: [string, number][] = [['Today (Wed)', TODAY_IDX], ['Past day (Mon)', 0], ['Rest day (Tue)', 1], ['Future (Thu)', 3]];
 
@@ -221,6 +222,7 @@ export default function Plans() {
         {multi ? <DayTimeline /> : isW ? <WorkoutPlan startRef={startRef} /> : <DietPlan />}
       </View>
     </TabScreen>
+    <CheckInBar lift={(floating && (canStart || canLog)) || canEdit || canEditDiet ? 64 : 0} />
     {floating && (canStart ? <StickyStart /> : canLog ? <StickyLog /> : null)}
     {canEdit && <StickyEdit />}
     {canEditDiet && <StickyDietEdit />}

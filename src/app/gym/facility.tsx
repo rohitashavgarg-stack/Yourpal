@@ -1,13 +1,12 @@
 import React from 'react';
-import { Image, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image, ScrollView, View } from 'react-native';
+import { FadeIn } from '@/design-system/primitives/FadeIn';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
-import { font, fontSizes, radii, fixed } from '@/design-system/tokens';
+import { font, fontSizes, radii } from '@/design-system/tokens';
 import { Button } from '@/design-system/primitives/Button';
-import { GlassBackdrop, ProgressiveBlur } from '@/design-system/primitives/Glass';
+import { GlassBackdrop } from '@/design-system/primitives/Glass';
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { useOverlay } from '@/components/Overlay';
@@ -17,16 +16,15 @@ import { facilityById, minutesLabel, unitsLine, useFacilityAccess, type Facility
 import { useSessions } from '@/features/facilities/bookings';
 import { ABOUT, AMENITY_LABEL, type Amenity } from '@/features/facilities/about';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
-import { heroFor, heroFrame, photoFor, photosOf } from '@/features/facilities/photos';
+import { heroFor, photoFor, photosOf } from '@/features/facilities/photos';
 import { slotsFor, unitName } from '@/features/facilities/slots';
 
 const AMENITY_ICON: Record<Amenity, typeof Droplet> = { water: Droplet, locker: Lock, dryer: Wind, changing: Shirt, cafe: Coffee, lights: Lightbulb, seating: Armchair, ac: Snowflake, equipment: Trophy, towel: Square };
-const HERO = 420; // the photo at the top; it scrolls away with the page
+const TILE = 168, TALL = 252, SHORT = 120, GAP = 12; // the gallery tiles at the top
 
 // One facility, before booking: the photo, where it is, what the plan allows, what comes with it, the gallery and the policies. "Book slots" goes on to the slot picker.
 export default function FacilityScreen() {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const { toast, openSheet } = useOverlay();
   const policy = (title: string, body: string) => openSheet(<><Txt v="title" accessibilityRole="header">{title}</Txt><Txt muted>{body}</Txt></>, { label: title });
   const { id, unit: unitP } = useLocalSearchParams<{ id?: string; unit?: string }>();
@@ -37,9 +35,8 @@ export default function FacilityScreen() {
   const unit = unitP ? Number(unitP) : 0;
   const caps = a.caps;
   const about = ABOUT[f.id];
-  const photo = heroFor(f.id) ?? photoFor(f.id, unit || 1);
-  const gallery = photosOf(f.id);
-  const headH = insets.top + 12 + 44 + 8 + 4; // where the page content starts under the floating back button
+  // the photos for the strip at the top: the picked unit's first, then the wide photo and the rest, each once
+  const shots = [...(unit ? [photoFor(f.id, unit)] : []), heroFor(f.id), ...photosOf(f.id)].filter((x, i, l): x is NonNullable<typeof x> => !!x && l.indexOf(x) === i);
   const book = () => router.push({ pathname: '/gym/facility-slots', params: { id: f.id, ...(unit ? { unit: String(unit) } : null) } });
   // Today's slots: for a Private facility whole slots that are free or taken; for a Shared one the places in them.
   const sharedType = caps?.bookingType === 'Shared';
@@ -51,14 +48,8 @@ export default function FacilityScreen() {
   };
   const heading = (t: string) => <Txt v="label" style={{ paddingHorizontal: 6, paddingTop: 24 }}>{t}</Txt>;
 
-  const hero = (
-    <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: -16, right: -16, height: HERO, backgroundColor: photo ? undefined : c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-      {photo ? <Image source={photo} pointerEvents="none" accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, height: HERO, left: heroFrame(f.id)?.left ?? 0, width: heroFrame(f.id)?.width ?? '100%' }} /> : <FacilityIcon f={f} size={72} color={c.accentText} />}
-      <LinearGradient pointerEvents="none" colors={[`${fixed.black}66`, `${fixed.black}00`]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 110 }} />
-      {/* like the cards: the photo is sharp at the top and melts into a soft, deeply blurred area under the title */}
-      <ProgressiveBlur height={250} edge="bottom" strength={2.6} wash="00" hold={0.35} />
-      <LinearGradient pointerEvents="none" colors={[`${c.bg}00`, `${c.bg}12`, `${c.bg}3D`, `${c.bg}85`, `${c.bg}C2`, `${c.bg}F0`, c.bg]} locations={[0, 0.15, 0.35, 0.55, 0.75, 0.92, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: -2, height: 252 }} />
-    </View>
+  const detail = (icon: React.ReactNode, text: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{icon}<Txt v="caption" style={{ color: c.muted, flex: 1 }}>{text}</Txt></View>
   );
 
   // One number of the stats card: a big value with a small label under it.
@@ -68,10 +59,6 @@ export default function FacilityScreen() {
       <Txt v="caption" muted numberOfLines={1}>{label}</Txt>
     </View>
   );
-  const detail = (icon: React.ReactNode, text: string) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{icon}<Txt v="caption" style={{ color: c.muted, flex: 1 }}>{text}</Txt></View>
-  );
-
   const bar = (
     <View style={{ borderRadius: radii.card, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}26`, paddingLeft: 20, paddingRight: 8, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
@@ -85,32 +72,68 @@ export default function FacilityScreen() {
     </View>
   );
 
-  return (
-    <SubPage title="" fallback="/gym/facilities" floatingFooter footer={bar} backdrop={hero}>
-      {/* the title block sits on the blurred bottom of the photo */}
-      <View style={{ height: Math.max(0, HERO - headH - 190) }} />
+  const openGallery = () => openSheet(
+    <>
+      <Txt v="title" accessibilityRole="header">{`${unit ? unitName(f, unit) : f.name} photos`}</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {shots.map((g, i) => (
+          <View key={i} style={{ width: '48%', flexGrow: 1, aspectRatio: 1, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
+            <Image source={g} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+          </View>
+        ))}
+      </View>
+    </>, { label: 'Photos' });
 
-      <View style={{ gap: 6, paddingHorizontal: 2, paddingTop: 0 }}>
-        <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.xl }}>{unit ? unitName(f, unit) : f.name}</Txt>
-        <Txt style={{ color: c.muted }}>{unit ? `${f.name} · ${CLUB.name}` : `${f.blurb} · ${unitsLine(f)}`}</Txt>
-        <View style={{ gap: 4, paddingTop: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <View style={{ flex: 1 }}>{detail(<MapPin size={14} color={c.muted} />, `${CLUB.name} · ${about.floor}`)}</View>
-            <Pressy accessibilityRole="link" accessibilityLabel="Directions" onPress={() => openDirections(() => toast('Could not open maps'))} style={{ height: 32, paddingHorizontal: 12, borderRadius: radii.lg, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+  // the strip: a tall tile, then two stacked, and so on, sliding sideways
+  const tile = (src: (typeof shots)[number], h: number, key: string) => (
+    <View key={key} style={{ width: TILE, height: h, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
+      <Image source={src} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+    </View>
+  );
+  const strip: React.ReactNode[] = [];
+  for (let i = 0; i < shots.length;) {
+    strip.push(tile(shots[i], TALL, `t${i}`)); i += 1;
+    if (i < shots.length - 1) { strip.push(<View key={`s${i}`} style={{ gap: GAP }}>{tile(shots[i], SHORT, `a${i}`)}{tile(shots[i + 1], SHORT, `b${i}`)}</View>); i += 2; }
+  }
+
+  return (
+    <FadeIn key={unit} style={{ flex: 1 }}>
+    <SubPage title="" fallback="/gym/facilities" floatingFooter footer={bar}>
+            {shots.length > 0 ? (
+        <View style={{ marginTop: -(44 + 24) }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={TILE + GAP} decelerationRate="fast" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: GAP }}>{strip}</ScrollView>
+          <Pressy accessibilityRole="button" accessibilityLabel="View all photos" onPress={openGallery}
+            style={{ position: 'absolute', right: 8, bottom: 12, height: 38, paddingHorizontal: 16, borderRadius: radii.pill, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}40`, alignItems: 'center', justifyContent: 'center' }}>
+            <GlassBackdrop radius={radii.pill} frost={80} tint={`${c.ink}26`} />
+            <Txt v="caption" style={{ zIndex: 2, fontFamily: font.semibold, color: c.ink }}>View gallery</Txt>
+          </Pressy>
+        </View>
+      ) : (
+        <View style={{ height: 160, borderRadius: radii.lg, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><FacilityIcon f={f} size={64} color={c.accentText} /></View>
+      )}
+
+      <View style={{ gap: 4, paddingHorizontal: 2, paddingTop: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Txt accessibilityRole="header" style={{ flex: 1, fontFamily: font.semibold, fontSize: fontSizes.xl2, lineHeight: 32 }}>{unit ? unitName(f, unit) : f.name}</Txt>
+          <Pressy accessibilityRole="link" accessibilityLabel="Directions" onPress={() => openDirections(() => toast('Could not open maps'))} style={{ height: 32, paddingHorizontal: 12, borderRadius: radii.lg, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <GlassBackdrop radius={radii.lg} frost={70} tint={`${c.ink}33`} />
               <View style={{ zIndex: 2 }}><Navigation size={14} color={c.ink} /></View>
               <Txt v="caption" style={{ zIndex: 2, fontFamily: font.semibold, color: c.ink }}>Directions</Txt>
-            </Pressy>
-          </View>
-          {detail(<Clock size={14} color={c.muted} />, about.hours)}
+          </Pressy>
         </View>
+        <Txt style={{ color: c.muted }}>{unit ? `${f.name} · ${CLUB.name}` : `${f.blurb} · ${unitsLine(f)}`}</Txt>
       </View>
+
+      <View style={{ gap: 4, paddingHorizontal: 2 }}>
+        {detail(<MapPin size={14} color={c.muted} />, `${CLUB.name} · ${about.floor}`)}
+        {detail(<Clock size={14} color={c.muted} />, about.hours)}
+      </View>
+
       {caps ? (() => {
         const t = tally(today.filter((x) => !unit || x.unit === unit));
         return (
           <View style={{ flexDirection: 'row', borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine, overflow: 'hidden' }}>
-            {stat(String(t.free), sharedType ? 'places free today' : 'slots free today')}
-            {stat(String(t.booked), 'booked today')}
+            {stat(`${t.free}/${t.total}`, sharedType ? 'places free today' : 'slots free today')}
             {stat(sess.total == null ? 'Unlimited' : `${sess.left} of ${sess.total}`, 'sessions left', true)}
           </View>
         );
@@ -119,11 +142,12 @@ export default function FacilityScreen() {
       {heading(`${f.units} ${f.unit.toUpperCase()}${f.units === 1 ? '' : 'S'} AVAILABLE`)}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {Array.from({ length: f.units }, (_, i) => i + 1).slice(0, 8).map((u) => (
-          <View key={u} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: radii.md, backgroundColor: c.surface2 }}>
+          <Pressy key={u} accessibilityRole="button" accessibilityLabel={unitName(f, u)} onPress={() => { if (u !== unit) router.setParams({ unit: String(u) }); }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: radii.md, backgroundColor: u === unit ? c.accentSoft : c.surface2, borderWidth: 1, borderColor: u === unit ? c.accentText : 'transparent' }}>
             <FacilityIcon f={f} size={18} color={c.ink} />
             <Txt style={{ fontFamily: font.medium }}>{unitName(f, u)}</Txt>
             {caps ? <Txt v="caption" muted>{`${tally(today.filter((x) => x.unit === u)).free} free`}</Txt> : null}
-          </View>
+          </Pressy>
         ))}
       </View>
 
@@ -141,19 +165,6 @@ export default function FacilityScreen() {
           );
         })}
       </View>
-
-      {gallery.length > 0 ? (
-        <>
-          {heading('GALLERY')}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-            {gallery.map((g, i) => (
-              <View key={i} style={{ width: '48%', flexGrow: 1, aspectRatio: 1, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
-                <Image source={g} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-              </View>
-            ))}
-          </View>
-        </>
-      ) : null}
 
       {caps ? (
         <>
@@ -175,6 +186,7 @@ export default function FacilityScreen() {
         </>
       ) : null}
     </SubPage>
+    </FadeIn>
   );
 }
 

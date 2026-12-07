@@ -11,6 +11,7 @@ import { Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Pill } from '@/design-system/primitives/Pill';
+import { RoundBtn } from '@/components/bits';
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { Card } from '@/design-system/primitives/Card';
 import { Button } from '@/design-system/primitives/Button';
@@ -73,7 +74,11 @@ function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps;
           </View>
         );
       })}
-      <Button kind="surface" size="medium" label="View all" iconAfter={<ChevronRight size={18} color={c.ink} />} onPress={onViewAll} />
+      <Pressy accessibilityRole="button" accessibilityLabel={`View all ${f.name.toLowerCase()}`} onPress={onViewAll}
+        style={{ height: 52, borderRadius: radii.pill, backgroundColor: `${c.ink}2E`, borderWidth: 1, borderColor: `${c.ink}26`, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <Txt style={{ fontFamily: font.semibold, color: c.ink }}>View all</Txt>
+        <ChevronRight size={18} color={c.ink} />
+      </Pressy>
     </Card>
   );
 }
@@ -217,13 +222,12 @@ export default function Facilities() {
     return Array.from({ length: f.units }, (_, i) => ({ f, caps, unit: i + 1 }));
   }).filter((r) => (facility === 'all' || r.f.id === facility) && (kind === 'all' || r.caps.bookingType === kind));
   const pick = (fa: FacilityId | 'all', k: Kind) => { setFacility(fa); setKind(k); };
-  const viewAll = (id: FacilityId) => pick(id, 'all');
   return (
-    <SubPage title="Facilities" fallback="/gym" right={<Pressy accessibilityRole="button" accessibilityLabel="My bookings and history" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><CalendarClock size={22} color={c.ink} /></Pressy>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
+    <SubPage title="Facilities" fallback="/gym" right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
       {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-            {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => viewAll(f.id)} />)}
+            {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}
           </ScrollView>
           <SectionTitle label="BROWSE ALL RESOURCES" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
