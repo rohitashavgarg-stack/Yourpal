@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Beef, Check, ChevronDown, Egg, Leaf, Pencil, Plus, Sprout, Trash2, X } from '@/lib/icons';
+import { Beef, Check, Salad, ChevronDown, Egg, Leaf, Pencil, Plus, Sprout, Trash2, X } from '@/lib/icons';
 import { ProgressiveBlur } from '@/components/Glass';
 import { Field, Pressy, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
@@ -67,15 +67,31 @@ function UnitPick({ value, options, onChange, label, inline }: { value: string; 
 }
 
 // one macro as a tile: its name over a field, two to a row
-function MacroRow({ label, value, onChange, unit, dot }: { label: string; value: string; onChange: (v: string) => void; unit: string; dot: string }) {
+function MacroRow({ label, value, onChange, unit, dot, placeholder = '0' }: { label: string; value: string; onChange: (v: string) => void; unit: string; dot?: string; placeholder?: string }) {
   const { c } = useTheme();
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
       <Row style={{ gap: 6 }}>
-        <View style={{ width: 8, height: 8, borderRadius: round(8), backgroundColor: dot }} />
+        {dot ? <View style={{ width: 8, height: 8, borderRadius: round(8), backgroundColor: dot }} /> : null}
         <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: c.muted }}>{label}</Txt>
       </Row>
-      <Field style={NM} value={value} onChangeText={(v) => onChange(decimal(v))} keyboardType="decimal-pad" placeholder="0" accessibilityLabel={label} trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>{unit}</Txt>} />
+      <Field style={NM} value={value} onChangeText={(v) => onChange(decimal(v))} keyboardType="decimal-pad" placeholder={placeholder} accessibilityLabel={label} trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>{unit}</Txt>} />
+    </View>
+  );
+}
+
+// the calories, the number that matters most: big, on its own
+function CalorieHero({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { c } = useTheme();
+  const [focus, setFocus] = useState(false);
+  return (
+    <View style={{ borderBottomWidth: focus ? 1.5 : 1, borderBottomColor: focus ? c.accent : c.line, paddingBottom: 8 }}>
+      <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, lineHeight: 20, color: c.muted }}>Calories</Txt>
+      <Row style={{ gap: 8 }}>
+        <TextInput value={value} onChangeText={onChange} keyboardType="number-pad" placeholder="0" placeholderTextColor={c.muted} accessibilityLabel="Calories" onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+          style={{ flex: 1, minWidth: 0, height: 60, fontFamily: font.display, fontSize: fontSizes.xl5, color: c.ink, outlineStyle: 'none' as any }} />
+        <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.basePlus, color: c.muted }}>kcal</Txt>
+      </Row>
     </View>
   );
 }
@@ -165,20 +181,21 @@ export default function FoodNew() {
   const [qty, setQty] = useState('1');
   const [unit, setUnit] = useState('Pieces');
   const [diet, setDiet] = useState<DietKind>('veg');
+  const [net, setNet] = useState(''); // net weight of one serving, in grams
   const [kcal, setKcal] = useState('');
   const [protein, setProtein] = useState('');
   const [fat, setFat] = useState('');
   const [carbs, setCarbs] = useState('');
-  const [fiber, setFiber] = useState('');
   const [micros, setMicros] = useState<Micro[]>([]);
   const [ings, setIngs] = useState<Ingredient[]>([]);
   const ok = name.trim().length > 1 && num(qty) > 0 && num(kcal) > 0;
+  const fromMacros = Math.round(num(protein) * 4 + num(carbs) * 4 + num(fat) * 9); // calories the macros add up to
   const netG = ings.filter((i) => i.unit === 'Grams').reduce((a, i) => a + num(i.qty), 0);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/food-library'));
 
   const save = () => {
     haptic.success();
-    const v = { name: name.trim(), qty: qty.trim(), unit, diet, kcal: Math.round(num(kcal)), protein: num(protein), fat: num(fat), carbs: num(carbs), fiber: num(fiber), ingredients: ings, micros };
+    const v = { name: name.trim(), qty: qty.trim(), unit, diet, kcal: Math.round(num(kcal)), protein: num(protein), fat: num(fat), carbs: num(carbs), fiber: 0, ingredients: ings, micros, netG: num(net) || undefined };
     createFood(v);
     toast(`${v.name} added to your library`);
     close();
@@ -230,22 +247,21 @@ export default function FoodNew() {
         </View>
 
         <Section title="Nutrition" hint="For one serving">
-            <View style={{ gap: 6 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: c.muted }}>Calories</Txt>
-                {netG > 0 ? <Txt v="caption">{`Net wt: ${netG.toFixed(1)} g`}</Txt> : null}
-              </Row>
-              <Field style={NM} value={kcal} onChangeText={(v) => setKcal(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="0" accessibilityLabel="Calories" trailing={<Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.muted }}>Cal</Txt>} />
-            </View>
-            <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+          <View style={{ borderRadius: radii.card, backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.line, padding: 18, gap: 18 }}>
+            <CalorieHero value={kcal} onChange={(v) => setKcal(v.replace(/\D/g, '').slice(0, 4))} />
+            <MacroRow label="Net weight" value={net} onChange={setNet} unit="g" placeholder={netG > 0 ? String(Math.round(netG * 10) / 10) : '0'} />
+            {/* the three that make up the calories, in one row */}
+            <Row style={{ gap: 10, alignItems: 'flex-start' }}>
               <MacroRow label="Protein" value={protein} onChange={setProtein} unit="g" dot={c.good} />
               <MacroRow label="Carbs" value={carbs} onChange={setCarbs} unit="g" dot={c.accent} />
-            </Row>
-            <Row style={{ gap: 12, alignItems: 'flex-start' }}>
               <MacroRow label="Fat" value={fat} onChange={setFat} unit="g" dot={c.warn} />
-              <MacroRow label="Fiber" value={fiber} onChange={setFiber} unit="g" dot={c.muted} />
             </Row>
             <Split p={num(protein)} cb={num(carbs)} f={num(fat)} />
+            {!kcal && fromMacros > 0 ? (
+              <Pressy accessibilityRole="button" accessibilityLabel={`Use ${fromMacros} kcal worked out from protein, carbs and fat`} onPress={() => { haptic.tick(); setKcal(String(fromMacros)); }} scaleTo={0.98} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+                <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.md, color: c.accentText }}>{`Use ${fromMacros} kcal from your protein, carbs and fat`}</Txt>
+              </Pressy>
+            ) : null}
             {micros.length ? (
               <View style={{ borderTopWidth: 1, borderTopColor: c.line }}>
                 {micros.map((m) => (
@@ -261,6 +277,7 @@ export default function FoodNew() {
               <Plus size={18} color={c.accentText} />
               <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.accentText }}>Add micros</Txt>
             </Pressy>
+          </View>
         </Section>
 
         <Section title="Ingredients" hint="Optional: what the food is made of">
@@ -274,12 +291,21 @@ export default function FoodNew() {
                 <Pressy accessibilityRole="button" accessibilityLabel={`Remove ${g.name}`} hitSlop={4} onPress={() => setIngs((l) => l.filter((y) => y.id !== g.id))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Trash2 size={19} color={c.muted} /></Pressy>
               </Row>
             ))}
-            {!ings.length ? <Txt muted style={{ paddingVertical: 8 }}>No ingredients yet. Add what the food is made of.</Txt> : null}
-            <Pressy accessibilityRole="button" accessibilityLabel="Add an ingredient" onPress={() => editIng({ id: '', name: '', qty: '', unit: 'Grams', kcal: 0 })} scaleTo={0.98}
+            {!ings.length ? (
+              <View style={{ borderRadius: radii.card, backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.line, padding: 20, alignItems: 'center', gap: 14 }}>
+                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 56, height: 56, borderRadius: round(56), backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Salad size={26} color={c.muted} strokeWidth={1.6} /></View>
+                <View style={{ gap: 4, alignItems: 'center' }}>
+                  <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24, textAlign: 'center' }}>No ingredients yet</Txt>
+                  <Txt muted style={{ fontSize: fontSizes.md, lineHeight: 20, textAlign: 'center' }}>Add what the food is made of. You can skip this.</Txt>
+                </View>
+                <Button kind="secondary" label="Add ingredient" icon={<Plus size={18} color={c.ink} />} onPress={() => editIng({ id: '', name: '', qty: '', unit: 'Grams', kcal: 0 })} />
+              </View>
+            ) : null}
+            {ings.length ? <Pressy accessibilityRole="button" accessibilityLabel="Add an ingredient" onPress={() => editIng({ id: '', name: '', qty: '', unit: 'Grams', kcal: 0 })} scaleTo={0.98}
               style={{ marginTop: 8, height: 48, borderRadius: round(48), borderWidth: 1, borderStyle: 'dashed', borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Plus size={18} color={c.accentText} />
               <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.accentText }}>Add ingredient</Txt>
-            </Pressy>
+            </Pressy> : null}
         </Section>
       </ScrollView>
 

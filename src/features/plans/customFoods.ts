@@ -9,6 +9,8 @@ export type CustomFood = {
   id: string; name: string; qty: string; unit: string; diet: DietKind;
   kcal: number; protein: number; fat: number; carbs: number; fiber: number;
   micros: Micro[]; ingredients: Ingredient[]; photo?: string;
+  /** The weight of one serving in grams. */
+  netG?: number;
 };
 
 export const FOOD_UNITS = ['Pieces', 'Grams', 'Cups', 'Bowls', 'Teaspoons', 'Tablespoons', 'Millilitres'];

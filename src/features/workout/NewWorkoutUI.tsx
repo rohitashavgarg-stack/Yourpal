@@ -134,7 +134,6 @@ export function NewExercise({ s, e, cur, elapsed, now, onTogglePause, onMinimise
   const marked = done > 0;
   const clipOpen = shown ?? !marked;
   const none = cur < 0 || marked;
-  const left = e.sets.filter((x) => x.st === 'todo').length;
   const n = s.ex.length + 2, pos = s.exIdx + 1;
 
   return (
@@ -145,9 +144,10 @@ export function NewExercise({ s, e, cur, elapsed, now, onTogglePause, onMinimise
       <ProgressiveBlur height={insets.top + 76 + 36} />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}>
         <ProgressSegments height={4} gap={4} segments={Array.from({ length: n }, (_, i) => ({ color: i <= pos ? c.accent : c.surface3 }))} />
-        <Row style={{ gap: 10 }}>
+        <Row style={{ gap: 10, justifyContent: 'space-between' }}>
           <RoundBtn label="Minimise workout" onPress={onMinimise} glass><X size={20} color={c.ink} /></RoundBtn>
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          {/* centred on the page, not between the two buttons (Finish is wider than the close button) */}
+          <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
             {/* the time and its pause button in one container */}
             <Row style={{ gap: 6, height: 44, paddingLeft: 16, paddingRight: 4, borderRadius: radii.pill, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
               <Txt accessibilityLabel={`Workout time ${elapsed}${s.pausedAt ? ', paused' : ''}`} style={{ fontFamily: font.monoBold, fontSize: fontSizes.xl, lineHeight: 28, opacity: s.pausedAt ? 0.5 : 1 }}>{elapsed}</Txt>
@@ -182,7 +182,6 @@ export function NewExercise({ s, e, cur, elapsed, now, onTogglePause, onMinimise
       <ProgressiveBlur edge="bottom" height={dockH + 28} />
       <View onLayout={(ev) => setDockH(ev.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8 }}>
         {s.rest && <RestPanel docked rest={s.rest} now={now} paused={!!s.pausedAt} onTogglePause={onTogglePause} onAdd30={onAdd30} onSkip={onSkipRest} onDone={onSkipRest} />}
-        {cur >= 0 && marked && <Txt v="caption" style={{ textAlign: 'center' }}>{left} set{left === 1 ? '' : 's'} not done · you can come back to them</Txt>}
         <Row style={{ gap: 10 }}>
           <IconButton label={`Back to ${prevName}`} onPress={prevEx} scaleTo={0.92} size={56} radius={radii.xl} bg={c.surface} borderWidth={1} borderColor={c.line}>
             <ChevronLeft size={22} color={c.ink} />

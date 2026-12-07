@@ -8,7 +8,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, ChevronRight, Ellipsis, Play, Plus, X } from '@/lib/icons';
-import { Button, Card, Field, NoteField, Pill, Pressy, Row, Txt } from '@/components/ui';
+import { Button, Card, Field, NoteField, Pressy, Row, Txt } from '@/components/ui';
+import { EffortSlider } from '@/design-system/primitives/EffortSlider';
 import { Beat, CheckCircle, HeartIcon, PillBtn, RoundBtn, Tag } from '@/components/bits';
 import { useOverlay, useToastLift } from '@/components/Overlay';
 import { COOLDOWN, WARMUP } from '@/lib/data';
@@ -81,9 +82,10 @@ export default function Workout() {
   const [backRow, setBackRow] = useState<{ i: number; n: number } | null>(null);
   const [draft, setDraftS] = useState<Draft>({ k: 0, r: 0, t: 0 });
   const [noteFor, setNoteFor] = useState<number | null>(null);
-  const [fb, setFb] = useState<0 | 1 | 2 | null>(null);
+  const [pain, setPain] = useState(false); // the member reported pain in this exercise
+  const [eff, setEff] = useState<number | null>(null); // how hard the exercise was, 0 easy to 1 max; null until the slider is touched
   const resting = !!s?.rest;
-  useEffect(() => { if (!resting) setFb(null); }, [resting]);
+  useEffect(() => { if (!resting) { setPain(false); setEff(null); } }, [resting]);
   const [noteDraft, setNoteDraft] = useState('');
   const [finished, setFinished] = useState<FinishStats | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -229,13 +231,18 @@ export default function Workout() {
             }} />
         );
       })}
+      <Button kind="dashed" size="medium" label="Add set" icon={<Plus size={17} color={c.ink} />} onPress={() => A.addSet(s.exIdx)} />
+      {/* below Add set: the rating, shown straight away in a light card while the member rests */}
       {s.rest && (
-        <FadeIn style={{ gap: 8, padding: 12, borderRadius: radii.md, backgroundColor: c.surface2 }}>
-          <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.md, lineHeight: 20 }}>How was that set? <Txt muted style={{ fontSize: fontSizes.sm }}>Optional</Txt></Txt>
-          <Row style={{ gap: 6 }}>
-            {(['Too easy', 'Too hard', 'Pain'] as const).map((l, i) => <Pill key={l} label={l} on={fb === i} onPress={() => setFb(fb === i ? null : (i as 0 | 1 | 2))} />)}
+        <FadeIn style={{ gap: 8, padding: 14, borderRadius: radii.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
+          <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+            <Txt muted style={{ fontSize: fontSizes.md, lineHeight: 20 }}>How was the exercise? Optional</Txt>
+            {eff !== null ? <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, lineHeight: 20 }}>{eff < 0.2 ? 'Easy' : eff < 0.45 ? 'Moderate' : eff < 0.7 ? 'Hard' : eff < 0.9 ? 'Very hard' : 'Max'}</Txt> : null}
           </Row>
-          {fb === 2 && (
+          <EffortSlider quiet value={eff ?? 0.5} onChange={setEff} label="How hard was the exercise" />
+          <Row style={{ justifyContent: 'space-between', marginTop: -6 }}><Txt v="caption">Easy</Txt><Txt v="caption">Max</Txt></Row>
+          <Button kind="quiet" small label={pain ? 'Pain reported' : 'I felt pain'} onPress={() => setPain((p) => !p)} style={{ alignSelf: 'flex-start' }} />
+          {pain && (
             <FadeIn style={{ borderRadius: 14, padding: 12, backgroundColor: c.warnSoft, gap: 8 }}>
               <Txt style={{ fontFamily: font.bold, color: c.warn }}>Pain reported</Txt>
               <Txt style={{ fontSize: fontSizes.md, color: c.warn }}>Stop this exercise. Ask a floor trainer before continuing.</Txt>
@@ -244,7 +251,6 @@ export default function Workout() {
           )}
         </FadeIn>
       )}
-      <Button kind="dashed" size="medium" label="Add set" icon={<Plus size={17} color={c.ink} />} onPress={() => A.addSet(s.exIdx)} />
       {!newUi && <Txt v="caption" style={{ textAlign: 'center', paddingHorizontal: 6, paddingTop: 4 }}>Adjust the highlighted set and tick it · tap a set to edit · swipe right = done, left = swap/skip · hold for options</Txt>}
     </View>
   );

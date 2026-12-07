@@ -176,7 +176,7 @@ function BookingItem() {
           <Txt numberOfLines={1} style={{ fontSize: fontSizes.xs, color: c.accentText }}>{`Next booking · ${when}`}</Txt>
         </View>
       </Pressy>
-      <PillBtn h={36} label="Manage" tone="soft" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })} style={{ paddingHorizontal: 14 }} />
+      <PillBtn h={36} label="Manage" tone="white" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })} style={{ paddingHorizontal: 14 }} />
     </View>
   );
 }
