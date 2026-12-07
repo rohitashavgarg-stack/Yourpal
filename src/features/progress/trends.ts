@@ -191,11 +191,11 @@ export function trend(k: MetricKey, range: Range, anchor: Date, live: Live): Tre
   }
   if (k === 'steps' || k === 'water') sub = `${totalKind ? 'Total today' : range === 'day' ? 'Total' : 'Daily average'}\n${sub}`;
   if (k === 'sleep') sub = `Average per night\n${sub}`;
-  if (k === 'diet') sub = `${range === 'day' ? 'Eaten' : 'Average'}, target ${KCAL_TARGET.toLocaleString('en-IN')} kcal\n${sub}`;
+  if (k === 'diet') sub = `${range === 'day' ? 'Eaten' : 'Daily average'}\n${sub}`;
   if (k === 'weight') sub = `${range === 'day' ? 'Reading' : 'Average'}\n${sub}`;
 
   const big = bigN == null ? '—' : fmt(bigN);
-  const unit = k === 'diet' ? (range === 'day' ? ' kcal' : ' kcal avg. per day') : k === 'cons' ? (range === 'day' ? ' workouts' : ' workouts') : UNIT_OF[k];
+  const unit = k === 'diet' ? ' kcal' : k === 'cons' ? (range === 'day' ? ' workouts' : ' workouts') : UNIT_OF[k];
 
   // stats under the chart
   const stats: { l: string; v: string; sub?: string }[] = [];
