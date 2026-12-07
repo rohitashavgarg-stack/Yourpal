@@ -75,10 +75,10 @@ function PastRow({ b }: { b: PastBooking }) {
 }
 
 /** Upcoming bookings with their cancel rule, Change time and Cancel; and the past ones: visited, cancelled, missed. */
-export function BookingsSheet() {
+export function BookingsSheet({ initial }: { initial?: 'up' | 'past' } = {}) {
   const bookings = useBookings();
   const past = usePastBookings();
-  const [tab, setTab] = useState<'up' | 'past'>('up');
+  const [tab, setTab] = useState<'up' | 'past'>(initial ?? (bookings.length === 0 && past.length > 0 ? 'past' : 'up'));
   const { closeSheet } = useOverlay();
   return (
     <>

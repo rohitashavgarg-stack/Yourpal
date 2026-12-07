@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { illustrationFor, photoFor } from '@/features/facilities/photos';
 import { router } from 'expo-router';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
-import { ChevronRight, ChevronUp, Clock, Navigation, SlidersHorizontal, Users } from '@/lib/icons';
+import { CalendarClock, ChevronRight, ChevronUp, Clock, Navigation, SlidersHorizontal, Users } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { font, fontSizes, radii } from '@/design-system/tokens';
 import { Txt } from '@/components/ui';
@@ -219,7 +219,7 @@ export default function Facilities() {
   const pick = (fa: FacilityId | 'all', k: Kind) => { setFacility(fa); setKind(k); };
   const viewAll = (id: FacilityId) => pick(id, 'all');
   return (
-    <SubPage title="Facilities" fallback="/gym" floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
+    <SubPage title="Facilities" fallback="/gym" right={<Pressy accessibilityRole="button" accessibilityLabel="My bookings and history" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><CalendarClock size={22} color={c.ink} /></Pressy>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
       {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>

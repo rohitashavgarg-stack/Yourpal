@@ -94,16 +94,16 @@ export default function FacilityScreen() {
         <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.xl }}>{unit ? unitName(f, unit) : f.name}</Txt>
         <Txt style={{ color: c.muted }}>{unit ? `${f.name} · ${CLUB.name}` : `${f.blurb} · ${unitsLine(f)}`}</Txt>
         <View style={{ gap: 4, paddingTop: 4 }}>
-          {detail(<MapPin size={14} color={c.muted} />, `${CLUB.name} · ${about.floor}`)}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <View style={{ flex: 1 }}>{detail(<MapPin size={14} color={c.muted} />, `${CLUB.name} · ${about.floor}`)}</View>
+            <Pressy accessibilityRole="link" accessibilityLabel="Directions" onPress={() => openDirections(() => toast('Could not open maps'))} style={{ height: 32, paddingHorizontal: 12, borderRadius: radii.lg, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <GlassBackdrop radius={radii.lg} frost={70} tint={`${c.ink}33`} />
+              <View style={{ zIndex: 2 }}><Navigation size={14} color={c.ink} /></View>
+              <Txt v="caption" style={{ zIndex: 2, fontFamily: font.semibold, color: c.ink }}>Directions</Txt>
+            </Pressy>
+          </View>
           {detail(<Clock size={14} color={c.muted} />, about.hours)}
         </View>
-      </View>
-      <View style={{ flexDirection: 'row' }}>
-        <Pressy accessibilityRole="link" accessibilityLabel="Directions" onPress={() => openDirections(() => toast('Could not open maps'))} style={{ height: 32, paddingHorizontal: 12, borderRadius: radii.lg, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <GlassBackdrop radius={radii.lg} frost={70} tint={`${c.ink}33`} />
-          <View style={{ zIndex: 2 }}><Navigation size={14} color={c.ink} /></View>
-          <Txt v="caption" style={{ zIndex: 2, fontFamily: font.semibold, color: c.ink }}>Directions</Txt>
-        </Pressy>
       </View>
       {caps ? (() => {
         const t = tally(today.filter((x) => !unit || x.unit === unit));
