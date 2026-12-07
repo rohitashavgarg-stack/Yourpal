@@ -235,13 +235,13 @@ function PillBar({ state, emitter, navigateToTab }: any) {
   });
   const hl = useAnimatedStyle(() => {
     const t = hidden?.value ?? 0;
-    const pad = 6 - 2 * t;
+    const pad = 8 - 2 * t;
     const width = fullW.value - t * (fullW.value - compactW);
     const seg = Math.max(0, (width - 2 * pad) / count);
     const hh = 64 - 16 * t - 2 * pad; // the same gap above, below and at the sides
-    return { left: pad, width: seg, transform: [{ translateX: idx.value * seg }], top: pad, height: hh, borderRadius: hh / 2 };
+    return { left: pad + 2, width: seg - 4, transform: [{ translateX: idx.value * seg }], top: pad, height: hh, borderRadius: hh / 2 };
   });
-  const pad = useAnimatedStyle(() => ({ padding: 6 - 2 * (hidden?.value ?? 0) }));
+  const pad = useAnimatedStyle(() => ({ padding: 8 - 2 * (hidden?.value ?? 0) }));
   const lab = useAnimatedStyle(() => { const t = hidden?.value ?? 0; return { opacity: 1 - t, height: 14 * (1 - t), marginTop: -3 * t }; });
 
   return (
