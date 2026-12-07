@@ -1,16 +1,17 @@
-import React from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, ImageSourcePropType, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Txt } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font, fontSizes, radii } from '@/design-system/tokens';
-import { Button } from '@/design-system/primitives/Button';
+import { Button, IconButton } from '@/design-system/primitives/Button';
 import { GlassBackdrop } from '@/design-system/primitives/Glass';
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { useOverlay } from '@/components/Overlay';
-import { Armchair, CalendarCheck, CalendarClock, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Trophy, Users, Wind } from '@/lib/icons';
+import { X, Armchair, CalendarCheck, CalendarClock, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Trophy, Users, Wind } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { facilityById, minutesLabel, unitsLine, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { useSessions } from '@/features/facilities/bookings';
@@ -20,6 +21,35 @@ import { heroFor, photoFor, photosOf } from '@/features/facilities/photos';
 import { slotsFor, unitName } from '@/features/facilities/slots';
 
 const AMENITY_ICON: Record<Amenity, typeof Droplet> = { water: Droplet, locker: Lock, dryer: Wind, changing: Shirt, cafe: Coffee, lights: Lightbulb, seating: Armchair, ac: Snowflake, equipment: Trophy, towel: Square };
+// The photos full screen: one at a time, swipe sideways, a counter at the top and a close button.
+function PhotoViewer({ shots, start, title, onClose }: { shots: ImageSourcePropType[]; start: number; title: string; onClose: () => void }) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [at, setAt] = useState(start);
+  return (
+    <FadeIn style={[StyleSheet.absoluteFill, { zIndex: 100, backgroundColor: c.bg }]}>
+      <View onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1 }}>
+        {box.w > 0 ? (
+          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * box.w, y: 0 }}
+            onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / box.w))} style={{ flex: 1 }}>
+            {shots.map((g, i) => (
+              <View key={i} style={{ width: box.w, height: box.h, alignItems: 'center', justifyContent: 'center' }}>
+                <Image source={g} accessibilityLabel={`${title}, photo ${i + 1} of ${shots.length}`} resizeMode="contain" style={{ width: box.w, height: box.h }} />
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
+      </View>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 12, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <IconButton label="Close photos" onPress={onClose} glass><X size={20} color={c.ink} /></IconButton>
+        <Txt accessibilityLiveRegion="polite" style={{ fontFamily: font.semibold, fontSize: fontSizes.md, lineHeight: 20 }}>{`${at + 1} of ${shots.length}`}</Txt>
+        <View style={{ width: 44 }} />
+      </View>
+    </FadeIn>
+  );
+}
+
 const TILE = 168, TALL = 252, SHORT = 120, GAP = 12; // the gallery tiles at the top
 
 // One facility, before booking: the photo, where it is, what the plan allows, what comes with it, the gallery and the policies. "Book slots" goes on to the slot picker.
@@ -29,6 +59,7 @@ export default function FacilityScreen() {
   const policy = (title: string, body: string) => openSheet(<><Txt v="title" accessibilityRole="header">{title}</Txt><Txt muted>{body}</Txt></>, { label: title });
   const { id, unit: unitP } = useLocalSearchParams<{ id?: string; unit?: string }>();
   const f = facilityById(id);
+  const [viewer, setViewer] = useState<number | null>(null); // the photo shown full screen, if any
   const a = useFacilityAccess((f?.id ?? 'pool') as FacilityId);
   const sess = useSessions((f?.id ?? 'pool') as FacilityId, a.caps);
   if (!f) return <SubPage title="Facility" fallback="/gym/facilities"><Txt muted>This facility is not here any more.</Txt></SubPage>;
@@ -72,23 +103,13 @@ export default function FacilityScreen() {
     </View>
   );
 
-  const openGallery = () => openSheet(
-    <>
-      <Txt v="title" accessibilityRole="header">{`${unit ? unitName(f, unit) : f.name} photos`}</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {shots.map((g, i) => (
-          <View key={i} style={{ width: '48%', flexGrow: 1, aspectRatio: 1, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
-            <Image source={g} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-          </View>
-        ))}
-      </View>
-    </>, { label: 'Photos' });
+  const openGallery = (i = 0) => setViewer(i);
 
   // the strip: a tall tile, then two stacked, and so on, sliding sideways
   const tile = (src: (typeof shots)[number], h: number, key: string) => (
-    <View key={key} style={{ width: TILE, height: h, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
+    <Pressy key={key} accessibilityRole="button" accessibilityLabel="Open photo full screen" onPress={() => openGallery(Math.max(0, shots.indexOf(src)))} scaleTo={0.98} style={{ width: TILE, height: h, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
       <Image source={src} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-    </View>
+    </Pressy>
   );
   const strip: React.ReactNode[] = [];
   for (let i = 0; i < shots.length;) {
@@ -102,7 +123,7 @@ export default function FacilityScreen() {
             {shots.length > 0 ? (
         <View style={{ marginTop: -(44 + 24) }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={TILE + GAP} decelerationRate="fast" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: GAP }}>{strip}</ScrollView>
-          <Pressy accessibilityRole="button" accessibilityLabel="View all photos" onPress={openGallery}
+          <Pressy accessibilityRole="button" accessibilityLabel="View all photos" onPress={() => openGallery(0)}
             style={{ position: 'absolute', right: 8, bottom: 12, height: 38, paddingHorizontal: 16, borderRadius: radii.pill, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}40`, alignItems: 'center', justifyContent: 'center' }}>
             <GlassBackdrop radius={radii.pill} frost={80} tint={`${c.ink}26`} />
             <Txt v="caption" style={{ zIndex: 2, fontFamily: font.semibold, color: c.ink }}>View gallery</Txt>
@@ -186,6 +207,7 @@ export default function FacilityScreen() {
         </>
       ) : null}
     </SubPage>
+    {viewer !== null ? <PhotoViewer shots={shots} start={viewer} title={unit ? unitName(f, unit) : f.name} onClose={() => setViewer(null)} /> : null}
     </FadeIn>
   );
 }
