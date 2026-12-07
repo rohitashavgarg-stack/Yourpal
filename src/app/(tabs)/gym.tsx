@@ -318,7 +318,7 @@ function PTCard({ isPT }: { isPT: boolean }) {
 // Facilities the Club plan includes, as a quiet list: the photo, the name, what it is and how many slots are open today, and the next free time as a button that goes
 // straight to that slot. The next booking is not repeated here: it floats above the tab bar on this page. One accent colour; no chevrons, no second "Book" button.
 // The rows are not inside one big button: the row opens the facility, the time opens the slot, and a button cannot hold a button.
-const SHOWN = 2; // the rest sit behind the card header, which opens the full list
+const SHOWN = 3; // the rest sit behind the card header, which opens the full list
 function FacilitiesCard() {
   const { c } = useTheme();
   const plans = useClubMemberships();
@@ -345,24 +345,14 @@ function FacilitiesCard() {
       </Pressy>
       <Row style={{ gap: 10, alignItems: 'stretch' }}>
         {shown.map((f) => {
-          const { caps, count, total, first } = info(f);
+          const { count, total } = info(f);
           return (
             <Pressy key={f.id} accessibilityRole="button" accessibilityLabel={`${f.name}, ${count === 0 ? 'full today' : `${count} of ${total} slots open today`}. Details`} onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })} scaleTo={0.97}
-              style={{ flex: 1, minWidth: 0, borderRadius: radii.md, backgroundColor: c.surface2, overflow: 'hidden' }}>
-              <View style={{ height: 62, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 6 }}>
-                {illustrationFor(f.id)
-                  ? <Image source={illustrationFor(f.id)} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: '100%', height: 56 }} />
-                  : <FacilityTile f={f} unit={1} size={40} />}
-              </View>
-              <View style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, gap: 4 }}>
-              <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.sm }}>{f.name}</Txt>
-              <Row style={{ alignItems: 'baseline', gap: 5 }}>
-                <Txt style={{ fontFamily: font.display, fontSize: fontSizes.xl2, lineHeight: 28, letterSpacing: -0.6, color: count === 0 ? c.muted : c.ink }}>{count}</Txt>
-                <Txt muted style={{ fontSize: fontSizes.sm }}>open</Txt>
-              </Row>
-              <TimeBar pct={total > 0 ? Math.round((count / total) * 100) : 0} warn={false} />
-              <Txt v="caption" muted numberOfLines={1}>{first ? `Next ${clock(first.start)}` : caps ? 'Full today' : 'Not in plan'}</Txt>
-              </View>
+              style={{ flex: 1, minWidth: 0, borderRadius: radii.md, backgroundColor: c.surface2, height: 72, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+              {illustrationFor(f.id)
+                ? <Image source={illustrationFor(f.id)} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: 46, height: 46 }} />
+                : <FacilityTile f={f} unit={1} size={40} />}
+              <Txt style={{ fontFamily: font.display, fontSize: fontSizes.xl3, lineHeight: 34, letterSpacing: -0.6, color: count === 0 ? c.muted : c.ink }}>{count}</Txt>
             </Pressy>
           );
         })}
