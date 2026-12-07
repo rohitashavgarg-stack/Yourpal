@@ -175,8 +175,7 @@ function TrackerPromo({ onPress }: { onPress: () => void }) {
   const { c } = useTheme();
   const W = 134, k = W / STEPS_CARD;
   return (
-    <Pressy accessibilityRole="button" accessibilityLabel="Tracker designs. Choose how your trackers look" onPress={onPress} scaleTo={0.985}
-      style={{ height: 196, borderRadius: radii.xl, overflow: 'hidden', backgroundColor: fixed.dark }}>
+    <View style={{ height: 196, borderRadius: radii.xl, overflow: 'hidden', backgroundColor: fixed.dark }}>
       <LinearGradient colors={[fixed.dark, fixed.shadow]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
       {/* soft white glow along the inside edge, lighter than the swipe-to-start button */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: radii.xl, boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 24, spreadDistance: 0, color: 'rgba(255,255,255,0.3)', inset: true }] } as any} />
@@ -191,7 +190,9 @@ function TrackerPromo({ onPress }: { onPress: () => void }) {
       <Peek x={-6} rot={-9} dy={-40} k={k}><WaterCard /></Peek>
       <Peek x={228} rot={10} dy={-44} k={k}><HrDot /></Peek>
       <Peek x={104} rot={0} dy={-26} k={k}><StepsPreview design="Dot matrix" /></Peek>
-    </Pressy>
+      {/* the tap target sits on top as a sibling: the tracker cards above hold buttons of their own, and a button cannot hold a button */}
+      <Pressy accessibilityRole="button" accessibilityLabel="Tracker designs. Choose how your trackers look" onPress={onPress} scaleTo={0.985} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+    </View>
   );
 }
 
