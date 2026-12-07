@@ -8,7 +8,6 @@ import { Button, Pill, Row, Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { StepsSheet } from '@/features/today/StepsCards';
 import { WaterSheet } from '@/features/today/Trackers';
-import { QuickLogSheet } from '@/features/today/QuickLogSheet';
 import { nextMeal } from '@/features/today/meals';
 import { LOG_SHEETS, ManualLogSheet } from '@/features/progress/LogSheets';
 import { useDomain } from '@/lib/domain';
@@ -93,7 +92,7 @@ export default function MetricDetail() {
   // The main action sticks to the bottom of the page, so it is always in reach however far the chart and numbers scroll.
   const action = k === 'steps' ? <Button label="Add steps" onPress={() => openSheet(<StepsSheet />, { label: 'Add steps' })} />
     : k === 'water' ? <Button label="Log water" onPress={() => openSheet(<WaterSheet />, { label: 'Water' })} />
-    : k === 'diet' ? <Button label="Log a meal" onPress={() => openSheet(<QuickLogSheet mealId={nextMeal(d) ?? 'sn'} mode="write" />, { label: 'Log a meal' })} />
+    : k === 'diet' ? <Button label="Log a meal" onPress={() => router.push({ pathname: '/food-library', params: { mealId: nextMeal(d) ?? 'sn' } })} />
     : (k === 'hr' || k === 'sleep' || k === 'meas') ? <Button label={LOG_SHEETS[k].button} onPress={() => openSheet(<ManualLogSheet {...LOG_SHEETS[k].props} />, { label: LOG_SHEETS[k].props.title })} />
     : k === 'weight' && !paused ? <Button label="Log weight" onPress={() => router.push('/log-weight')} />
     : null;

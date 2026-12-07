@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
-import type { ViewInstance } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Beef, Camera, Check, ChevronDown, Egg, Leaf, Pencil, Plus, Sprout, Trash2, X } from '@/lib/icons';
@@ -14,6 +13,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { font, fontSizes, radii, round } from '@/design-system/tokens';
 import { haptic } from '@/lib/haptics';
 import { BigTitle, ListRow } from '@/features/plans/parts';
+import { fmtNum, gramsText } from '@/features/plans/qty';
 import { createFood, DietKind, FOOD_UNITS, Ingredient, Micro } from '@/features/plans/customFoods';
 
 // Create a food on a page of its own: photo, name, serving, diet type, calories and macros, micros and ingredients.
@@ -34,25 +34,49 @@ function Label({ children }: { children: React.ReactNode }) {
   return <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.base, lineHeight: 22, marginBottom: 10 }}>{children}</Txt>;
 }
 
-// the unit of a quantity: a field that opens a glass menu of units beside it, not a bottom sheet
-function UnitPick({ value, options, onChange, label }: { value: string; options: string[]; onChange: (u: string) => void; label: string }) {
+// the unit of a quantity: a field that opens a bottom sheet of units on the page; inside a sheet the units show as chips
+function UnitSheet({ value, options, onPick, label }: { value: string; options: string[]; onPick: (u: string) => void; label: string }) {
   const { c } = useTheme();
-  const { openMenu } = useOverlay();
-  const box = React.useRef<ViewInstance>(null);
-  const face = (
-    <View style={{ minWidth: 130, height: 56, borderRadius: radii.xl, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-      <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.basePlus }}>{value}</Txt>
-      <ChevronDown size={18} color={c.muted} />
+  const { closeSheet } = useOverlay();
+  return (
+    <View style={{ gap: 8 }}>
+      <Txt accessibilityRole="header" v="title">{label}</Txt>
+      {options.map((o, i) => {
+        const on = o === value;
+        return (
+          <Pressy key={o} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={o} onPress={() => { haptic.tick(); closeSheet(() => onPick(o)); }} scaleTo={0.985} style={{ borderBottomWidth: i < options.length - 1 ? 1 : 0, borderBottomColor: c.line }}>
+            <Row style={{ minHeight: 56, gap: 12 }}>
+              <Txt style={{ flex: 1, fontFamily: on ? font.semibold : font.regular, fontSize: fontSizes.basePlus }}>{o}</Txt>
+              <View style={{ width: 20 }}>{on ? <Check size={18} color={c.accentText} /> : null}</View>
+            </Row>
+          </Pressy>
+        );
+      })}
     </View>
   );
-  const open = () => box.current?.measureInWindow((x, y, w, h) => {
-    haptic.tick();
-    openMenu({ anchor: { x, y, w, h }, preview: face, label, items: options.map((o) => ({ label: o, icon: (col: string) => (o === value ? <Check size={20} color={col} /> : null), onPress: () => onChange(o) })) });
-  });
+}
+
+function UnitPick({ value, options, onChange, label, inline }: { value: string; options: string[]; onChange: (u: string) => void; label: string; inline?: boolean }) {
+  const { c } = useTheme();
+  const { openSheet } = useOverlay();
+  if (inline) {
+    return (
+      <View accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {options.map((o) => (
+          <Option key={o} selected={o === value} look="fill" offLine={c.line} offFill={c.surface} radius={round(40)} height={40} padX={14} accessibilityLabel={o} onPress={() => { haptic.tick(); onChange(o); }}>
+            <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.md, lineHeight: 20, color: o === value ? c.bg : c.ink }}>{o}</Txt>
+          </Option>
+        ))}
+      </View>
+    );
+  }
   return (
-    <View ref={box} collapsable={false}>
-      <Pressy accessibilityRole="button" accessibilityLabel={`${label}: ${value}. Change`} onPress={open} scaleTo={0.98}>{face}</Pressy>
-    </View>
+    <Pressy accessibilityRole="button" accessibilityLabel={`${label}: ${value}. Change`} onPress={() => { haptic.tick(); openSheet(<UnitSheet label={label} value={value} options={options} onPick={onChange} />, { label }); }} scaleTo={0.98}>
+      <View style={{ minWidth: 130, height: 56, borderRadius: radii.xl, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.basePlus }}>{value}</Txt>
+        <ChevronDown size={18} color={c.muted} />
+      </View>
+    </Pressy>
   );
 }
 
@@ -113,10 +137,10 @@ function IngredientForm({ value, onSave }: { value: Ingredient; onSave: (g: Ingr
       <View><Label>Name</Label><Field style={NM} value={g.name} onChangeText={(v) => setG((x) => ({ ...x, name: v }))} placeholder="For example, Flour" accessibilityLabel="Ingredient name" /></View>
       <View>
         <Label>Quantity</Label>
-        <Row style={{ gap: 12 }}>
-          <View style={{ flex: 1 }}><Field style={NM} value={g.qty} onChangeText={(v) => setG((x) => ({ ...x, qty: decimal(v) }))} keyboardType="decimal-pad" placeholder="1" accessibilityLabel="Quantity" /></View>
-          <UnitPick label="Unit" value={g.unit} options={FOOD_UNITS} onChange={(u) => setG((x) => ({ ...x, unit: u }))} />
-        </Row>
+        <View style={{ gap: 12 }}>
+          <Field style={NM} value={g.qty} onChangeText={(v) => setG((x) => ({ ...x, qty: decimal(v) }))} keyboardType="decimal-pad" placeholder="1" accessibilityLabel="Quantity" />
+          <UnitPick inline label="Unit" value={g.unit} options={FOOD_UNITS} onChange={(u) => setG((x) => ({ ...x, unit: u }))} />
+        </View>
       </View>
       <View><Label>Calories</Label><Field style={NM} value={g.kcal ? String(g.kcal) : ''} onChangeText={(v) => setG((x) => ({ ...x, kcal: parseInt(v.replace(/\D/g, '') || '0', 10) }))} keyboardType="number-pad" placeholder="0" accessibilityLabel="Ingredient calories" /></View>
       <Button kind="primary" label={value.id ? 'Save ingredient' : 'Add ingredient'} disabled={!ok} onPress={() => onSave({ ...g, name: g.name.trim() })} />
@@ -135,10 +159,10 @@ function MicroForm({ onSave }: { onSave: (m: Micro) => void }) {
       <View><Label>Name</Label><Field style={NM} value={name} onChangeText={setName} placeholder="Micronutrient" accessibilityLabel="Micronutrient name" /></View>
       <View>
         <Label>Amount</Label>
-        <Row style={{ gap: 12 }}>
-          <View style={{ flex: 1 }}><Field style={NM} value={amount} onChangeText={(v) => setAmount(decimal(v))} keyboardType="decimal-pad" placeholder="0" accessibilityLabel="Amount" /></View>
-          <UnitPick label="Unit" value={unit} options={MICRO_UNITS} onChange={setUnit} />
-        </Row>
+        <View style={{ gap: 12 }}>
+          <Field style={NM} value={amount} onChangeText={(v) => setAmount(decimal(v))} keyboardType="decimal-pad" placeholder="0" accessibilityLabel="Amount" />
+          <UnitPick inline label="Unit" value={unit} options={MICRO_UNITS} onChange={setUnit} />
+        </View>
       </View>
       <Button kind="primary" label="Add micro" disabled={!ok} onPress={() => onSave({ id: '', name: name.trim(), amount, unit })} />
     </View>
@@ -150,7 +174,8 @@ export default function FoodNew() {
   const { c } = theme;
   const insets = useSafeAreaInsets();
   const { openSheet, closeSheet, toast } = useOverlay();
-  const [name, setName] = useState('');
+  const typed = useLocalSearchParams<{ name?: string }>().name; // what was searched for in the library and not found
+  const [name, setName] = useState(typed ?? '');
   const [qty, setQty] = useState('1');
   const [unit, setUnit] = useState('Pieces');
   const [diet, setDiet] = useState<DietKind>('veg');
@@ -217,6 +242,7 @@ export default function FoodNew() {
             <View style={{ flex: 1 }}><Field style={NM} value={qty} onChangeText={(v) => setQty(decimal(v))} keyboardType="decimal-pad" placeholder="1" accessibilityLabel="Serving quantity" /></View>
             <UnitPick label="Serving unit" value={unit} options={FOOD_UNITS} onChange={setUnit} />
           </Row>
+          {gramsText(num(qty), unit.toLowerCase().replace(/s$/, '')) ? <Txt v="caption" style={{ marginTop: 8 }}>{`${fmtNum(num(qty))} ${unit.toLowerCase()}, ${gramsText(num(qty), unit.toLowerCase().replace(/s$/, ''))}`}</Txt> : null}
         </View>
 
         <View>

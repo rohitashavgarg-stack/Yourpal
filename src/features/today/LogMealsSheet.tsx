@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Pressy, Row, Txt } from '@/components/ui';
 import { Plus } from '@/lib/icons';
-import { QuickLogSheet } from './QuickLogSheet';
 import { SheetFooter } from '@/design-system/primitives/Sheet';
 import { CheckCircle, FoodMark, Tag } from '@/components/bits';
 import { CATALOG, MealId, MEALS, OFTEN } from '@/lib/data';
@@ -64,7 +63,7 @@ export function LogMealsSheet({ mealId, draft: start }: { mealId: MealId; draft?
     });
   };
   // something that is not on the plan: scan the plate, write it or pick from the catalogue; then back here with what was ticked so far
-  const elseFood = gate(() => closeSheet(() => openSheet(<QuickLogSheet mealId={mealId} mode="scan" backTo={() => openSheet(<LogMealsSheet mealId={mealId} draft={{ eaten: dr.eaten, por: dr.por, held: dr.held }} />, { label: 'Log meal' })} />, { label: 'Log a meal' })));
+  const elseFood = gate(() => closeSheet(() => router.push({ pathname: '/food-library', params: { mealId } })));
   const openFood = (k: number, extra: boolean) => closeSheet(() => router.push({ pathname: '/food', params: { mid: mealId, k: String(k), extra: extra ? '1' : '0' } }));
   // foods this member often eats: the ones that suit this meal first, then the rest of the most eaten, never one already on the plan or already added
   const base = (n: string) => n.split(',')[0].trim().toLowerCase();
