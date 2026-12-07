@@ -28,7 +28,7 @@ import { QtySheet } from './QtySheet';
 import { fmtClock, TimeSheet } from './TimeSheet';
 import { FoodActionsSheet } from './FoodActionsSheet';
 import { isOffTime, suggestAt } from './mealTime';
-import { fmtNum, fmtQty, Qty, splitFood, stepFor, unitLabel } from './qty';
+import { fmtNum, fmtQty, gramsText, Qty, splitFood, stepFor, unitLabel } from './qty';
 import { DItem, dietItems, dietTotals, relDay, setP, useCountUp, usePlans } from './store';
 import { PastDiet } from './PastDiet';
 import { radii, fontSizes, fixed, round } from '@/design-system/tokens';
@@ -113,7 +113,7 @@ function QtyControl({ mid, it, qty, locked }: { mid: MealId; it: DItem; qty: Qty
 
   return (
     <View style={{ alignSelf: 'flex-start' }}>
-      <AmountStepper text={text} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max}
+      <AmountStepper text={text} unit={qty.unit} note={gramsText(cur, qty.unit) || undefined} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max}
         accessibilityLabel={`Amount ${text}${changed ? ', changed from plan' : ''}. Hold for units and reset`}
         onLongPress={() => { haptic.medium(); openSheet(<QtySheet mid={mid} itemKey={it.key} />, { label: 'Change amount' }); }} />
       {changed && <View accessibilityLabel="Changed from plan" style={{ position: 'absolute', top: 0, right: 0, width: 8, height: 8, borderRadius: radii.xs, backgroundColor: c.warn }} />}
@@ -175,7 +175,7 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
   let kc = 0, mp = 0; items.forEach((i) => { if (i.st !== 'skipped') { kc += i.k * i.por; mp += i.p * i.por; } });
   const sub = (all ? 'All eaten' : eaten ? `${eaten} of ${total} eaten` : `${items.length} items`) + (simple ? '' : ` · ~${Math.round(kc)} kcal · P ${Math.round(mp)} g`);
   const paused = useLogsPaused();
-  const addElse = () => openSheet(<QuickLogSheet mealId={mid} mode="scan" />, { label: 'Ate something else' });
+  const addElse = () => router.push({ pathname: '/food-library', params: { mealId: mid } });
   // Quick add. "Same as last time" adds what was eaten the last time at this kind of meal in one tap. "Often at breakfast" are chips: a tap adds the food, and the chip then shows how much, with a minus and a plus.
   const base = (n: string) => n.split(',')[0].trim().toLowerCase();
   const habits = habitsFor(mid);

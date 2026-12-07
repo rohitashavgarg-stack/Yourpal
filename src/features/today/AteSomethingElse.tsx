@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, View } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Image, Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { Camera, Images, Library, X } from '@/lib/icons';
-import { Button, Pressy, Row, Txt } from '@/components/ui';
+import { Button, Row, Txt } from '@/components/ui';
 import { IconButton } from '@/design-system/primitives/Button';
 import { ScanBracket } from '@/design-system/primitives/ScanBracket';
-import { SheetFooter, useTallSheet } from '@/design-system/primitives/Sheet';
+import { SheetFooter } from '@/design-system/primitives/Sheet';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
 import { useOverlay } from '@/components/Overlay';
@@ -25,13 +24,10 @@ import { mealById, mealKcal } from './meals';
  * A photo, taken or chosen, stays in this sheet: the viewfinder shows it while the plate is read, then the foods found are listed as dotted cards, each with a tick that can be
  * taken off, and one button adds them to the meal.
  */
-export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealId; /** Swapping this planned item: what is found replaces it instead of being added. */ replaceIdx?: number; backTo?: () => void }) {
+export function AteSomethingElse({ mealId, replaceIdx, backTo, fromLibrary }: { mealId: MealId; /** Swapping this planned item: what is found replaces it instead of being added. */ replaceIdx?: number; backTo?: () => void; /** Opened from the food library page: no button back to the library. */ fromLibrary?: boolean }) {
   const { c } = useTheme();
   const { d, set } = useDomain();
   const { closeSheet, toast } = useOverlay();
-  const [perm, askPerm] = useCameraPermissions();
-  const [cam, setCam] = useState<CameraView | null>(null);
-  useTallSheet(); // opens at the sheet's full height; the camera frame takes the room the rest leaves
   const meal = mealById(mealId);
   const repl = replaceIdx != null ? meal.items[replaceIdx] : null;
   const [shot, setShot] = useState<string | null>(null); // the photo just taken or chosen
@@ -50,11 +46,11 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealI
 
   const library = () => closeSheet(() => router.push({ pathname: '/food-library', params: { mealId, ...(replaceIdx != null ? { replaceIdx: String(replaceIdx) } : null) } }));
   const shoot = async () => {
-    if (!perm?.granted) { const r = await askPerm(); if (!r.granted) haptic.error(); return; }
     try {
-      const p = await cam?.takePictureAsync({ quality: 0.6, skipProcessing: true });
-      read(p?.uri ?? null);
-    } catch { read(null); }
+      if (Platform.OS !== 'web') { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) { haptic.error(); toast('Allow the camera in your settings to take a photo'); return; } }
+      const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.6 });
+      if (!r.canceled && r.assets?.[0]?.uri) read(r.assets[0].uri);
+    } catch { toast('Could not open the camera'); }
   };
   const choose = async () => {
     try {
@@ -77,6 +73,7 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealI
         const eaten = cur.eaten.includes(replaceIdx) ? cur.eaten : [...cur.eaten, replaceIdx];
         set({ meals: { ...d.meals, [mealId]: { ...cur, repl: { ...cur.repl, [replaceIdx]: { n: label, k: total, p: prot, est: true, type: 'veg' } }, eaten, at, skip: false } }, openMeal: mealId });
         toast(`Swapped ${repl.n.toLowerCase()} for ${label}`, { undo: () => set({ meals: prev }) });
+        backTo?.();
       } else {
         set({ meals: { ...d.meals, [mealId]: { ...cur, extra: [...cur.extra, ...items.map((x) => ({ n: x.n, k: x.k, p: x.p, est: true, type: 'veg' as const }))], at, skip: false } }, openMeal: mealId });
         toast(`Added to ${meal.n.toLowerCase()}. Coach sees what changed`, { undo: () => set({ meals: prev }) });
@@ -91,7 +88,7 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealI
   const reading = scan !== 'idle'; // a photo is being read, or has been
 
   return (
-    <View style={[{ gap: 12 }, reading ? null : { flex: 1 }]}>
+    <View style={{ gap: 12 }}>
       <Row style={{ alignItems: 'flex-start', gap: 12 }}>
         <View style={{ flex: 1, gap: 2, paddingTop: 2 }}>
           <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.xl, lineHeight: 30 }}>{title}</Txt>
@@ -100,31 +97,20 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealI
         <IconButton label="Close" onPress={() => closeSheet()} glass size={44} radius={round(44)}><X size={20} color={c.ink} /></IconButton>
       </Row>
 
-      {/* the plate viewfinder: the camera, or the photo while it is read, with four white corners */}
-      <View accessibilityLiveRegion="polite" accessibilityLabel={scan === 'busy' ? 'Looking at your plate' : undefined} style={[{ borderRadius: radii.card, overflow: 'hidden', backgroundColor: fixed.dark, alignItems: 'center', justifyContent: 'center' }, reading ? { height: 200 } : { flex: 1, minHeight: 200 }]}>
-        {shot ? <Image source={{ uri: shot }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          : perm?.granted ? <CameraView ref={setCam} facing="back" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : (
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 84, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 40 }}>
-                <Txt style={{ color: fixed.white, fontSize: fontSizes.md, lineHeight: 20, textAlign: 'center' }}>Allow the camera to scan your plate</Txt>
-              <Button kind="white" small label={perm && !perm.canAskAgain ? 'Camera is off' : 'Allow camera'} disabled={!!perm && !perm.canAskAgain} onPress={() => askPerm()} />
-            </View>
-          )}
-        <ScanBracket pos="tl" /><ScanBracket pos="tr" /><ScanBracket pos="bl" /><ScanBracket pos="br" />
-        {scan === 'busy' ? <Txt style={{ position: 'absolute', bottom: 14, color: fixed.white, fontSize: fontSizes.md, lineHeight: 20, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>Looking at your plate…</Txt> : null}
-        {!reading && perm?.granted ? <Txt style={{ position: 'absolute', bottom: 84, color: fixed.white, fontSize: fontSizes.md, lineHeight: 20 }}>Fit the whole plate in the frame</Txt> : null}
-        {/* the shutter: a small round button in the camera area */}
-        {!reading ? (
-          <Pressy accessibilityRole="button" accessibilityLabel="Take a photo of your plate" onPress={shoot} scaleTo={0.92}
-            style={{ position: 'absolute', bottom: 12, width: 56, height: 56, borderRadius: round(56), backgroundColor: fixed.white, borderWidth: 4, borderColor: 'rgba(255,255,255,0.45)' }}>
-            <View />
-          </Pressy>
-        ) : null}
-      </View>
+      {/* the photo while the plate is read, with four white corners */}
+      {reading ? (
+        <View accessibilityLiveRegion="polite" accessibilityLabel={scan === 'busy' ? 'Looking at your plate' : undefined} style={{ height: 200, borderRadius: radii.card, overflow: 'hidden', backgroundColor: fixed.dark, alignItems: 'center', justifyContent: 'center' }}>
+          {shot ? <Image source={{ uri: shot }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+          <ScanBracket pos="tl" /><ScanBracket pos="tr" /><ScanBracket pos="bl" /><ScanBracket pos="br" />
+          {scan === 'busy' ? <Txt style={{ position: 'absolute', bottom: 14, color: fixed.white, fontSize: fontSizes.md, lineHeight: 20, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>Looking at your plate…</Txt> : null}
+        </View>
+      ) : null}
 
       {!reading ? (
         <>
+          <Button kind="secondary" label="Take photo" icon={<Camera size={18} color={c.ink} />} onPress={shoot} accessibilityLabel="Take a photo of your plate" />
           <Button kind="secondary" label="Choose from gallery" icon={<Images size={18} color={c.ink} />} onPress={choose} accessibilityLabel="Choose a photo from your phone" />
-          <Button kind="secondary" label="Food library" icon={<Library size={18} color={c.ink} />} onPress={library} accessibilityLabel="Open the food library: foods you often eat and foods suggested for this meal" />
+          {!fromLibrary ? <Button kind="secondary" label="Food library" icon={<Library size={18} color={c.ink} />} onPress={library} accessibilityLabel="Open the food library: foods you often eat and foods suggested for this meal" /> : null}
         </>
       ) : null}
 
@@ -134,7 +120,7 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo }: { mealId: MealI
             <Txt style={{ fontSize: fontSizes.md, color: c.warn }}><Txt style={{ fontFamily: font.semibold, color: c.warn }}>Couldn&apos;t read that.</Txt> Too dark or too close. Try the whole plate in good light, or pick it from the food library.</Txt>
           </View>
           <Button kind="secondary" label="Scan again" icon={<Camera size={18} color={c.ink} />} onPress={again} />
-          <Button kind="secondary" label="Food library" icon={<Library size={18} color={c.ink} />} onPress={library} />
+          {!fromLibrary ? <Button kind="secondary" label="Food library" icon={<Library size={18} color={c.ink} />} onPress={library} /> : null}
         </FadeIn>
       ) : null}
 

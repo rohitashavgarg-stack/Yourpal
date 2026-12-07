@@ -19,13 +19,15 @@ export type AmountStepperProps = {
   onLongPress?: () => void;
   /** Spoken label of the amount in the middle. */
   accessibilityLabel?: string;
+  /** A quiet line beside the pill, for example the weight in grams of "1 bowl". */
+  note?: string;
 };
 
 /**
  * The amount control on a food: a thin outlined pill with a small round − and + (24 px, solid: light in dark mode, dark in light mode)
  * and the amount in between. The buttons sit inside the pill with room around them; each has a 44 px tap area.
  */
-export function AmountStepper({ text, onLess, onMore, lessDisabled, moreDisabled, unit, onLongPress, accessibilityLabel }: AmountStepperProps) {
+export function AmountStepper({ text, onLess, onMore, lessDisabled, moreDisabled, unit, onLongPress, accessibilityLabel, note }: AmountStepperProps) {
   const { c, isDark } = useTheme();
   const btn = (label: string, on: () => void, off: boolean | undefined, icon: React.ReactNode) => (
     <Pressy accessibilityRole="button" accessibilityLabel={`${label} ${unit || 'piece'}`} accessibilityState={{ disabled: !!off }} disabled={off} onPress={on} scaleTo={0.86} hitSlop={10}
@@ -33,7 +35,7 @@ export function AmountStepper({ text, onLess, onMore, lessDisabled, moreDisabled
       {icon}
     </Pressy>
   );
-  return (
+  const pill = (
     <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 8, borderRadius: round(40), borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.22)' : 'rgba(11,14,20,0.18)' }}>
       {btn('Less', onLess, lessDisabled, <Minus size={13} strokeWidth={2.6} color={c.bg} />)}
       <Pressy accessibilityRole={onLongPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? `Amount ${text}`} onLongPress={onLongPress} delayLongPress={450} disabled={!onLongPress} scaleTo={0.96}
@@ -41,6 +43,13 @@ export function AmountStepper({ text, onLess, onMore, lessDisabled, moreDisabled
         <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 18, color: c.ink }}>{text}</Txt>
       </Pressy>
       {btn('More', onMore, moreDisabled, <Plus size={13} strokeWidth={2.6} color={c.bg} />)}
+    </View>
+  );
+  if (!note) return pill;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}>
+      {pill}
+      <Txt accessibilityLabel={note} style={{ fontSize: fontSizes.sm, lineHeight: 18, color: c.muted }}>{note}</Txt>
     </View>
   );
 }

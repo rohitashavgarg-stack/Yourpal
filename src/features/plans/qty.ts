@@ -35,3 +35,11 @@ export function splitFood(it: { kind: string; swapped: boolean; n: string; baseN
   if (i > 0) return { name: it.n.slice(0, i), qty: parseQty(it.n.slice(i + 2)) };
   return { name: it.n, qty: null };
 }
+
+// About how many grams one of a unit weighs, to show beside "1 bowl". An estimate: the real weight depends on the food.
+const UNIT_G: Record<string, number> = { g: 1, ml: 1, katori: 150, bowl: 250, cup: 240, plate: 250, glass: 250, tbsp: 15, tsp: 5, roti: 40, slice: 30 };
+export function gramsText(n: number, unit: string): string {
+  const per = UNIT_G[unit] ?? 0;
+  if (!per || unit === 'g' || unit === 'ml') return '';
+  return `about ${Math.round((n * per) / 5) * 5} g`;
+}

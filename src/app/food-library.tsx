@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Plus, X } from '@/lib/icons';
+import { Camera, Plus, Search, X } from '@/lib/icons';
 import { Field, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
@@ -18,8 +18,9 @@ import { haptic } from '@/lib/haptics';
 import { font, fontSizes, round } from '@/design-system/tokens';
 import { AmountStepper } from '@/design-system/primitives/AmountStepper';
 import { clearJustCreated, toCatalog, useCustomFoods } from '@/features/plans/customFoods';
-import { fmtQty, parseQty, stepFor } from '@/features/plans/qty';
+import { fmtQty, gramsText, parseQty, stepFor } from '@/features/plans/qty';
 import { mealById } from '@/features/today/meals';
+import { AteSomethingElse } from '@/features/today/AteSomethingElse';
 
 // A food in the library is "Name, amount": the name, and how much of it ("1 plate"). The amount can be changed on the card before the food is added.
 const splitName = (n: string) => { const i = n.lastIndexOf(', '); return i > 0 ? { name: n.slice(0, i), qty: parseQty(n.slice(i + 2)) } : { name: n, qty: null }; };
@@ -31,7 +32,7 @@ export default function FoodLibrary() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { d, set } = useDomain();
-  const { toast } = useOverlay();
+  const { toast, openSheet } = useOverlay();
   useLeaveIfPaused();
   const p = useLocalSearchParams<{ mealId?: MealId; replaceIdx?: string; shelf?: string }>();
   const { p: plans } = usePlans();
@@ -125,17 +126,28 @@ export default function FoodLibrary() {
             <React.Fragment key={f.n}>
             {newHead ? <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.muted, paddingTop: i === 0 ? 0 : 12, paddingHorizontal: 4 }}>{head}</Txt> : null}
             <FoodCard state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} onHold={() => { haptic.medium(); router.push({ pathname: '/food', params: { mid: mealId, cat: f.n } }); }} checkLabel={f.n}
-              amount={qty ? <AmountStepper text={amountText} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} accessibilityLabel={`Amount ${amountText}`} /> : undefined}
+              amount={qty ? <AmountStepper text={amountText} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} accessibilityLabel={`Amount ${amountText}`} note={gramsText(cur, qty.unit) || undefined} /> : undefined}
               label={`${f.n}${why ? `. ${why}` : ''}. Tap to pick, hold for details`} />
             </React.Fragment>
           );
         })}
-        {res.length === 0 && <Txt muted style={{ fontSize: fontSizes.md, paddingVertical: 16 }}>{qq ? 'Nothing in the library matches that. Go back and type it instead.' : `Nothing in ${cat.toLowerCase()} yet.`}</Txt>}
+        {res.length === 0 && qq ? (
+          <View style={{ alignItems: 'center', gap: 20, paddingTop: 48, paddingHorizontal: 16 }}>
+            <View style={{ width: 72, height: 72, borderRadius: round(72), backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Search size={30} color={c.muted} /></View>
+            <View style={{ gap: 6, alignItems: 'center' }}>
+              <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.xl, lineHeight: 28, textAlign: 'center' }}>No food found</Txt>
+              <Txt muted style={{ fontSize: fontSizes.base, lineHeight: 22, textAlign: 'center' }}>{`Nothing in the library matches "${q.trim()}". Add it yourself and it joins your library.`}</Txt>
+            </View>
+            <Button kind="primary" label="Add it manually" icon={<Plus size={18} color={c.bg} />} onPress={() => router.push({ pathname: '/food-new', params: { name: q.trim() } })} />
+          </View>
+        ) : null}
+        {res.length === 0 && !qq ? <Txt muted style={{ fontSize: fontSizes.md, paddingVertical: 16 }}>{`Nothing in ${cat.toLowerCase()} yet.`}</Txt> : null}
       </ScrollView>
       {/* a floating button over the list: no bar behind it and no line above it */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 16) + 6 }}>
         <Row style={{ gap: 10 }}>
           <IconButton label="Create a food" onPress={() => router.push('/food-new')} glass><Plus size={22} color={c.ink} /></IconButton>
+          <IconButton label="Add from a photo: take one or choose from your gallery" onPress={() => openSheet(<AteSomethingElse mealId={mealId} replaceIdx={replaceIdx ?? undefined} backTo={close} fromLibrary />, { label: 'Add from a photo' })} glass><Camera size={22} color={c.ink} /></IconButton>
           {/* a backing exactly the size of the button, so a dimmed one does not show the cards through it and nothing shows around it */}
           <View style={{ flex: 1, borderRadius: round(60), backgroundColor: picked.length ? 'transparent' : c.bg }}>
             <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal to ${meal.n.toLowerCase()}` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />
