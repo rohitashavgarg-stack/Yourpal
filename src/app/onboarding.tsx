@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { addDays, fmtDay, goalV2Store, kindOf } from '@/features/goalv2/model';
 import { FinishBy } from '@/features/goalv2/FinishBy';
 import { TODAY } from '@/features/progress/trends';
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 import { WEEK_TARGET } from '@/features/streak/data';
 import { useSituation } from '@/lib/situations';
 import { ageFrom, daysIn, defaultDob, MAX_AGE, MIN_AGE, toDob } from '@/lib/dob';

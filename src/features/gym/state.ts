@@ -1,4 +1,4 @@
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 import { Domain, initialDomain, useDomain } from '@/lib/domain';
 import { ScenarioAction, ScenarioRow, useScenarios, useStore } from '@/lib/store';
 

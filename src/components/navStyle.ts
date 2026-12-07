@@ -1,4 +1,4 @@
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 
 // Bottom navigation designs to compare. Picked in the edge-case panel ("Navigation style").
 export type NavStyle = 'Pill' | 'Circles' | 'Linked circles';

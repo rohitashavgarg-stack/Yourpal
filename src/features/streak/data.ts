@@ -1,4 +1,4 @@
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 
 // Weekly streak: a week is "kept" when the member finishes their planned sessions (4 a week).
 export const WEEK_TARGET = 4;
