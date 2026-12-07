@@ -87,7 +87,7 @@ function ProgressCard({ k }: { k: CardKey }) {
       if (stack) return <View style={{ flexShrink: 1, gap: 4 }}><Big big={big} unit={unit} /><View style={{ gap: 2 }}><Txt style={{ fontSize: fontSizes.sm, lineHeight: 19 }}>{first}</Txt>{!!detail && <Txt v="caption" style={{ fontSize: fontSizes.sm }}>{detail}</Txt>}</View></View>;
       return (
         <View style={{ flexShrink: 1, gap: 2 }}>
-          <Row style={{ alignItems: 'baseline', columnGap: 8 }}><View style={{ flexShrink: 0 }}><Big big={big} unit={unit} /></View>{!!detail && <Txt v="caption" style={{ fontSize: fontSizes.sm, flexShrink: 1 }}>{first}</Txt>}</Row>
+          <Row style={{ alignItems: 'baseline', columnGap: 8, flexWrap: 'wrap' }}><View style={{ flexShrink: 0 }}><Big big={big} unit={unit} /></View>{!!detail && <Txt v="caption" numberOfLines={1} style={{ fontSize: fontSizes.sm, flexShrink: 0 }}>{first}</Txt>}</Row>
           <Txt v="caption" style={{ fontSize: fontSizes.sm }}>{detail || first}</Txt>
         </View>
       );
