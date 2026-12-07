@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { ProgressiveBlur } from '@/components/Glass';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChefHat, ChevronDown, Info, Leaf, MessageCircle, X, Zap } from '@/lib/icons';
 import { Button, Card, Chip, Pressy, Row, Txt } from '@/components/ui';
@@ -101,7 +102,7 @@ export default function FoodDetail() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}>
         <LinearGradient colors={[c.tNutri, c.bg]} style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 22 }}>
-          <RoundBtn label="Close" onPress={close} glass><X size={20} color={c.ink} /></RoundBtn>
+          <View style={{ height: 44 }} />{/* room for the close button, which stays at the top */}
           <View style={[{ marginTop: 14, marginBottom: 12, width: 96, height: 96, borderRadius: 48, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
             !isDark && { shadowColor: fixed.shadow, shadowOpacity: 0.06, shadowRadius: 20, shadowOffset: { width: 0, height: 6 } }]}>
             <IconBadge size={66} bg={c.tNutri}><ChefHat size={30} strokeWidth={1.7} color={c.cNutri} /></IconBadge>
@@ -189,12 +190,17 @@ export default function FoodDetail() {
           )}
         </View>
       </ScrollView>
+      {/* the close button stays at the top while the page scrolls */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 9 }}><ProgressiveBlur height={insets.top + 56 + 24} /></View>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 12, left: 16, zIndex: 10 }}>
+        <RoundBtn label="Close" onPress={close} glass><X size={20} color={c.ink} /></RoundBtn>
+      </View>
       <LinearGradient colors={[isDark ? 'rgba(14,17,22,0)' : 'rgba(245,247,250,0)', c.bg]} locations={[0, 0.3]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 16) + 10, flexDirection: 'row', gap: 8 }}>
         {lib ? (
           <>
             <Button kind="secondary" label="Close" onPress={close} style={{ flex: 1, height: 54 }} />
-            <Button label={`Add to ${meal.n.toLowerCase()}`} onPress={addLib} style={{ flex: 1.3, height: 54 }} />
+            <Button label="Add to meal" accessibilityLabel={`Add to ${meal.n.toLowerCase()}`} onPress={addLib} style={{ flex: 1.3, height: 54 }} />
           </>
         ) : (
           <>
