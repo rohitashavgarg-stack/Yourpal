@@ -13,7 +13,7 @@ const sub = (fn: () => void) => { subs.add(fn); return () => { subs.delete(fn); 
 const snap = () => list;
 
 export const useBookings = () => useSyncExternalStore(sub, snap, snap);
-export function addBooking(b: Omit<Booking, 'id'>) { list = [...list, { ...b, id: 'b' + Date.now() }].sort((x, y) => x.dayOffset - y.dayOffset || x.start - y.start); subs.forEach((f) => f()); }
+export function addBooking(b: Omit<Booking, 'id'>): string { const id = 'b' + Date.now(); list = [...list, { ...b, id }].sort((x, y) => x.dayOffset - y.dayOffset || x.start - y.start); subs.forEach((f) => f()); return id; }
 export function cancelBooking(id: string) { list = list.filter((b) => b.id !== id); subs.forEach((f) => f()); }
 
 /** "Today", "Tomorrow", "Sat 6 Dec" for a day offset. */

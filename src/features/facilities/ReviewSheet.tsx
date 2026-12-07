@@ -16,14 +16,13 @@ import { clock, unitName } from '@/features/facilities/slots';
 /** The last look before a booking: what, when, that it costs nothing, what is left of the limits afterwards, and the cancel rule. Nothing is booked until Confirm. */
 export function ReviewSheet({ f, caps, planName, dayOffset, start, end, unit, dayLeft, weekLeft, replaceId }: { f: Facility; caps: FacilityCaps; planName: string; dayOffset: number; start: number; end: number; unit: number; dayLeft: number; weekLeft: number; replaceId?: string }) {
   const { c } = useTheme();
-  const { closeSheet, toast } = useOverlay();
+  const { closeSheet } = useOverlay();
   const free = caps.freeCancelMinutes === 0 ? 'Free to cancel any time.' : `Free to cancel until ${minutesLabel(caps.freeCancelMinutes)} before.`;
   const confirm = () => {
     if (replaceId) cancelBooking(replaceId);
-    addBooking({ facility: f.id, unit, dayOffset, start, end });
+    const id = addBooking({ facility: f.id, unit, dayOffset, start, end });
     closeSheet();
-    toast(`${replaceId ? 'Moved to' : 'Booked'} ${f.name}, ${dayLabel(dayOffset)} ${clock(start)}`);
-    router.replace('/gym/facilities');
+    router.replace({ pathname: '/gym/booking-confirmed', params: { id, ...(replaceId ? { moved: '1' } : null) } });
   };
   const line = (icon: React.ReactNode, title: string, sub: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

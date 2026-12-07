@@ -9,17 +9,16 @@ import { fontSizes, radii } from '@/design-system/tokens';
 import { Button } from '@/design-system/primitives/Button';
 import { GlassBackdrop } from '@/design-system/primitives/Glass';
 import { Pressy } from '@/design-system/primitives/Pressy';
-import { Check, Minus, Plus } from '@/lib/icons';
+import { Check } from '@/lib/icons';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { facilityById, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { unitInfo } from '@/features/facilities/about';
 import { photoFor } from '@/features/facilities/photos';
 import { ReviewSheet } from '@/features/facilities/ReviewSheet';
-import { slotsFor, unitName, type Slot } from '@/features/facilities/slots';
+import { slotsFor, unitName } from '@/features/facilities/slots';
 import { dayLabel, useBookings } from '@/features/facilities/bookings';
 
 const weekOf = (offset: number, now = new Date()) => Math.floor((offset + ((now.getDay() + 6) % 7)) / 7); // Monday to Sunday
-const MAX_SLOTS = 3; // the longest stay: this many slots back to back
 
 /** "6 - 7 PM", "5:30 - 6:30 PM", "11 PM - 12 AM": minutes after midnight to a short range. */
 function range(a: number, b: number) {
@@ -27,8 +26,6 @@ function range(a: number, b: number) {
   const x = part(a); const y = part(b);
   return x.ap === y.ap ? `${x.t} - ${y.t} ${y.ap}` : `${x.t} ${x.ap} - ${y.t} ${y.ap}`;
 }
-/** "30 min", "1 hr", "1.5 hr" */
-const stay = (m: number) => (m < 60 ? `${m} min` : `${m / 60} hr`);
 
 // The slot picker, opened from the facility page with "Book slots": pick a day and how long, pick a time, then pick which court (or pool, or table) is free then.
 // The plan's rules set how far ahead, how many a day and a week.
@@ -40,37 +37,29 @@ export default function FacilitySlotsScreen() {
   const a = useFacilityAccess((f?.id ?? 'pool') as FacilityId);
   const bookings = useBookings();
   const [day, setDay] = useState(0);
-  const [count, setCount] = useState(1); // slots back to back
   const [pick, setPick] = useState<number | null>(startP ? Number(startP) : null);
   const [chosenUnit, setChosenUnit] = useState<number | null>(unitP ? Number(unitP) : null);
   const caps = a.caps;
   const all = useMemo(() => (f && caps ? slotsFor(f, caps, day) : []), [f, caps, day]);
 
-  // For this length of stay: at each start time, the units that are free for the whole stay.
+  // At each start time, the units that are free. The slot length is set by the gym, so a booking is one slot.
   const free = useMemo(() => {
     const out = new Map<number, { unit: number; left: number; end: number }[]>();
     if (!f || !caps) return out;
-    const key = new Map<string, Slot>();
-    for (const s of all) key.set(`${s.unit}:${s.start}`, s);
     for (const s of all) {
       if (unitP && s.unit !== Number(unitP)) continue;
-      let left = s.left; let end = s.end; let ok = s.left > 0;
-      for (let k = 1; ok && k < count; k++) {
-        const nx = key.get(`${s.unit}:${s.start + k * caps.slotMinutes}`);
-        if (!nx || nx.left === 0) ok = false; else { left = Math.min(left, nx.left); end = nx.end; }
-      }
-      if (ok) out.set(s.start, [...(out.get(s.start) ?? []), { unit: s.unit, left, end }]);
+      if (s.left > 0) out.set(s.start, [...(out.get(s.start) ?? []), { unit: s.unit, left: s.left, end: s.end }]);
     }
     return out;
-  }, [all, count, f, caps, unitP]);
+  }, [all, f, caps, unitP]);
   const starts = [...free.keys()].sort((x, y) => x - y);
   const units = useMemo(() => (pick != null ? free.get(pick) ?? [] : []), [free, pick]);
   // the member's choice if it is still free at this time, else the first free one
   const selUnit = units.some((u) => u.unit === chosenUnit) ? chosenUnit : units[0]?.unit ?? null;
   const picked = units.find((u) => u.unit === selUnit);
 
-  if (!f) return <SubPage title="Facility" fallback="/gym/membership"><Txt muted>This facility is not here any more.</Txt></SubPage>;
-  if (!a.included || !caps) return <SubPage title={f.name} fallback="/gym/membership"><Hint>Add a Club membership at the front desk to use this facility.</Hint></SubPage>;
+  if (!f) return <SubPage title="Facility" fallback="/gym/facilities"><Txt muted>This facility is not here any more.</Txt></SubPage>;
+  if (!a.included || !caps) return <SubPage title={f.name} fallback="/gym/facilities"><Hint>Add a Club membership at the front desk to use this facility.</Hint></SubPage>;
 
   const mine = bookings.filter((b) => b.facility === f.id && b.id !== replaceP); // the booking being changed does not count against the limits
   const dayUsed = mine.filter((b) => b.dayOffset === day).length;
@@ -94,19 +83,13 @@ export default function FacilitySlotsScreen() {
     );
   };
 
-  const stepper = (label: string, sign: 'minus' | 'plus', off: boolean, onPress: () => void) => (
-    <Pressy accessibilityRole="button" accessibilityLabel={label} disabled={off} onPress={onPress} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.35 : 1 }}>
-      {sign === 'minus' ? <Minus size={16} color={c.bg} /> : <Plus size={16} color={c.bg} />}
-    </Pressy>
-  );
-
   const timeCard = (s: number) => {
     const on = pick === s;
     const n = free.get(s)!.length;
     return (
-      <Pressy key={s} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={range(s, s + count * caps.slotMinutes)} onPress={() => setPick(s)} disabled={blocked}
+      <Pressy key={s} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={range(s, s + caps.slotMinutes)} onPress={() => setPick(s)} disabled={blocked}
         style={{ flexBasis: '47%', flexGrow: 1, minHeight: 64, borderRadius: radii.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderColor: on ? c.accentText : c.chipLine, backgroundColor: on ? c.accentSoft : undefined }}>
-        <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: on ? c.accentText : c.ink }}>{range(s, s + count * caps.slotMinutes)}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: on ? c.accentText : c.ink }}>{range(s, s + caps.slotMinutes)}</Text>
         <Text style={{ fontFamily: font.regular, fontSize: fontSizes.xs, color: c.muted }}>{`${n} ${f.unit}${n === 1 ? '' : 's'}`}</Text>
       </Pressy>
     );
@@ -163,18 +146,9 @@ export default function FacilitySlotsScreen() {
         </ScrollView>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: radii.md, borderWidth: 1, borderColor: c.chipLine }}>
-        <Txt style={{ fontFamily: font.semibold }}>Duration</Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.ink, borderRadius: radii.sm }}>
-          {stepper('Shorter', 'minus', count <= 1, () => { setCount(count - 1); setPick(null); })}
-          <Text style={{ minWidth: 52, textAlign: 'center', fontFamily: font.medium, fontSize: fontSizes.sm, color: c.bg }}>{stay(count * caps.slotMinutes)}</Text>
-          {stepper('Longer', 'plus', count >= MAX_SLOTS, () => { setCount(count + 1); setPick(null); })}
-        </View>
-      </View>
-
       <Txt v="title" style={{ paddingHorizontal: 4, paddingTop: 8 }}>Time slots available</Txt>
       {blocked ? <Hint>{dayFull ? `You have used your ${caps.dailyCap} booking${caps.dailyCap === 1 ? '' : 's'} for ${dayLabel(day).toLowerCase()}.` : `You have used your ${caps.weeklyCap} bookings for this week.`}</Hint> : null}
-      {starts.length === 0 ? <Hint>{count > 1 ? 'No slots long enough on this day. Try a shorter stay.' : 'No slots left on this day.'}</Hint> : (
+      {starts.length === 0 ? <Hint>No slots left on this day.</Hint> : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, opacity: blocked ? 0.5 : 1 }}>{starts.map(timeCard)}</View>
       )}
 
