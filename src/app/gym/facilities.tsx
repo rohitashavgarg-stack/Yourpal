@@ -221,14 +221,18 @@ export default function Facilities() {
     const caps = accessFor(f.id, plans).caps!;
     return Array.from({ length: f.units }, (_, i) => ({ f, caps, unit: i + 1 }));
   }).filter((r) => (facility === 'all' || r.f.id === facility) && (kind === 'all' || r.caps.bookingType === kind));
+  // the cards at the top are only for facilities with a slot open today: a full one drops out (its pools and courts are still listed below)
+  const withSlots = included.filter((f) => { const caps = accessFor(f.id, plans).caps; return !!caps && slotsFor(f, caps, 0).some((x) => x.left > 0); });
   const pick = (fa: FacilityId | 'all', k: Kind) => { setFacility(fa); setKind(k); };
   return (
     <SubPage title="Facilities" fallback="/gym" right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
       {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-            {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}
-          </ScrollView>
+          {withSlots.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+              {withSlots.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}
+            </ScrollView>
+          ) : <Hint>Every facility is full today. Pick another day to book.</Hint>}
           <SectionTitle label="BROWSE ALL RESOURCES" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
             <Pill label="Filters" on={false} icon={() => <SlidersHorizontal size={16} color={c.ink} />}
