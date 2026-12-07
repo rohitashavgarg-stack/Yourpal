@@ -47,6 +47,7 @@ export { default as LocateOff } from 'lucide-react-native/icons/locate-off';
 export { default as Lock } from 'lucide-react-native/icons/lock';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';
 export { default as MapPin } from 'lucide-react-native/icons/map-pin';
+export { default as Navigation } from 'lucide-react-native/icons/navigation';
 export { default as Medal } from 'lucide-react-native/icons/medal';
 export { default as Menu } from 'lucide-react-native/icons/menu';
 export { default as MessageCircle } from 'lucide-react-native/icons/message-circle';

@@ -1,30 +1,240 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { illustrationFor, photoFor } from '@/features/facilities/photos';
 import { router } from 'expo-router';
-import { ChevronRight } from '@/lib/icons';
+import { ChevronRight, ChevronUp, Clock, Navigation, SlidersHorizontal, Users } from '@/lib/icons';
+import { CLUB, openDirections } from '@/features/facilities/location';
+import { font, fontSizes, radii } from '@/design-system/tokens';
+import { Txt } from '@/components/ui';
+import { useOverlay } from '@/components/Overlay';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Chip } from '@/design-system/primitives/Chip';
+import { Pill } from '@/design-system/primitives/Pill';
+import { Pressy } from '@/design-system/primitives/Pressy';
+import { Card } from '@/design-system/primitives/Card';
+import { Button } from '@/design-system/primitives/Button';
+import { SheetFooter } from '@/design-system/primitives/Sheet';
+import { GlassBackdrop, ProgressiveBlur } from '@/design-system/primitives/Glass';
 import { Hint, SubPage } from '@/features/progress/parts';
-import { LineRow, ListCard } from '@/features/shell/parts';
-import { FACILITIES, accessFor, unitsLine } from '@/features/facilities/data';
+import { FACILITIES, accessFor, minutesLabel, type Facility, type FacilityCaps, type FacilityId } from '@/features/facilities/data';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
+import { SlotChip } from '@/features/facilities/SlotChip';
+import { BookingsSheet } from '@/features/facilities/BookingsSheet';
+import { dayLabel, useBookings } from '@/features/facilities/bookings';
+import { bookedIn, clock, nextOpen, slotsFor, unitName, type Slot } from '@/features/facilities/slots';
 import { useClubMemberships } from '@/features/gym/memberships';
 
-// The facilities the member's Club plan includes. Ones it does not include are not listed.
-export default function Facilities() {
+const open = (id: string, extra?: Record<string, string>) => router.push({ pathname: '/gym/facility', params: { id, ...extra } });
+const openSlots = (id: string, extra?: Record<string, string>) => router.push({ pathname: '/gym/facility-slots', params: { id, ...extra } });
+const bleed = { marginHorizontal: -16 } as const;
+
+type Kind = 'all' | 'Private' | 'Shared';
+type Res = { f: Facility; caps: FacilityCaps; unit: number };
+
+// Section 1: one card per facility the plan includes (the ones it does not include are not listed). Each resource with its next open times, then View all.
+function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps; onViewAll: () => void }) {
   const { c } = useTheme();
-  const plans = useClubMemberships();
-  const rows = FACILITIES.filter((f) => accessFor(f.id, plans).included);
+  const all = slotsFor(f, caps, 0);
+  const openCount = all.filter((s) => s.left > 0).length;
+  const units = Array.from({ length: Math.min(f.units, 2) }, (_, i) => i + 1);
+  const art = illustrationFor(f.id);
+  const tint = f.id === 'tabletennis' ? c.cAct : f.id === 'badminton' ? c.cNutri : c.cWater;
   return (
-    <SubPage title="Facilities" fallback="/gym/membership">
-      {rows.length > 0 ? (
-        <ListCard>
-          {rows.map((f, i) => (
-            <LineRow key={f.id} title={f.name} sub={unitsLine(f)} icon={<FacilityIcon f={f} color={c.accentText} />} last={i === rows.length - 1}
-              onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })}
-              right={<><Chip label="Included" tone="good" /><ChevronRight size={18} color={c.muted} /></>} />
-          ))}
-        </ListCard>
-      ) : <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint>}
+    <Card variant="tight" gap={14} style={{ width: 288, overflow: 'hidden' }}>
+      {/* the top of the card: a soft tint with the 3D illustration reaching into the corner */}
+      {/* a colour per facility: it fades out down the card (so no hard edge at the bottom) and, with the card colour laid from the left, out to the left too */}
+      <LinearGradient pointerEvents="none" colors={[`${tint}66`, `${tint}44`, `${tint}26`, `${tint}10`, `${tint}00`]} locations={[0, 0.3, 0.55, 0.8, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 170 }} />
+      <LinearGradient pointerEvents="none" start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} colors={[`${c.cardLift}F2`, `${c.cardLift}A6`, `${c.cardLift}40`, `${c.cardLift}00`]} locations={[0, 0.3, 0.6, 0.9]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 170 }} />
+      {art ? <Image source={art} resizeMode="contain" pointerEvents="none" style={{ position: 'absolute', top: 0, right: -8, width: 150, height: 100 }} /> : null}
+      <View style={{ minHeight: 80, justifyContent: 'center', paddingRight: 120, gap: 2 }}>
+        <Txt v="headline" accessibilityRole="header">{f.name}</Txt>
+        <Txt v="caption" muted>{openCount > 0 ? 'slots available today' : 'No slots left today'}</Txt>
+      </View>
+      {units.map((u) => {
+        const next = nextOpen(all, u);
+        const photo = photoFor(f.id, u);
+        return (
+          <View key={u} style={{ gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 52, height: 52, borderRadius: radii.md, overflow: 'hidden', backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                {photo ? <Image source={photo} resizeMode="cover" style={{ width: 52, height: 52 }} /> : <FacilityIcon f={f} size={22} color={c.muted} />}
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{unitName(f, u)}</Txt>
+                <Txt v="caption" muted numberOfLines={1}>{`${caps.bookingType} · ${minutesLabel(caps.slotMinutes)}`}</Txt>
+              </View>
+            </View>
+            {next.length > 0 ? (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {next.map((s) => <View key={s.start} style={{ flex: 1 }}><SlotChip slot={s} onPress={() => openSlots(f.id, { unit: String(u), start: String(s.start) })} /></View>)}
+              </View>
+            ) : <Txt v="caption" muted>Full today</Txt>}
+          </View>
+        );
+      })}
+      <Button kind="surface" size="medium" label="View all" iconAfter={<ChevronRight size={18} color={c.ink} />} onPress={onViewAll} />
+    </Card>
+  );
+}
+
+// A centred section title with a line either side, with room above it.
+function SectionTitle({ label }: { label: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 28 }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
+      <Txt v="label" accessibilityRole="header" style={{ textAlign: 'center' }}>{label}</Txt>
+      <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
+    </View>
+  );
+}
+
+// An icon and a short text, no box: the facts on a resource card.
+function Fact({ icon, label, strong }: { icon: React.ReactNode; label: string; strong?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {icon}
+      <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.xs, color: strong ? c.ink : c.muted }}>{label}</Txt>
+    </View>
+  );
+}
+
+// Section 2: one tall card per court, table or pool: a photo (a placeholder until the gym adds one), an availability strip, the details, the next times.
+function ResourceCard({ r }: { r: Res }) {
+  const { c } = useTheme();
+  const { toast } = useOverlay();
+  const { f, caps, unit } = r;
+  const all = slotsFor(f, caps, 0).filter((s) => s.unit === unit);
+  const next = nextOpen(all, unit);
+  const photo = photoFor(f.id, unit);
+  return (
+    <Card variant="tight" gap={0} style={{ padding: 0, overflow: 'hidden', height: 340, ...(Platform.OS === 'web' ? ({ clipPath: `inset(0px round ${radii.card}px)` } as object) : null) }}>
+      {/* the photo covers the whole card (a placeholder until the gym adds one); tapping it opens the resource */}
+      {/* pressing dims the photo a little; it does not shrink (a shrinking photo would pull away from the card's edges) */}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${unitName(f, unit)}, ${f.name}`} onPress={() => open(f.id, { unit: String(unit) })}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.accentSoft, alignItems: 'center', paddingTop: 70 }}>
+        {({ pressed }) => (
+          <>
+            {photo ? <Image source={photo} accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} /> : <FacilityIcon f={f} size={72} color={c.accentText} />}
+            {pressed ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: `${c.bg}59` }} /> : null}
+          </>
+        )}
+      </Pressable>
+      {/* no panel: the blur grows toward the bottom edge and dissolves into the photo, the text sits on it */}
+      {/* like the featured card in the reference: the photo is sharp at the top and melts into a soft, deeply blurred, gently darkened area under the text */}
+      <ProgressiveBlur height={200} edge="bottom" strength={2.6} wash="00" hold={0.3} />
+      <LinearGradient pointerEvents="none" colors={[`${c.bg}00`, `${c.bg}12`, `${c.bg}3D`, `${c.bg}85`, `${c.bg}C2`, `${c.bg}E0`]} locations={[0, 0.15, 0.35, 0.6, 0.85, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 200 }} />
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, gap: 18 }}>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, zIndex: 2 }}>
+          <View pointerEvents="none" style={{ flex: 1, gap: 6 }}>
+            <Txt v="title">{unitName(f, unit)}</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Fact icon={<FacilityIcon f={f} size={14} color={c.muted} />} label={f.name} />
+              <View style={{ width: 1, height: 12, backgroundColor: c.muted, opacity: 0.5 }} />
+              <Fact icon={<Clock size={14} color={c.muted} />} label={minutesLabel(caps.slotMinutes)} />
+            </View>
+            {caps.bookingType === 'Shared' ? <Fact icon={<Users size={14} color={c.ink} />} label={`${bookedIn(all)} booked today`} strong /> : null}
+          </View>
+          <Pressy accessibilityRole="link" accessibilityLabel={`Directions to ${CLUB.name}`} onPress={() => openDirections(() => toast('Could not open maps'))}
+            style={{ height: 34, paddingHorizontal: 12, borderRadius: radii.lg, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: `${c.ink}40` }}>
+            <GlassBackdrop radius={radii.lg} frost={70} tint={`${c.ink}33`} />
+            <View style={{ zIndex: 2 }}><Navigation size={14} color={c.ink} /></View>
+            <Txt v="caption" style={{ zIndex: 2, fontFamily: font.semibold, color: c.ink }}>Directions</Txt>
+          </Pressy>
+        </View>
+        <View style={{ gap: 10, zIndex: 2 }}>
+          {next.length === 0 ? <Txt v="caption" pointerEvents="none" style={{ fontFamily: font.semibold }}>Full today</Txt> : null}
+          {next.length > 0 ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {next.map((s: Slot) => <View key={s.start} style={{ flexBasis: '31%', flexGrow: 0 }}><SlotChip slot={s} glass onPress={() => openSlots(f.id, { unit: String(unit), start: String(s.start) })} /></View>)}
+            </View>
+          ) : null}
+        </View>
+      </View>
+      {/* a thin edge all round, so the card always has an outline against the page */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radii.card, borderWidth: 1, borderColor: `${c.ink}33` }} />
+    </Card>
+  );
+}
+
+// The Filters button: the same choices as the chips, in one place.
+function FiltersSheet({ included, facility, kind, apply }: { included: Facility[]; facility: FacilityId | 'all'; kind: Kind; apply: (f: FacilityId | 'all', k: Kind) => void }) {
+  const { closeSheet } = useOverlay();
+  const [fa, setFa] = useState(facility);
+  const [ki, setKi] = useState(kind);
+  return (
+    <>
+      <Txt v="title" accessibilityRole="header">Filters</Txt>
+      <Txt v="label">FACILITY</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Pill label="All" on={fa === 'all'} onPress={() => setFa('all')} />
+        {included.map((f) => <Pill key={f.id} label={f.name} on={fa === f.id} onPress={() => setFa(f.id)} />)}
+      </View>
+      <Txt v="label">BOOKING TYPE</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {(['all', 'Private', 'Shared'] as Kind[]).map((k) => <Pill key={k} label={k === 'all' ? 'Any' : k} on={ki === k} onPress={() => setKi(k)} />)}
+      </View>
+      <SheetFooter><Button kind="glassPrimary" label="Show results" onPress={() => { apply(fa, ki); closeSheet(); }} /></SheetFooter>
+    </>
+  );
+}
+
+// Section 3: the glass bar pinned at the bottom. Tapping it opens the bookings to change or cancel.
+function BookingsBar() {
+  const { c } = useTheme();
+  const { openSheet } = useOverlay();
+  const bookings = useBookings();
+  if (bookings.length === 0) return null;
+  const b = bookings[0];
+  const f = FACILITIES.find((x) => x.id === b.facility);
+  return (
+    <Pressy accessibilityRole="button" accessibilityLabel="Your bookings" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })}
+      style={{ minHeight: 64, borderRadius: radii.xl, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
+      <GlassBackdrop radius={radii.xl} frost={40} tint={`${c.surface}D9`} />
+      <View style={{ flex: 1, gap: 2, zIndex: 2 }}>
+        <Txt style={{ fontFamily: font.semibold }}>{`Your bookings · ${bookings.length}`}</Txt>
+        <Txt v="caption" muted numberOfLines={1}>{`Next: ${f?.name} · ${unitName(f!, b.unit)} · ${dayLabel(b.dayOffset)} ${clock(b.start)}`}</Txt>
+      </View>
+      <View style={{ zIndex: 2 }}><ChevronUp size={20} color={c.ink} /></View>
+    </Pressy>
+  );
+}
+
+export default function Facilities() {
+  const plans = useClubMemberships();
+  const bookings = useBookings();
+  const { openSheet } = useOverlay();
+  const { c } = useTheme();
+  const [facility, setFacility] = useState<FacilityId | 'all'>('all');
+  const [kind, setKind] = useState<Kind>('all');
+  const included = FACILITIES.filter((f) => accessFor(f.id, plans).included);
+  const resources: Res[] = included.flatMap((f) => {
+    const caps = accessFor(f.id, plans).caps!;
+    return Array.from({ length: f.units }, (_, i) => ({ f, caps, unit: i + 1 }));
+  }).filter((r) => (facility === 'all' || r.f.id === facility) && (kind === 'all' || r.caps.bookingType === kind));
+  const pick = (fa: FacilityId | 'all', k: Kind) => { setFacility(fa); setKind(k); };
+  const viewAll = (id: FacilityId) => pick(id, 'all');
+  return (
+    <SubPage title="Facilities" fallback="/gym/membership" floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
+      {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+            {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => viewAll(f.id)} />)}
+          </ScrollView>
+          <SectionTitle label="BROWSE ALL RESOURCES" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            <Pill label="Filters" on={false} icon={() => <SlidersHorizontal size={16} color={c.ink} />}
+              onPress={() => openSheet(<FiltersSheet included={included} facility={facility} kind={kind} apply={pick} />, { label: 'Filters' })} />
+            <Pill label="All" on={facility === 'all' && kind === 'all'} onPress={() => pick('all', 'all')} />
+            {included.map((f) => <Pill key={f.id} label={f.name} on={facility === f.id} onPress={() => setFacility(facility === f.id ? 'all' : f.id)} />)}
+            <Pill label="Private" on={kind === 'Private'} onPress={() => setKind(kind === 'Private' ? 'all' : 'Private')} />
+            <Pill label="Shared" on={kind === 'Shared'} onPress={() => setKind(kind === 'Shared' ? 'all' : 'Shared')} />
+          </ScrollView>
+          {resources.map((r) => <ResourceCard key={`${r.f.id}-${r.unit}`} r={r} />)}
+          {resources.length === 0 ? <Hint>Nothing matches this filter.</Hint> : null}
+        </>
+      )}
     </SubPage>
   );
 }
