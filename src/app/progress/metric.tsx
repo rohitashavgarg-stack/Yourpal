@@ -19,7 +19,7 @@ import { METRIC_TITLES, MetricKey } from '@/features/progress/data';
 import { cardShadow, CornerGlow, Hint, ListCard, SubPage } from '@/features/progress/parts';
 import { useLook } from '@/features/progress/look';
 import { progressStore } from '@/features/progress/store';
-import { MEAS_PARTS, MeasPart, Range, rangesFor, shift, trend } from '@/features/progress/trends';
+import { MEAS_PARTS, MeasPart, Range, RANGES, shift, trend } from '@/features/progress/trends';
 import { KCAL_TARGET } from '@/lib/data';
 import { RangeBar, TrendChart } from '@/features/progress/TrendUI';
 import { useProgressScenarios } from '@/features/progress/scenarios';
@@ -44,7 +44,7 @@ export default function MetricDetail() {
   const k: MetricKey = raw && raw in METRIC_TITLES ? (raw as MetricKey) : 'weight';
   const paused = useMembershipState() === 'Expired';
   const anchor = new Date(ps.anchor);
-  const allowed = rangesFor(k); // Day only where a day has an hourly chart
+  const allowed = RANGES; // Day, Week, Month and Year on every metric
   const range: Range = allowed.some((r) => r.value === ps.range) ? ps.range : 'week';
   const t = trend(k, range, anchor, { weight: d.weight, water: d.water, part: ps.part });
   const [sel, setSel] = useState<number | null>(null); // the bar or point tapped on the chart: its value becomes the big number

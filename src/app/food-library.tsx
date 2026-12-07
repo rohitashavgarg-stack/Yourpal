@@ -1,13 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X } from '@/lib/icons';
+import { Plus, X } from '@/lib/icons';
 import { Field, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
-import { AmountStepper } from '@/design-system/primitives/AmountStepper';
-import { fmtQty, parseQty, stepFor } from '@/features/plans/qty';
 import { useOverlay } from '@/components/Overlay';
 import { CATALOG, CatalogItem, FoodCat, MealId, SWAPS } from '@/lib/data';
 import { habitsFor } from '@/features/plans/habits';
@@ -17,8 +15,16 @@ import { mealLog, useDomain } from '@/lib/domain';
 import { useLeaveIfPaused } from '@/lib/logGate';
 import { useTheme } from '@/theme/ThemeProvider';
 import { haptic } from '@/lib/haptics';
-import { fontSizes, round } from '@/design-system/tokens';
+import { font, fontSizes, round } from '@/design-system/tokens';
+import { AmountStepper } from '@/design-system/primitives/AmountStepper';
+import { clearJustCreated, toCatalog, useCustomFoods } from '@/features/plans/customFoods';
+import { fmtQty, parseQty, stepFor } from '@/features/plans/qty';
 import { mealById } from '@/features/today/meals';
+
+// A food in the library is "Name, amount": the name, and how much of it ("1 plate"). The amount can be changed on the card before the food is added.
+const splitName = (n: string) => { const i = n.lastIndexOf(', '); return i > 0 ? { name: n.slice(0, i), qty: parseQty(n.slice(i + 2)) } : { name: n, qty: null }; };
+const estC = (k: number) => Math.round((k * 0.5) / 4);
+const estF = (k: number) => Math.round((k * 0.3) / 9);
 
 // The food library as a full page: search, tick what you ate, add it to the meal.
 export default function FoodLibrary() {
@@ -35,44 +41,48 @@ export default function FoodLibrary() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string[]>([]);
+  const [por, setPor] = useState<Record<string, number>>({}); // how much of the usual amount, by food: 1 is as listed
   // Swapping a planned item: the shelf Suggested comes first and holds what is related to that item. Logging something else: Most eaten comes first.
   const replaceIdx = p.replaceIdx != null ? Number(p.replaceIdx) : null;
   const repl = replaceIdx != null ? meal.items[replaceIdx] : null;
   const related: CatalogItem[] = repl ? (SWAPS[repl.n] ?? SWAPS.any).filter((o) => allowedFor(plans.diet, o.type) && `${o.q} ${o.n}`.toLowerCase() !== `${repl.q} ${repl.n}`.toLowerCase()).map((o) => ({ n: `${o.n}, ${o.q}`, k: o.k, p: o.p, type: o.type, cat: 'Meals' as FoodCat, meals: [mealId] })) : [];
-  const pool = [...related, ...CATALOG.filter((x) => !related.some((o) => o.n === x.n))];
+  const custom = useCustomFoods();
+  const mine: CatalogItem[] = custom.list.map(toCatalog);
+  const pool = [...mine, ...related, ...CATALOG.filter((x) => !related.some((o) => o.n === x.n))];
   const qq = q.toLowerCase();
   // Three shelves from what this member does at this kind of meal: what they ate last time, what they eat often, and what would suit it. Swapping puts the related foods first on Suggested.
   const H = habitsFor(mealId);
   const SHELVES = ['Last eaten', 'Often eaten', 'Suggested', 'All foods'] as const;
   const [cat, setCat] = useState<(typeof SHELVES)[number]>(p.shelf === 'often' ? 'Often eaten' : p.shelf === 'last' ? 'Last eaten' : p.shelf === 'all' ? 'All foods' : repl ? 'Suggested' : 'Last eaten');
-  const habits = cat === 'All foods' ? [...CATALOG].sort((x, y) => x.n.localeCompare(y.n)).map((food) => ({ food, note: '' })) : cat === 'Last eaten' ? H.last : cat === 'Often eaten' ? H.often : [...related.map((food) => ({ food, note: `Instead of ${repl?.n.toLowerCase()}` })), ...H.suggested.filter((h) => !related.some((o) => o.n === h.food.n))];
+  const habits = cat === 'All foods' ? [...mine, ...[...CATALOG].sort((x, y) => x.n.localeCompare(y.n))].map((food) => ({ food, note: '' })) : cat === 'Last eaten' ? H.last : cat === 'Often eaten' ? H.often : [...related.map((food) => ({ food, note: `Instead of ${repl?.n.toLowerCase()}` })), ...H.suggested.filter((h) => !related.some((o) => o.n === h.food.n))];
   const noteOf = new Map(habits.map((h) => [h.food.n, h.note]));
+  // a food just made on the Create food page comes back picked, on All foods where it is the first one
+  const [seen, setSeen] = useState<string | null>(null);
+  if (custom.justCreated && custom.justCreated !== seen) { setSeen(custom.justCreated); setCat('All foods'); setSel((l) => (l.includes(custom.justCreated!) ? l : [...l, custom.justCreated!])); }
+  useEffect(() => { if (custom.justCreated) clearJustCreated(); }, [custom.justCreated]);
   const res = qq ? pool.filter((x) => x.n.toLowerCase().includes(qq)) : habits.map((h) => h.food);
-  // the amount picked on a card, before it is added: the food's name and its usual amount are in one string ("Poha, 1 plate")
-  const [amts, setAmts] = useState<Record<string, number>>({});
-  const split = (f: CatalogItem) => { const cut = f.n.lastIndexOf(', '); return { name: cut > 0 ? f.n.slice(0, cut) : f.n, qty: parseQty(cut > 0 ? f.n.slice(cut + 2) : undefined) }; };
-  const curOf = (f: CatalogItem) => amts[f.n] ?? split(f).qty?.n ?? 1;
-  const porOf = (f: CatalogItem) => curOf(f) / (split(f).qty?.n ?? 1);
-  const kOf = (f: CatalogItem) => Math.round(f.k * porOf(f));
-  const pOf = (f: CatalogItem) => Math.round(f.p * porOf(f));
-  const to = (f: CatalogItem, v: number) => { const q = split(f).qty; if (!q) return; const st = stepFor(q.unit); const max = Math.max(q.n * 4, st * 10); haptic.tick(); setAmts((o) => ({ ...o, [f.n]: Math.min(max, Math.max(st, Math.round(v * 100) / 100)) })); };
-  const nameOf = (f: CatalogItem) => { const q = split(f).qty; return q ? `${split(f).name}, ${fmtQty(curOf(f), q.unit)}` : f.n; };
-  const picked = pool.filter((x) => sel.includes(x.n));
-  const total = picked.reduce((a, x) => a + kOf(x), 0);
+  // each picked food at the amount chosen on its card: the name and the numbers follow the amount
+  const scaled = (x: CatalogItem) => {
+    const m = por[x.n] ?? 1;
+    const { name, qty } = splitName(x.n);
+    return { ...x, n: qty ? `${name}, ${fmtQty(Math.round(qty.n * m * 100) / 100, qty.unit)}` : x.n, k: Math.round(x.k * m), p: Math.round(x.p * m) };
+  };
+  const picked = pool.filter((x) => sel.includes(x.n)).map(scaled);
+  const total = picked.reduce((a, x) => a + x.k, 0);
 
   const add = () => {
     if (!picked.length) return;
     const prev = d.meals;
     const cur = mealLog(d, mealId);
     if (repl && replaceIdx != null) {
-      const label = picked.map((x) => nameOf(x)).join(' + ');
-      set({ meals: { ...d.meals, [mealId]: { ...cur, repl: { ...cur.repl, [replaceIdx]: { n: label, k: total, p: picked.reduce((a, x) => a + pOf(x), 0), est: false, type: picked[0]?.type ?? 'veg' } }, skip: false } }, openMeal: mealId });
+      const label = picked.map((x) => x.n).join(' + ');
+      set({ meals: { ...d.meals, [mealId]: { ...cur, repl: { ...cur.repl, [replaceIdx]: { n: label, k: total, p: picked.reduce((a, x) => a + x.p, 0), est: false, type: picked[0]?.type ?? 'veg' } }, skip: false } }, openMeal: mealId });
       haptic.success();
       toast(`Swapped ${repl.n.toLowerCase()} for ${label}`, { undo: () => set({ meals: prev }) });
       close();
       return;
     }
-    set({ meals: { ...d.meals, [mealId]: { ...cur, extra: [...cur.extra, ...picked.map((x) => ({ n: nameOf(x), k: kOf(x), p: pOf(x), est: false, type: x.type ?? 'veg' }))], at: cur.at ?? d.min, skip: false } }, openMeal: mealId });
+    set({ meals: { ...d.meals, [mealId]: { ...cur, extra: [...cur.extra, ...picked.map((x) => ({ n: x.n, k: x.k, p: x.p, est: false, type: x.type ?? 'veg' }))], at: cur.at ?? d.min, skip: false } }, openMeal: mealId });
     haptic.success();
     toast(`Added to ${meal.n.toLowerCase()}. Coach sees what changed`, { undo: () => set({ meals: prev }) });
     close();
@@ -87,33 +97,36 @@ export default function FoodLibrary() {
       </Row>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
         {!qq ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }}>
+          <Row style={{ gap: 8, paddingBottom: 4 }}>
             {SHELVES.map((k) => (
               <Option key={k} selected={cat === k} role="tab" accessibilityLabel={k === 'Suggested' ? `Suggested for ${meal.n.toLowerCase()}` : k} offLine={c.line} radius={round(36)} height={36} padX={14} onPress={() => { haptic.tick(); setCat(k); }}>
                 <Txt style={{ fontSize: fontSizes.md, lineHeight: 20, color: cat === k ? c.bg : c.ink }}>{k}</Txt>
               </Option>
             ))}
-          </ScrollView>
+          </Row>
         ) : null}
         {res.map((f, i) => {
           const on = sel.includes(f.n);
+          // the note (Yesterday, Mon, 18 times this month) heads the cards that share it
+          const head = !qq ? noteOf.get(f.n) : undefined;
+          const newHead = !!head && (i === 0 || noteOf.get(res[i - 1].n) !== head);
           const tog = () => setSel((l) => (on ? l.filter((x) => x !== f.n) : [...l, f.n]));
           const why = noteOf.get(f.n);
-          const { name, qty } = split(f);
-          const cur = curOf(f), kc = kOf(f), pr = pOf(f);
+          const { name, qty } = splitName(f.n);
+          const m = por[f.n] ?? 1;
           const step = qty ? stepFor(qty.unit) : 0;
+          const cur = qty ? Math.round(qty.n * m * 100) / 100 : 0;
           const max = qty ? Math.max(qty.n * 4, step * 10) : 0;
-          // on Last eaten the foods are grouped by the day they were eaten; on the other shelves the reason sits in the nutrition line
-          const heading = !qq && cat === 'Last eaten' && why && (i === 0 || noteOf.get(res[i - 1].n) !== why) ? why : null;
-          const line = `P ${pr} · C ${Math.round((kc * 0.5) / 4)} · F ${Math.round((kc * 0.3) / 9)} g`;
+          const go = (v: number) => { if (!qty) return; const n = Math.min(max, Math.max(step, Math.round(v * 100) / 100)); if (n !== cur) { haptic.tick(); setPor((o) => ({ ...o, [f.n]: n / qty.n })); } };
+          const k = Math.round(f.k * m);
+          const macros = `P ${Math.round((f.p) * m)} · C ${Math.round((f.c ?? estC(f.k)) * m)} · F ${Math.round((f.f ?? estF(f.k)) * m)} g`;
+          const amountText = qty ? fmtQty(cur, qty.unit) : '';
           return (
             <React.Fragment key={f.n}>
-              {heading ? <Txt v="caption" style={{ paddingTop: i === 0 ? 0 : 10, paddingHorizontal: 4 }}>{heading}</Txt> : null}
-              <FoodCard pick state={on ? 'eaten' : 'todo'} name={name} type={f.type ?? 'veg'}
-                amount={qty ? <AmountStepper text={fmtQty(cur, qty.unit)} unit={qty.unit} onLess={() => to(f, cur - step)} onMore={() => to(f, cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} /> : undefined}
-                kcal={`${kc} kcal`} macros={why && cat !== 'Last eaten' ? `${why}, ${line}` : line}
-                onPress={tog} onCheck={tog} onHold={() => { haptic.medium(); router.push({ pathname: '/food', params: { mid: mealId, cat: f.n } }); }}
-                checkLabel={`${on ? 'Remove' : 'Pick'} ${name}`} label={`${name}, ${qty ? fmtQty(cur, qty.unit) + ', ' : ''}${kc} kcal${why ? `. ${why}` : ''}. Tap to ${on ? 'remove' : 'pick'}, hold for details`} />
+            {newHead ? <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.muted, paddingTop: i === 0 ? 0 : 12, paddingHorizontal: 4 }}>{head}</Txt> : null}
+            <FoodCard state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} onHold={() => { haptic.medium(); router.push({ pathname: '/food', params: { mid: mealId, cat: f.n } }); }} checkLabel={f.n}
+              amount={qty ? <AmountStepper text={amountText} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} accessibilityLabel={`Amount ${amountText}`} /> : undefined}
+              label={`${f.n}${why ? `. ${why}` : ''}. Tap to pick, hold for details`} />
             </React.Fragment>
           );
         })}
@@ -121,9 +134,13 @@ export default function FoodLibrary() {
       </ScrollView>
       {/* a floating button over the list: no bar behind it and no line above it */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 16) + 6 }}>
-        <View style={{ borderRadius: round(60), backgroundColor: c.bg }}>
-          <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal to ${meal.n.toLowerCase()}` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />
-        </View>
+        <Row style={{ gap: 10 }}>
+          <IconButton label="Create a food" onPress={() => router.push('/food-new')} glass><Plus size={22} color={c.ink} /></IconButton>
+          {/* a backing exactly the size of the button, so a dimmed one does not show the cards through it and nothing shows around it */}
+          <View style={{ flex: 1, borderRadius: round(60), backgroundColor: picked.length ? 'transparent' : c.bg }}>
+            <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal to ${meal.n.toLowerCase()}` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />
+          </View>
+        </Row>
       </View>
     </KeyboardAvoidingView>
   );

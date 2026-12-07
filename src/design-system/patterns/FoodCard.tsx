@@ -43,6 +43,8 @@ export type FoodCardProps = {
   type?: FoodType;
   /** The amount control on a todo card (the stepper). */
   amount?: React.ReactNode;
+  /** With `pick`: show the amount control on a ticked card too, in place of the amount text (a day being edited). */
+  amountAlways?: boolean;
   /** The amount as plain text, shown on an eaten card ("1 plate"). */
   amountText?: string;
   /** "140 kcal". */
@@ -77,7 +79,7 @@ const SKIP_W = 64;
 const GAP = 8;
 const REVEAL = ACTION + SKIP_W + GAP * 3;
 
-export function FoodCard({ state, pick, compact, checked, solid, name, type, amount, amountText, kcal, macros, tag, note, onPress, onCheck, onMenu, onMore, onHold, onSwap, onSkip, skipLabel = 'Skip', checkLabel, label }: FoodCardProps) {
+export function FoodCard({ state, pick, compact, checked, solid, name, type, amount, amountAlways, amountText, kcal, macros, tag, note, onPress, onCheck, onMenu, onMore, onHold, onSwap, onSkip, skipLabel = 'Skip', checkLabel, label }: FoodCardProps) {
   const { c } = useTheme();
   const tx = useSharedValue(0);
   const base = useSharedValue(0);

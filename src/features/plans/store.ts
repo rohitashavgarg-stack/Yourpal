@@ -140,7 +140,7 @@ export function freeDay(d: Domain, p: PlansState, prefer: number) {
 export const pk = (mid: MealId, key: string) => `${mid}:${key}`;
 export type DItem = {
   key: string; kind: 'plan' | 'extra'; idx: number; n: string; baseN: string; q?: string;
-  k: number; p: number; c: number; f: number; type: FoodType; st: 'eaten' | 'todo' | 'skipped'; por: number; mine: boolean; swapped: boolean; est: boolean;
+  k: number; p: number; c: number; f: number; type: FoodType; st: 'eaten' | 'todo' | 'skipped'; por: number; mine: boolean; swapped: boolean; est: boolean; held?: boolean;
 };
 const estC = (k: number) => Math.round((k * 0.5) / 4);
 const estF = (k: number) => Math.round((k * 0.3) / 9);
@@ -160,7 +160,11 @@ export function dietItems(d: Domain, p: PlansState, mid: MealId): DItem[] {
     key: `x${j}`, kind: 'extra', idx: j, n: e.n, baseN: e.n, k: e.k, p: e.p, c: estC(e.k), f: estF(e.k), type: e.type ?? 'veg',
     st: 'eaten', por: p.por[pk(mid, `x${j}`)] ?? 1, mine: true, swapped: false, est: !!e.est,
   }));
-  const all = [...planned, ...extras];
+  const held: DItem[] = (x.held ?? []).map((e, j) => ({
+    key: `h${j}`, kind: 'extra', idx: j, n: e.n, baseN: e.n, k: e.k, p: e.p, c: estC(e.k), f: estF(e.k), type: e.type ?? 'veg',
+    st: 'todo', por: p.por[pk(mid, `h${j}`)] ?? 1, mine: true, swapped: false, est: !!e.est, held: true,
+  }));
+  const all = [...planned, ...extras, ...held];
   const ord = p.order[mid];
   if (!ord) return all;
   const pos = (k: string) => { const i = ord.indexOf(k); return i < 0 ? 999 : i; };

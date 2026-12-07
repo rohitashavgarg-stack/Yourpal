@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/immutability, react-hooks/purity, react-hooks/refs -- reanimated shared values are written from gesture and animation callbacks; Date.now() is read inside event handlers, not during render; refs are read and written in gesture-handler callbacks, not during render */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useLogGate, useLogsPaused } from '@/lib/logGate';
 import { View } from 'react-native';
 import Animated, { Easing, interpolateColor, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -7,7 +7,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle } from 'react-native-svg';
 import { router } from 'expo-router';
-import { ArrowRightLeft, Check, ChevronDown, ChevronRight, Clock, Minus, MoreHorizontal, Plus } from '@/lib/icons';
+import { ArrowRightLeft, ChevronDown, Clock, MoreHorizontal, Plus } from '@/lib/icons';
 import { Button, Card, IconButton, Pressy, Row, Txt } from '@/components/ui';
 import { FoodMark, Tag } from '@/components/bits';
 import { useOverlay } from '@/components/Overlay';
@@ -19,6 +19,7 @@ import { font } from '@/theme/tokens';
 import { haptic } from '@/lib/haptics';
 import { inr } from '@/lib/useNow';
 import { nextMeal } from '@/features/today/meals';
+import { QuickChip } from './QuickChip';
 import { useDietActions } from './dietActions';
 import { dietOpenMeal } from './openers';
 import { QuickLogSheet } from '@/features/today/QuickLogSheet';
@@ -27,7 +28,7 @@ import { QtySheet } from './QtySheet';
 import { fmtClock, TimeSheet } from './TimeSheet';
 import { FoodActionsSheet } from './FoodActionsSheet';
 import { isOffTime, suggestAt } from './mealTime';
-import { fmtNum, fmtQty, parseQty, Qty, splitFood, stepFor, unitLabel } from './qty';
+import { fmtNum, fmtQty, Qty, splitFood, stepFor, unitLabel } from './qty';
 import { DItem, dietItems, dietTotals, relDay, setP, useCountUp, usePlans } from './store';
 import { PastDiet } from './PastDiet';
 import { radii, fontSizes, fixed, round } from '@/design-system/tokens';
@@ -35,6 +36,8 @@ import { Chevron } from '@/design-system/primitives/Chevron';
 import { AmountStepper } from '@/design-system/primitives/AmountStepper';
 import { ProgressBar } from '@/design-system/primitives/ProgressBar';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
+import { CardEdge } from '@/design-system/primitives/CardEdge';
+import { CheckCircle } from '@/design-system/primitives/CheckCircle';
 import { FoodCard } from '@/design-system/patterns/FoodCard';
 
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -134,8 +137,8 @@ function ItemRow({ mid, it, simple }: { mid: MealId; it: DItem; simple: boolean 
   const macros = simple ? (it.swapped ? 'Swapped' : it.mine ? 'Added by you' : 'As planned') : `P ${Math.round(it.p * it.por)} · C ${Math.round(it.c * it.por)} · F ${Math.round(it.f * it.por)} g`;
   const onSwap = logGate(() => { haptic.light(); openSheet(it.kind === 'plan' ? <QuickLogSheet mealId={mid} mode="sugg" replaceIdx={it.idx} /> : <SwapSheet mid={mid} itemKey={it.key} always={false} />, { label: 'Swap item' }); });
   const onSkip = () => { pin(); if (it.mine) A.deleteExtra(mid, it); else A.skipItem(mid, it); };
-  const openFood = () => { haptic.medium(); router.push({ pathname: '/food', params: { mid, k: String(it.idx), extra: it.mine ? '1' : '0' } }); };
-  const more = () => openSheet(<FoodActionsSheet name={it.n} eaten={it.st === 'eaten'} planned={!it.mine} onReplace={onSwap} onDelete={onSkip} onNotConsumed={() => A.eat(mid, it, false)} />, { label: it.n });
+  const openFood = () => { if (it.held) return; haptic.medium(); router.push({ pathname: '/food', params: { mid, k: String(it.idx), extra: it.mine ? '1' : '0' } }); };
+  const more = () => openSheet(<FoodActionsSheet name={it.n} eaten={it.st === 'eaten'} planned={!it.mine} onOpen={openFood} onReplace={onSwap} onDelete={onSkip} onNotConsumed={() => A.eat(mid, it, false)} />, { label: it.n });
   // Checking a food records the time it was eaten. On the first food of a meal, when that is far from the meal's own time, ask first.
   const meal = MEALS.find((q) => q.id === mid)!;
   const check = () => {
@@ -176,42 +179,21 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
   // Quick add. "Same as last time" adds what was eaten the last time at this kind of meal in one tap. "Often at breakfast" are chips: a tap adds the food, and the chip then shows how much, with a minus and a plus.
   const base = (n: string) => n.split(',')[0].trim().toLowerCase();
   const habits = habitsFor(mid);
-  const [added, setAdded] = useState<Record<string, { n: string; por: number }>>({}); // foods added from the chips: the text it has now and how much of the usual amount
-  const addedBase = new Set(Object.keys(added).map(base));
-  // not offered when it is already in this meal, unless it was added from here (then its chip stays, to change the amount)
-  const blocked = new Set(items.filter((i) => !i.mine || !addedBase.has(base(i.n))).map((i) => base(i.n)));
-  const lastFree = habits.last.filter((h) => !blocked.has(base(h.food.n)) && !addedBase.has(base(h.food.n)));
+  // not offered when it is already in this meal (logged or not)
+  const blocked = new Set(items.map((i) => base(i.n)));
+  // one "Same as" is enough: once a food from it is in this meal, the card does not come back with the next day's foods
+  const usedLast = items.some((i) => i.mine && habits.last.some((h) => base(h.food.n) === base(i.n)));
+  const lastFree = usedLast ? [] : habits.last.filter((h) => !blocked.has(base(h.food.n)));
   const lastList = lastFree.filter((h) => h.note === lastFree[0]?.note); // the foods from one day, the one it says
   const oftenList = habits.often.filter((h) => !blocked.has(base(h.food.n))).slice(0, 5);
   const extraOf = (x: CatalogItem, n: string, por: number) => ({ n, k: Math.round(x.k * por), p: Math.round(x.p * por), est: false, type: x.type ?? 'veg' as const });
   const putExtras = (list: ReturnType<typeof mealLog>['extra']) => { const cur = mealLog(d, mid); set({ meals: { ...d.meals, [mid]: { ...cur, extra: list, at: cur.at ?? d.min, skip: false } } }); setP({ openMeal: mid }); }; // the card stays open, so the chip can be changed
-  // one chip, tapped: the food goes into the meal at its usual amount
+  // one chip, tapped: the food goes into the meal at its usual amount, as a card, and the chip goes
   const addOften = gate((x: CatalogItem) => {
     const prev = d.meals;
     putExtras([...mealLog(d, mid).extra, extraOf(x, x.n, 1)]);
-    setAdded((o) => ({ ...o, [x.n]: { n: x.n, por: 1 } }));
     haptic.success();
-    toast(`Added ${base(x.n)} to ${m.n.toLowerCase()}. Coach sees what changed`, { undo: () => { set({ meals: prev }); setAdded((o) => { const r = { ...o }; delete r[x.n]; return r; }); } });
-  });
-  // the minus and plus on an added chip; the minus at the smallest amount takes the food out again
-  const stepOften = gate((x: CatalogItem, dir: 1 | -1) => {
-    const cur = added[x.n]; if (!cur) return;
-    const cut = x.n.lastIndexOf(', ');
-    const qty = parseQty(cut > 0 ? x.n.slice(cut + 2) : undefined);
-    const extras = mealLog(d, mid).extra;
-    const idx = extras.findIndex((e) => e.n === cur.n);
-    if (idx < 0) return;
-    const drop = () => { putExtras(extras.filter((_, i) => i !== idx)); setAdded((o) => { const r = { ...o }; delete r[x.n]; return r; }); haptic.light(); };
-    if (!qty) { if (dir < 0) drop(); return; }
-    const step = stepFor(qty.unit);
-    const next = Math.round((cur.por * qty.n + dir * step) * 100) / 100;
-    if (next < step - 1e-6) { drop(); return; }
-    if (next > Math.max(qty.n * 4, step * 10)) return;
-    const por = next / qty.n;
-    const nm = `${x.n.slice(0, cut)}, ${fmtQty(next, qty.unit)}`;
-    putExtras(extras.map((e, i) => (i === idx ? extraOf(x, nm, por) : e)));
-    setAdded((o) => ({ ...o, [x.n]: { n: nm, por } }));
-    haptic.tick();
+    toast(`Added ${base(x.n)} to ${m.n.toLowerCase()}. Coach sees what changed`, { undo: () => set({ meals: prev }) });
   });
   // everything eaten last time that is not already in this meal, in one tap
   const addLast = gate(() => {
@@ -249,59 +231,30 @@ function MealCard({ mid, open }: { mid: MealId; open: boolean }) {
         <FadeIn style={{ gap: 6, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6 }}>
           {items.map((it) => <ItemRow key={it.key} mid={mid} it={it} simple={simple} />)}
           {!paused && lastList.length > 0 && (
-            <View style={{ marginTop: 8, borderRadius: radii.md, backgroundColor: c.surface2, padding: 12, gap: 8 }}>
-              <View style={{ gap: 2 }}>
+            <View style={{ marginTop: 8, borderRadius: radii.md, overflow: 'hidden', minHeight: 64, paddingVertical: 12, paddingLeft: 14, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {/* lighter grey than the meal card, with the thin gradient stroke of a card */}
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.surface3, opacity: 0.8 }} />
+              <CardEdge radius={radii.md} />
+              <View style={{ flex: 1, gap: 2 }}>
                 <Txt v="caption">{`Same as ${lastList[0].note === 'Yesterday' ? 'yesterday' : lastList[0].note}`}</Txt>
                 <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 22 }}>{lastList.map((h) => base(h.food.n).replace(/^./, (ch) => ch.toUpperCase())).join(', ')}</Txt>
                 <Txt v="caption">{`${lastList.reduce((a, h) => a + h.food.k, 0)} kcal`}</Txt>
               </View>
-              <Button kind="secondary" size="fill" label={lastList.length === 2 ? 'Add both' : lastList.length === 1 ? 'Add it' : 'Add all'} icon={<Plus size={16} color={c.ink} />} onPress={addLast} />
+              <CheckCircle on={false} size={30} tone="good" label={`Add ${lastList.map((h) => base(h.food.n)).join(' and ')}`} onPress={addLast} />
             </View>
           )}
           {!paused && oftenList.length > 0 && (
             <View style={{ gap: 8, paddingHorizontal: 6, paddingTop: 8 }}>
-              <Txt v="caption">{`Often at ${m.n.toLowerCase()}`}</Txt>
+              <Txt v="caption">{`Often ate ${m.n.toLowerCase()}`}</Txt>
               <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-                {oftenList.map((h) => <QuickChip key={h.food.n} food={h.food} added={added[h.food.n]} onAdd={() => addOften(h.food)} onStep={(dir) => stepOften(h.food, dir)} />)}
-                <Pressy accessibilityRole="button" accessibilityLabel={`More foods for ${m.n.toLowerCase()}. Open the food library`} onPress={() => router.push({ pathname: '/food-library', params: { mealId: mid, shelf: 'often' } })} scaleTo={0.96}
-                  style={{ height: 36, paddingLeft: 12, paddingRight: 8, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Txt muted style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 18 }}>More foods</Txt>
-                  <ChevronRight size={14} color={c.muted} />
-                </Pressy>
+                {oftenList.map((h) => <QuickChip key={h.food.n} food={h.food} onAdd={() => addOften(h.food)} />)}
               </Row>
             </View>
           )}
-          {!paused && <AteElse onPress={addElse} />}
+          {!paused && <View style={{ marginTop: oftenList.length > 0 ? 14 : 0 }}><AteElse onPress={addElse} /></View>}
         </FadeIn>
       )}
     </Card>
-  );
-}
-
-// An often-eaten food as a chip. Tap it to add the food at its usual amount; the chip then turns green and shows the amount with a minus and a plus (the minus at the smallest amount takes it out again).
-function QuickChip({ food, added, onAdd, onStep }: { food: CatalogItem; added?: { n: string; por: number }; onAdd: () => void; onStep: (dir: 1 | -1) => void }) {
-  const { c } = useTheme();
-  const cut = food.n.lastIndexOf(', ');
-  const name = cut > 0 ? food.n.slice(0, cut) : food.n;
-  const qty = parseQty(cut > 0 ? food.n.slice(cut + 2) : undefined);
-  if (!added) {
-    return (
-      <Pressy accessibilityRole="button" accessibilityLabel={`Add ${food.n}, ${food.k} kcal`} onPress={onAdd} scaleTo={0.96}
-        style={{ height: 36, paddingHorizontal: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Plus size={14} color={c.ink} />
-        <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 18 }}>{name}</Txt>
-      </Pressy>
-    );
-  }
-  const text = qty ? fmtQty(Math.round(added.por * qty.n * 100) / 100, qty.unit) : '';
-  return (
-    <View accessible accessibilityLabel={`${name}, ${text}, added`} style={{ height: 36, paddingLeft: 10, paddingRight: 4, borderRadius: radii.pill, backgroundColor: c.goodSoft, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Check size={14} color={c.good} strokeWidth={2.6} />
-      <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 18 }}>{name}</Txt>
-      <Pressy accessibilityRole="button" accessibilityLabel={`Less ${name}`} onPress={() => onStep(-1)} hitSlop={8} scaleTo={0.9} style={{ width: 28, height: 28, borderRadius: round(28), backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Minus size={14} color={c.ink} /></Pressy>
-      {text ? <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 18, minWidth: 34, textAlign: 'center' }}>{text}</Txt> : null}
-      <Pressy accessibilityRole="button" accessibilityLabel={`More ${name}`} onPress={() => onStep(1)} hitSlop={8} scaleTo={0.9} style={{ width: 28, height: 28, borderRadius: round(28), backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Plus size={14} color={c.ink} /></Pressy>
-    </View>
   );
 }
 

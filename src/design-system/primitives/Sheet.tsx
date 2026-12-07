@@ -9,6 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radii, spring } from '@/design-system/tokens';
+import { ProgressiveBlur, useScrolled } from '@/design-system/primitives/Glass';
 
 export type SheetProps = {
   children: React.ReactNode;
@@ -69,6 +70,9 @@ export function Sheet({ children, label, glow, fixed, onClosed, registerClose }:
   const reduce = useReduce(); // Reduce Motion: no spring, the value just jumps
   const afterRef = useRef<(() => void) | undefined>(undefined);
   const [footer, setFooter] = useState<React.ReactNode>(null);
+  const [footH, setFootH] = useState(0);
+  const { scrolled, onScroll } = useScrolled();
+  const pad = kb ? 12 : Math.max(insets.bottom, 16);
 
   const finish = useCallback(() => { onClosed(); afterRef.current?.(); }, [onClosed]);
   const close = useCallback((after?: () => void) => {
@@ -103,7 +107,7 @@ export function Sheet({ children, label, glow, fixed, onClosed, registerClose }:
         accessibilityViewIsModal
         accessibilityLabel={label}
         onLayout={(e) => setH(e.nativeEvent.layout.height)}
-        style={[{ position: 'absolute', left: 0, right: 0, bottom: kb, maxHeight: kb ? Math.max(260, winH - kb - insets.top - 12) : '88%', ...(tall && !kb ? { height: '88%' } : null), backgroundColor: c.surface, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden', paddingBottom: kb ? 12 : Math.max(insets.bottom, 16) }, sheetStyle]}
+        style={[{ position: 'absolute', left: 0, right: 0, bottom: kb, maxHeight: kb ? Math.max(260, winH - kb - insets.top - 12) : '88%', ...(tall && !kb ? { height: '88%' } : null), backgroundColor: c.surface, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden', paddingBottom: fixed ? pad : 0 }, sheetStyle]}
       >
         {glow ? (
           <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}>
@@ -117,21 +121,38 @@ export function Sheet({ children, label, glow, fixed, onClosed, registerClose }:
             <Rect x="0" y="0" width="100%" height="100%" fill="url(#sheetGlow)" />
           </Svg>
         ) : null}
-        <GestureDetector gesture={pan}>
-          <View collapsable={false} style={{ height: 30, alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 40, height: 5, borderRadius: radii.xs, backgroundColor: c.line }} />
-          </View>
-        </GestureDetector>
         {fixed ? (
-          <View style={{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }}>
-            <TallCtx.Provider value={setTall}><FooterCtx.Provider value={setFooter}>{children}</FooterCtx.Provider></TallCtx.Provider>
-          </View>
+          <>
+            <GestureDetector gesture={pan}>
+              <View collapsable={false} style={{ height: 30, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 40, height: 5, borderRadius: radii.xs, backgroundColor: c.line }} />
+              </View>
+            </GestureDetector>
+            <View style={{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }}>
+              <TallCtx.Provider value={setTall}><FooterCtx.Provider value={setFooter}>{children}</FooterCtx.Provider></TallCtx.Provider>
+            </View>
+            {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>{footer}</View> : null}
+          </>
         ) : (
-          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }, tall ? { flexGrow: 1 } : null]} keyboardShouldPersistTaps="handled">
-            <TallCtx.Provider value={setTall}><FooterCtx.Provider value={setFooter}>{children}</FooterCtx.Provider></TallCtx.Provider>
-          </ScrollView>
+          <>
+            {/* the content scrolls under a blurred header and a floating footer, so nothing is cut off by a solid bar */}
+            <ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[{ paddingTop: 30, paddingHorizontal: 20, paddingBottom: (footer ? footH : pad) + 8, gap: 12 }, tall ? { flexGrow: 1 } : null]} keyboardShouldPersistTaps="handled">
+              <TallCtx.Provider value={setTall}><FooterCtx.Provider value={setFooter}>{children}</FooterCtx.Provider></TallCtx.Provider>
+            </ScrollView>
+            {scrolled ? <ProgressiveBlur height={60} /> : null}
+            <GestureDetector gesture={pan}>
+              <View collapsable={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 30, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 40, height: 5, borderRadius: radii.xs, backgroundColor: c.line }} />
+              </View>
+            </GestureDetector>
+            {footer ? (
+              <>
+                <ProgressiveBlur edge="bottom" height={footH + 24} />
+                <View onLayout={(e) => setFootH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 10, paddingBottom: pad }}>{footer}</View>
+              </>
+            ) : null}
+          </>
         )}
-        {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>{footer}</View> : null}
       </Animated.View>
     </View>
   );

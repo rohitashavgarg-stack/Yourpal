@@ -23,11 +23,11 @@ import { fixed } from '@/design-system/tokens';
 
 // Screens with an X (close) open from the bottom and close back down. Screens with a back arrow come in from the right and leave to the right.
 // On the phone the native stack does this (see the Stack.Screen options below). The web stack has no transitions, so this wrapper adds them there.
-const FROM_BOTTOM = ['gym/payments', 'log-weight', 'log-height', 'food', 'food-library', 'checkin', 'workout', 'plans/log', 'plans/ask', 'plans/create', 'plans/edit', 'plans/entries', 'exercise-search', 'profile/join', 'profile/subscription-pay'];
+const FROM_BOTTOM = ['gym/payments', 'log-weight', 'log-height', 'food', 'food-library', 'food-new', 'checkin', 'workout', 'plans/log', 'plans/ask', 'plans/create', 'plans/edit', 'plans/entries', 'exercise-search', 'profile/join', 'profile/subscription-pay'];
 const NO_TRANSITION = ['index', 'welcome', '(tabs)', 'onboarding'];
 // Pages opened from inside a card page (one membership, one assessment...). They are normal pages: a back arrow, and they slide in from the right and leave to the right,
 // whatever the screen under them is. They are drawn over it (a transparent presentation), so the page under a detail page never goes blank or looks like it is closing.
-const DETAIL_PAGES = ['gym/membership-detail', 'gym/assessment', 'gym/sessions', 'gym/pt-pack'];
+const DETAIL_PAGES = ['gym/membership-detail', 'gym/assessment', 'gym/sessions', 'gym/pt-pack', 'gym/facilities', 'gym/facility', 'gym/facility-slots', 'gym/facility-rules', 'gym/booking-confirmed'];
 // The pages a Progress card opens. They grow out of the card (and drag away) on their own, drawn over the page underneath, so the stack adds no slide and no background.
 // Web only: the stack drops a popped screen at once, so the slide-out is played first, then the real back runs.
 // True for a moment after a back: a screen that mounts then is being revealed, not pushed, so it must not slide in.
