@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 
 // Coach-only screen state. The conversation itself lives in the shared domain (`chat`).
 export const coachStore = createStore(() => ({

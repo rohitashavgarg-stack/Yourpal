@@ -6,7 +6,7 @@ import { ChevronRight, Flame, Target } from '@/lib/icons';
 import { GoalVisual, goalShare, markerX, VisualSize } from '@/features/goalv2/GoalVisual';
 import { useStreak } from '@/features/streak/useStreak';
 import { FLAME } from '@/features/streak/StreakChip';
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 import { Pressy, Row, Txt } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font } from '@/theme/tokens';

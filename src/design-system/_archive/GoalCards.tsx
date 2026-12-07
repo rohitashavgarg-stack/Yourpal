@@ -9,7 +9,7 @@ import { Pressy, Row, Txt } from '@/components/ui';
 import { Ring } from '@/components/bits';
 import { useDomain } from '@/lib/domain';
 import { font } from '@/theme/tokens';
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 import { WEEKLY } from '@/features/coach/coach';
 import { GoalCard } from '@/features/today/TopCards';
 import { radii, fontSizes, fixed } from '@/design-system/tokens';

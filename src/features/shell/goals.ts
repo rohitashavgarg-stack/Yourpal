@@ -1,4 +1,4 @@
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 import { useDomain } from '@/lib/domain';
 import { useStore } from '@/lib/store';
 import { goalV2Store } from '@/features/goalv2/model';

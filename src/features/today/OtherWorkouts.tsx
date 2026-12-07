@@ -14,7 +14,7 @@ import { useStore } from '@/lib/store';
 import { haptic } from '@/lib/haptics';
 import { WORKOUT_MIN } from '@/features/workout/session';
 import { dayWorkouts, setP, timeMin, usePlans, type DayPlan } from '@/features/plans/store';
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 import { MISSED_AFTER, missedWkStore, WorkoutCard } from './WorkoutCard';
 import { rel } from './meals';
 import { WorkoutCard as WorkoutCardPattern } from '@/design-system/patterns/WorkoutCard';

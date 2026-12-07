@@ -1,4 +1,4 @@
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 
 // A PT package invitation: Coach Vikram builds a package and sends it. Nothing is active until the member accepts.
 // waiting: the member has not answered. accepted: the package is theirs and starts when the current one ends. declined: it stays in Past as Declined.

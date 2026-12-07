@@ -11,7 +11,7 @@ import { useStartWorkout } from '@/features/workout/StartSheet';
 import { buildExercises, WORKOUT_MIN } from '@/features/workout/session';
 import { rel } from './meals';
 import { useLogGate } from '@/lib/logGate';
-import { createStore } from '@/features/progress/store';
+import { createStore } from '@/lib/createStore';
 import { toastCopy } from '@/lib/microcopy';
 import { WorkoutCard as WorkoutCardPattern, WorkoutCardState } from '@/design-system/patterns/WorkoutCard';
 
