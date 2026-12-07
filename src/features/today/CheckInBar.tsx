@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useStartWorkout } from '@/features/workout/StartSheet';
-import { View } from 'react-native';
+import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Check, MapPin, LocateOff } from '@/lib/icons';
+import { FacilityTile } from '@/features/facilities/FacilityTile';
+import { BookingsSheet } from '@/features/facilities/BookingsSheet';
+import { dayLabel, useBookings } from '@/features/facilities/bookings';
+import { facilityById } from '@/features/facilities/data';
+import { clock, unitName } from '@/features/facilities/slots';
 import { Pressy, Txt } from '@/components/ui';
 import { Glow, PillBtn } from '@/components/bits';
 import { useNavHidden } from '@/components/FloatingTabBar';
@@ -33,13 +38,13 @@ export function useCiMode(): CiMode {
 }
 
 // Floats above the tab bar and follows it down when the nav hides on scroll.
-function Floating({ children }: { children: React.ReactNode }) {
+function Floating({ children, lift = 0 }: { children: React.ReactNode; lift?: number }) {
   const insets = useSafeAreaInsets();
   const hidden = useNavHidden();
   const navBottom = Math.max(insets.bottom - 6, 14);
   const a = useAnimatedStyle(() => ({ transform: [{ translateY: (hidden?.value ?? 0) * 20 }] }));
   return (
-    <FadeIn style={[{ position: 'absolute', left: 16, right: 16, bottom: navBottom + 74, zIndex: 4 }, a]}>
+    <FadeIn style={[{ position: 'absolute', left: 16, right: 16, bottom: navBottom + 74 + lift, zIndex: 4 }, a]}>
       {children}
     </FadeIn>
   );
@@ -64,7 +69,7 @@ function MiniWorkout() {
   );
 }
 
-export function CheckInBar() {
+function CheckInItem() {
   const { c } = useTheme();
   const { d, set } = useDomain();
   const { toast } = useOverlay();
@@ -73,7 +78,7 @@ export function CheckInBar() {
   const mode = useCiMode();
   const paused = useLogsPaused();
   const now = useNow(mode === 'in', 15000);
-  if (d.session) return <Floating><MiniWorkout /></Floating>;
+  if (d.session) return <MiniWorkout />;
   const st = workoutState(d);
   // the workout is done for today: no nudge to check in; a member who is checked in still sees the timer and Check out
   if (mode === 'none' || paused || (st === 'done' && mode !== 'in')) return null;
@@ -115,7 +120,7 @@ export function CheckInBar() {
   }
   const label = `${title}${chip ? ` ${chip}` : ""}. ${sub}`;
   return (
-    <Floating>
+    <>
       <View accessibilityRole="summary" style={[BAR, { backgroundColor: bg }, border && { borderWidth: 1, borderColor: fixed.white + '2E' }]}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radii.xl, backgroundColor: fixed.white + '14' }} />
         <Pressy accessibilityRole={open ? 'button' : undefined} accessibilityLabel={label} disabled={!open} onPress={open ?? undefined} scaleTo={0.98} haptics={false} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, height: 52 }}>
@@ -139,6 +144,83 @@ export function CheckInBar() {
           </View>
         )}
       </View>
+    </>
+  );
+}
+
+// Whether the check-in / workout bar has anything to say right now (the same rules as the bar itself).
+function useCheckInShown(): boolean {
+  const { d } = useDomain();
+  const mode = useCiMode();
+  const paused = useLogsPaused();
+  if (d.session) return true;
+  const st = workoutState(d);
+  return !(mode === 'none' || paused || (st === 'done' && mode !== 'in'));
+}
+
+// The member's next facility booking, as a bar like the check-in one. Tapping the bar opens the facilities; Manage opens the bookings.
+function BookingItem() {
+  const { c } = useTheme();
+  const { openSheet } = useOverlay();
+  const next = useBookings()[0];
+  const f = next ? facilityById(next.facility) : undefined;
+  if (!next || !f) return null;
+  const when = `${dayLabel(next.dayOffset)} · ${clock(next.start)}`;
+  return (
+    <View accessibilityRole="summary" style={[BAR, { backgroundColor: c.surface, borderWidth: 1, borderColor: fixed.white + '2E' }]}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radii.xl, backgroundColor: fixed.white + '14' }} />
+      <Pressy accessibilityRole="button" accessibilityLabel={`Next booking: ${f.name}, ${unitName(f, next.unit)}, ${when}`} onPress={() => router.push('/gym/facilities')} scaleTo={0.98} haptics={false} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <FacilityTile f={f} unit={next.unit} size={32} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md, color: c.ink }}>{`${f.name} · ${unitName(f, next.unit)}`}</Txt>
+          <Txt numberOfLines={1} style={{ fontSize: fontSizes.xs, color: c.accentText }}>{`Next booking · ${when}`}</Txt>
+        </View>
+      </Pressy>
+      <PillBtn h={36} label="Manage" tone="soft" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })} style={{ paddingHorizontal: 14 }} />
+    </View>
+  );
+}
+
+// The bars above the tab bar. With the check-in (or workout) bar and a booking bar both, they sit side by side and slide: the second peeks in at the edge.
+export function CheckInBar({ lift = 0 }: { lift?: number } = {}) {
+  const showCi = useCheckInShown();
+  const hasBooking = useBookings().length > 0;
+  const [w, setW] = useState(0);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const at = useRef(0); // which bar is showing
+  const pausedUntil = useRef(0); // the member is swiping: leave the bars alone for a while
+  const both = showCi && hasBooking;
+  const item = Math.max(0, w - 20);
+  // the bars change on their own every few seconds, back and forth, until the member takes over
+  useEffect(() => {
+    if (!both || item === 0) return;
+    const t = setInterval(() => {
+      if (Date.now() < pausedUntil.current) return;
+      at.current = at.current === 0 ? 1 : 0;
+      scroller.current?.scrollTo({ x: at.current * (item + 8), animated: true });
+    }, 4500);
+    return () => clearInterval(t);
+  }, [both, item]);
+  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => { at.current = e.nativeEvent.contentOffset.x > (item + 8) / 2 ? 1 : 0; };
+  if (!showCi && !hasBooking) return null;
+  if (!(showCi && hasBooking)) return <Floating lift={lift}>{showCi ? <CheckInItem /> : <BookingItem />}</Floating>;
+  return (
+    <Floating lift={lift}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {w > 0 ? (
+          <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} snapToInterval={item + 8} decelerationRate="fast" onScrollBeginDrag={() => { pausedUntil.current = Date.now() + 9000; }} onMomentumScrollEnd={settle} scrollEventThrottle={64} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            <View style={{ width: item }}><CheckInItem /></View>
+            <View style={{ width: item }}><BookingItem /></View>
+          </ScrollView>
+        ) : <View style={{ height: 52 }} />}
+      </View>
     </Floating>
   );
+}
+
+/** The next-booking bar floating above the tab bar on its own (the Gym page). Nothing when there is no upcoming booking. */
+export function BookingBar() {
+  const has = useBookings().length > 0;
+  if (!has) return null;
+  return <Floating><BookingItem /></Floating>;
 }
