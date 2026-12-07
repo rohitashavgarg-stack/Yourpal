@@ -15,8 +15,8 @@ import { facilityById, useFacilityAccess, type FacilityId } from '@/features/fac
 import { unitInfo } from '@/features/facilities/about';
 import { photoFor } from '@/features/facilities/photos';
 import { ReviewSheet } from '@/features/facilities/ReviewSheet';
-import { slotsFor, unitName } from '@/features/facilities/slots';
-import { dayLabel, useBookings } from '@/features/facilities/bookings';
+import { daySlots, unitName, type DaySlot } from '@/features/facilities/slots';
+import { dayLabel, useBookings, useSessions } from '@/features/facilities/bookings';
 
 const weekOf = (offset: number, now = new Date()) => Math.floor((offset + ((now.getDay() + 6) % 7)) / 7); // Monday to Sunday
 
@@ -27,8 +27,11 @@ function range(a: number, b: number) {
   return x.ap === y.ap ? `${x.t} - ${y.t} ${y.ap}` : `${x.t} ${x.ap} - ${y.t} ${y.ap}`;
 }
 
-// The slot picker, opened from the facility page with "Book slots": pick a day and how long, pick a time, then pick which court (or pool, or table) is free then.
-// The plan's rules set how far ahead, how many a day and a week.
+/** What one time shows: the slot states plus "yours" (the member already has it). */
+type Cell = 'available' | 'few' | 'full' | 'yours' | 'unavailable' | 'past';
+
+// The slot picker, opened from the facility page with "Book slots": pick a resource (or Any), a day and a time; every time shows whether it is open, nearly full, full, yours, closed or past.
+// With Any, the free courts (or pools, or tables) at that time are listed to choose from. The plan's rules set how far ahead, how many a day and a week, and how many sessions in all.
 export default function FacilitySlotsScreen() {
   const { c } = useTheme();
   const { openSheet } = useOverlay();
@@ -36,27 +39,32 @@ export default function FacilitySlotsScreen() {
   const f = facilityById(id);
   const a = useFacilityAccess((f?.id ?? 'pool') as FacilityId);
   const bookings = useBookings();
+  const caps = a.caps;
+  const sess = useSessions((f?.id ?? 'pool') as FacilityId, caps);
   const [day, setDay] = useState(0);
   const [pick, setPick] = useState<number | null>(startP ? Number(startP) : null);
-  const [chosenUnit, setChosenUnit] = useState<number | null>(unitP ? Number(unitP) : null);
-  const caps = a.caps;
-  const all = useMemo(() => (f && caps ? slotsFor(f, caps, day) : []), [f, caps, day]);
+  const [chosenUnit, setChosenUnit] = useState<number | null>(unitP ? Number(unitP) : null); // opened for one pool, court or table: that one is ticked first
+  const all = useMemo(() => (f && caps ? daySlots(f, caps, day) : []), [f, caps, day]);
 
-  // At each start time, the units that are free. The slot length is set by the gym, so a booking is one slot.
-  const free = useMemo(() => {
-    const out = new Map<number, { unit: number; left: number; end: number }[]>();
-    if (!f || !caps) return out;
-    for (const s of all) {
-      if (unitP && s.unit !== Number(unitP)) continue;
-      if (s.left > 0) out.set(s.start, [...(out.get(s.start) ?? []), { unit: s.unit, left: s.left, end: s.end }]);
-    }
-    return out;
-  }, [all, f, caps, unitP]);
-  const starts = [...free.keys()].sort((x, y) => x - y);
-  const units = useMemo(() => (pick != null ? free.get(pick) ?? [] : []), [free, pick]);
+  // The member's own bookings of this facility on the day (the one being changed does not count): "unit:start".
+  const yours = useMemo(() => new Set(bookings.filter((b) => b.facility === f?.id && b.dayOffset === day && b.id !== replaceP).map((b) => `${b.unit}:${b.start}`)), [bookings, f, day, replaceP]);
+
+  // Every start time with the slots at it (for the chosen resource), what it shows, and the slots that can still be booked.
+  const times = useMemo(() => {
+    const by = new Map<number, DaySlot[]>();
+    for (const sl of all) { by.set(sl.start, [...(by.get(sl.start) ?? []), sl]); }
+    return [...by.entries()].sort((x, y) => x[0] - y[0]).map(([start, slots]) => {
+      const open = slots.filter((x) => x.state === 'available' || x.state === 'few');
+      const mine = slots.some((x) => yours.has(`${x.unit}:${start}`));
+      const cell: Cell = mine ? 'yours' : open.some((x) => x.state === 'available') ? 'available' : open.length ? 'few' : slots.every((x) => x.state === 'past') ? 'past' : slots.some((x) => x.state === 'full') ? 'full' : 'unavailable';
+      return { start, cell, open: mine ? [] : open };
+    });
+  }, [all, yours]);
+  const here = pick != null ? times.find((t) => t.start === pick) : undefined;
+  const open = here?.open ?? [];
   // the member's choice if it is still free at this time, else the first free one
-  const selUnit = units.some((u) => u.unit === chosenUnit) ? chosenUnit : units[0]?.unit ?? null;
-  const picked = units.find((u) => u.unit === selUnit);
+  const selUnit = (open.some((u) => u.unit === chosenUnit) ? chosenUnit : open[0]?.unit ?? null);
+  const picked = open.find((u) => u.unit === selUnit);
 
   if (!f) return <SubPage title="Facility" fallback="/gym/facilities"><Txt muted>This facility is not here any more.</Txt></SubPage>;
   if (!a.included || !caps) return <SubPage title={f.name} fallback="/gym/facilities"><Hint>Add a Club membership at the front desk to use this facility.</Hint></SubPage>;
@@ -66,10 +74,12 @@ export default function FacilitySlotsScreen() {
   const weekUsed = mine.filter((b) => weekOf(b.dayOffset) === weekOf(day)).length;
   const dayFull = dayUsed >= caps.dailyCap;
   const weekFull = weekUsed >= caps.weeklyCap;
-  const blocked = dayFull || weekFull;
+  const noSessions = sess.left === 0 && !replaceP; // changing a booking gives its session back first
+  const blocked = dayFull || weekFull || noSessions;
   const shared = caps.bookingType === 'Shared';
   const ok = !!picked && !blocked;
   const monthOf = (d: number) => { const dt = new Date(); dt.setDate(dt.getDate() + d); return dt.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase(); };
+  const unitsWord = (n: number) => `${f.unit}${n === 1 ? '' : 's'}`;
 
   const dayCard = (d: number) => {
     const dt = new Date(); dt.setDate(dt.getDate() + d);
@@ -83,19 +93,23 @@ export default function FacilitySlotsScreen() {
     );
   };
 
-  const timeCard = (s: number) => {
-    const on = pick === s;
-    const n = free.get(s)!.length;
+  const timeCard = (t: { start: number; cell: Cell; open: DaySlot[] }) => {
+    const on = pick === t.start && (t.cell === 'available' || t.cell === 'few');
+    const selectable = t.cell === 'available' || t.cell === 'few';
+    const sub = on ? 'Selected' : t.cell === 'available' ? (t.open.length > 1 ? `${t.open.length} ${unitsWord(t.open.length)} free` : 'Available') : t.cell === 'few' ? 'Few places left' : t.cell === 'full' ? 'Full' : t.cell === 'yours' ? 'Your booking' : t.cell === 'unavailable' ? 'Unavailable' : 'Past';
+    const subColor = on || t.cell === 'yours' ? c.accentText : c.muted; // availability is told by the words, all in grey
+    const dim = t.cell === 'past' ? 0.45 : t.cell === 'unavailable' ? 0.7 : 1;
     return (
-      <Pressy key={s} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={range(s, s + caps.slotMinutes)} onPress={() => setPick(s)} disabled={blocked}
-        style={{ flexBasis: '47%', flexGrow: 1, minHeight: 64, borderRadius: radii.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderColor: on ? c.accentText : c.chipLine, backgroundColor: on ? c.accentSoft : undefined }}>
-        <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: on ? c.accentText : c.ink }}>{range(s, s + caps.slotMinutes)}</Text>
-        <Text style={{ fontFamily: font.regular, fontSize: fontSizes.xs, color: c.muted }}>{`${n} ${f.unit}${n === 1 ? '' : 's'}`}</Text>
+      <Pressy key={t.start} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !selectable }} accessibilityLabel={`${range(t.start, t.start + caps.slotMinutes)}, ${sub}`} onPress={() => setPick(t.start)} disabled={!selectable || blocked}
+        style={{ flexBasis: '47%', flexGrow: 1, minHeight: 64, borderRadius: radii.md, borderWidth: 1, borderStyle: t.cell === 'unavailable' ? 'dashed' : 'solid', alignItems: 'center', justifyContent: 'center', gap: 2, opacity: selectable && blocked ? 0.5 : dim,
+          borderColor: on || t.cell === 'yours' ? c.accentText : c.chipLine, backgroundColor: on || t.cell === 'yours' ? c.accentSoft : t.cell === 'full' || t.cell === 'unavailable' ? c.surface2 : undefined }}>
+        <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: on || t.cell === 'yours' ? c.accentText : selectable || t.cell === 'past' ? c.ink : c.muted }}>{range(t.start, t.start + caps.slotMinutes)}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: fontSizes.xs, color: subColor }}>{sub}</Text>
       </Pressy>
     );
   };
 
-  const unitRow = (u: { unit: number; left: number }) => {
+  const unitRow = (u: DaySlot) => {
     const on = selUnit === u.unit;
     const photo = photoFor(f.id, u.unit);
     return (
@@ -107,7 +121,7 @@ export default function FacilitySlotsScreen() {
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md, color: c.ink }}>{unitName(f, u.unit)}</Text>
           <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: fontSizes.sm, color: c.muted }}>{unitInfo(f.id, u.unit)}</Text>
-          <Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.ink }}>{shared ? `${u.left} places left` : 'Included in your plan'}</Text>
+          <Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.ink }}>{shared ? (u.state === 'few' ? `Few places left · ${u.left}` : `${u.left} places left`) : 'Included in your plan'}</Text>
         </View>
         <View style={{ width: 26, height: 26, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 0 : 2, borderColor: c.muted, backgroundColor: on ? c.accent : undefined }}>
           {on ? <Check size={16} color={c.bg} /> : null}
@@ -116,10 +130,19 @@ export default function FacilitySlotsScreen() {
     );
   };
 
+  // the free pools, courts or tables at the chosen time, right under the row of that time
+  const unitsSection = (
+    <View style={{ gap: 14, paddingTop: 12 }}>
+      <Txt v="title" style={{ paddingHorizontal: 4 }}>{`${open.length} ${unitsWord(open.length)} available`}</Txt>
+      <View style={{ gap: 18 }}>{open.map(unitRow)}</View>
+    </View>
+  );
+
   const review = () => {
     if (!picked || pick == null) return;
     openSheet(<ReviewSheet f={f} caps={caps} planName={a.plan!.name} dayOffset={day} start={pick} end={picked.end} unit={picked.unit} replaceId={replaceP}
-      dayLeft={Math.max(0, caps.dailyCap - dayUsed - 1)} weekLeft={Math.max(0, caps.weeklyCap - weekUsed - 1)} />, { label: 'Review booking' });
+      dayLeft={Math.max(0, caps.dailyCap - dayUsed - 1)} weekLeft={Math.max(0, caps.weeklyCap - weekUsed - 1)}
+      sessionsTotal={sess.total} sessionsAfter={sess.left == null ? undefined : replaceP ? sess.left : Math.max(0, sess.left - 1)} />, { label: 'Review booking' });
   };
 
   const bar = (
@@ -146,18 +169,13 @@ export default function FacilitySlotsScreen() {
         </ScrollView>
       </View>
 
-      <Txt v="title" style={{ paddingHorizontal: 4, paddingTop: 8 }}>Time slots available</Txt>
-      {blocked ? <Hint>{dayFull ? `You have used your ${caps.dailyCap} booking${caps.dailyCap === 1 ? '' : 's'} for ${dayLabel(day).toLowerCase()}.` : `You have used your ${caps.weeklyCap} bookings for this week.`}</Hint> : null}
-      {starts.length === 0 ? <Hint>No slots left on this day.</Hint> : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, opacity: blocked ? 0.5 : 1 }}>{starts.map(timeCard)}</View>
-      )}
 
-      {pick != null && units.length > 0 ? (
-        <>
-          <Txt v="title" style={{ paddingHorizontal: 4, paddingTop: 12 }}>{`${units.length} ${f.unit}${units.length === 1 ? '' : 's'} available`}</Txt>
-          <View style={{ gap: 18 }}>{units.map(unitRow)}</View>
-        </>
-      ) : null}
+      <Txt v="title" style={{ paddingHorizontal: 4 }}>Time slots available</Txt>
+      {blocked ? <Hint>{noSessions ? `You have used all ${sess.total} sessions of your plan.` : dayFull ? `You have used your ${caps.dailyCap} booking${caps.dailyCap === 1 ? '' : 's'} for ${dayLabel(day).toLowerCase()}.` : `You have used your ${caps.weeklyCap} bookings for this week.`}</Hint> : null}
+      {times.length === 0 ? <Hint>There are no slots on this day.</Hint> : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{times.map(timeCard)}</View>
+      )}
+      {pick != null && open.length > 0 ? unitsSection : null}
     </SubPage>
   );
 }

@@ -11,12 +11,12 @@ import { GlassBackdrop, ProgressiveBlur } from '@/design-system/primitives/Glass
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { useOverlay } from '@/components/Overlay';
-import { Armchair, CalendarCheck, CalendarClock, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Trophy, Users, Wind } from '@/lib/icons';
+import { Armchair, CalendarCheck, CalendarClock, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Ticket, Trophy, Users, Wind } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { facilityById, minutesLabel, unitsLine, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
+import { useSessions } from '@/features/facilities/bookings';
 import { ABOUT, AMENITY_LABEL, type Amenity } from '@/features/facilities/about';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
-import { PoolDimensions } from '@/features/facilities/PoolDimensions';
 import { heroFor, heroFrame, photoFor, photosOf } from '@/features/facilities/photos';
 import { slotsFor, unitName } from '@/features/facilities/slots';
 
@@ -32,6 +32,7 @@ export default function FacilityScreen() {
   const { id, unit: unitP } = useLocalSearchParams<{ id?: string; unit?: string }>();
   const f = facilityById(id);
   const a = useFacilityAccess((f?.id ?? 'pool') as FacilityId);
+  const sess = useSessions((f?.id ?? 'pool') as FacilityId, a.caps);
   if (!f) return <SubPage title="Facility" fallback="/gym/facilities"><Txt muted>This facility is not here any more.</Txt></SubPage>;
   const unit = unitP ? Number(unitP) : 0;
   const caps = a.caps;
@@ -109,6 +110,7 @@ export default function FacilityScreen() {
         {chip('Directions', { icon: <Navigation size={14} color={c.ink} />, onPress: () => openDirections(() => toast('Could not open maps')) })}
         {caps ? chip(`${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots`) : null}
         {caps ? (() => { const t = tally(today.filter((x) => !unit || x.unit === unit)); const w = sharedType ? 'places' : 'slots'; return [chip(`${t.free} ${w} free`, { icon: dot(c.cNutri) }), chip(`${t.booked} booked`, { icon: dot(c.accent) })]; })() : null}
+        {caps ? chip(sess.total == null ? 'Unlimited sessions' : `${sess.left} of ${sess.total} sessions left`, { icon: <Ticket size={14} color={c.ink} /> }) : null}
       </View>
 
       {heading(`${f.units} ${f.unit.toUpperCase()}${f.units === 1 ? '' : 'S'} AVAILABLE`)}
@@ -121,15 +123,6 @@ export default function FacilityScreen() {
           </View>
         ))}
       </View>
-
-      {f.id === 'pool' ? (
-        <>
-          {heading('POOL DIMENSIONS')}
-          <View style={{ gap: 12 }}>
-            {Array.from({ length: f.units }, (_, i) => i + 1).map((u) => <PoolDimensions key={u} f={f} unit={u} />)}
-          </View>
-        </>
-      ) : null}
 
       {!a.included ? <Hint>Add a Club membership at the front desk to use this facility.</Hint> : null}
 

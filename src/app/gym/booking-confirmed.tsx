@@ -9,10 +9,10 @@ import { font, fontSizes, radii } from '@/design-system/tokens';
 import { Button } from '@/design-system/primitives/Button';
 import { Navigation } from '@/lib/icons';
 import { Hint, SubPage } from '@/features/progress/parts';
-import { facilityById, minutesLabel, type FacilityId } from '@/features/facilities/data';
+import { facilityById, minutesLabel, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { BookingsSheet } from '@/features/facilities/BookingsSheet';
-import { dayLabel, useBookings } from '@/features/facilities/bookings';
+import { dayLabel, useBookings, useSessions } from '@/features/facilities/bookings';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { clock, unitName } from '@/features/facilities/slots';
 
@@ -31,6 +31,7 @@ export default function BookingConfirmedScreen() {
   const { id, moved } = useLocalSearchParams<{ id?: string; moved?: string }>();
   const b = useBookings().find((x) => x.id === id);
   const f = b ? facilityById(b.facility) : undefined;
+  const sess = useSessions((f?.id ?? 'pool') as FacilityId, useFacilityAccess((f?.id ?? 'pool') as FacilityId).caps);
   const toList = () => { router.dismissTo('/gym/facilities'); return true; };
   if (!b || !f) return <SubPage title="" fallback="/gym/facilities" onBack={toList}><Hint>This booking is not here any more.</Hint></SubPage>;
   const ref = `YP-${String((parseInt(b.id.slice(1), 10) || 0) % 100000).padStart(5, '0')}`;
@@ -70,6 +71,7 @@ export default function BookingConfirmedScreen() {
         {row('Date', dayLabel(b.dayOffset))}
         {row('Time', `${clock(b.start)} – ${clock(b.end)}`)}
         {row('Length', minutesLabel(b.end - b.start))}
+        {row('Sessions left', sess.total == null ? 'Unlimited' : `${sess.left} of ${sess.total}`)}
         {row('Booking ID', ref)}
       </View>
 

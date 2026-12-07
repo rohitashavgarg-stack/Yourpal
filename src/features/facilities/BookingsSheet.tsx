@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Txt } from '@/components/ui';
@@ -9,26 +9,25 @@ import { Button } from '@/design-system/primitives/Button';
 import { Clock } from '@/lib/icons';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { accessFor, facilityById, minutesLabel } from '@/features/facilities/data';
-import { cancelBooking, dayLabel, useBookings, type Booking } from '@/features/facilities/bookings';
-import { clock, minutesNow, unitName } from '@/features/facilities/slots';
+import { cancelBooking, cancelCutoff, dayLabel, useBookings, type Booking } from '@/features/facilities/bookings';
+import { clock, unitName } from '@/features/facilities/slots';
 import { useClubMemberships } from '@/features/gym/memberships';
 
-/** "Free to cancel until 3 pm", or the late note once that time has passed. */
-function cancelRule(b: Booking, freeMinutes: number) {
-  if (freeMinutes === 0) return { late: false, text: 'Free to cancel any time' };
-  const cutoff = b.start - freeMinutes;
-  const late = b.dayOffset === 0 && minutesNow() > cutoff;
-  if (late) return { late, text: 'Too late for free cancel. It still counts toward your limits' };
-  return { late, text: b.dayOffset === 0 ? `Free to cancel until ${clock(cutoff)}` : `Free to cancel until ${minutesLabel(freeMinutes)} before` };
-}
-
 function Row({ b }: { b: Booking }) {
-  const { c } = useTheme();
+  const { c, s } = useTheme();
   const { closeSheet, toast } = useOverlay();
   const plans = useClubMemberships();
   const f = facilityById(b.facility)!;
   const caps = accessFor(b.facility, plans).caps;
-  const rule = cancelRule(b, caps?.freeCancelMinutes ?? 0);
+  const cut = cancelCutoff(b.dayOffset, b.start, caps?.freeCancelMinutes ?? 0);
+  const unlimited = caps?.sessions == null;
+  const [sure, setSure] = useState(false); // a late cancel asks once more: it uses the session
+  const text = cut.any ? 'Free to cancel any time' : cut.late ? 'Past the free-cancel time. Cancelling uses the session' : `Free to cancel until ${cut.label}`;
+  const cancel = () => {
+    if (cut.late && !sure) { setSure(true); return; }
+    cancelBooking(b.id, { late: cut.late });
+    toast(unlimited ? 'Booking cancelled' : cut.late ? 'Booking cancelled. The session was used' : 'Booking cancelled. Your session is back');
+  };
   return (
     <View style={{ gap: 14, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -39,16 +38,18 @@ function Row({ b }: { b: Booking }) {
           {caps ? <Txt v="caption" muted>{`${caps.bookingType} · ${minutesLabel(caps.slotMinutes)}`}</Txt> : null}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radii.sm, backgroundColor: c.surface2 }}>
-        <Clock size={14} color={c.muted} />
-        <Txt v="caption" muted style={{ flex: 1 }}>{rule.text}</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radii.sm, backgroundColor: sure ? s.warning.bg : c.surface2 }}>
+        <Clock size={14} color={sure ? s.warning.fg : c.muted} />
+        <Txt v="caption" muted={!sure} style={{ flex: 1, color: sure ? s.warning.fg : undefined }}>{sure ? 'Cancelling now uses your session. It will not come back.' : text}</Txt>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />
+          {sure
+            ? <Button kind="surface" size="medium" label="Keep booking" onPress={() => setSure(false)} />
+            : <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />}
         </View>
         <View style={{ flex: 1 }}>
-          <Button kind="warn" size="medium" label="Cancel booking" onPress={() => { cancelBooking(b.id); toast('Booking cancelled'); }} />
+          <Button kind="warn" size="medium" label={sure ? 'Cancel anyway' : 'Cancel booking'} onPress={cancel} />
         </View>
       </View>
     </View>

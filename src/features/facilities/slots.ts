@@ -23,22 +23,34 @@ export function clock(m: number) {
   return `${h}:${String(mm).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`;
 }
 
-/** Every slot of one facility on one day (`dayOffset` 0 is today), for all its units. Slots that can no longer be booked today are left out. */
-export function slotsFor(f: Facility, caps: FacilityCaps, dayOffset: number, now = new Date()): Slot[] {
-  const out: Slot[] = [];
+/** What a slot is like for a member: open, nearly full (shared), full, closed for upkeep, or no longer bookable. "Booked by you" is worked out where the member's bookings are known. */
+export type SlotState = 'available' | 'few' | 'full' | 'unavailable' | 'past';
+export type DaySlot = Slot & { state: SlotState };
+export const FEW_LEFT = 3; // a Shared slot with this many places or fewer left reads "Few places left"
+
+/** Every slot of one facility on one day (`dayOffset` 0 is today), for all its units, each with its state. Past slots and slots closed for upkeep are included. */
+export function daySlots(f: Facility, caps: FacilityCaps, dayOffset: number, now = new Date()): DaySlot[] {
+  const out: DaySlot[] = [];
   const shared = caps.bookingType === 'Shared';
   const day = Math.floor(now.getTime() / 86400000) + dayOffset;
   const fi = ['pool', 'tabletennis', 'badminton', 'cafe'].indexOf(f.id);
   for (let unit = 1; unit <= f.units; unit++) {
     for (let s = OPEN; s + caps.slotMinutes <= CLOSE; s += caps.slotMinutes) {
-      if (dayOffset === 0 && s - caps.lastMinuteMinutes <= minutesNow(now)) continue;
       const h = hash(day * 1009 + fi * 97 + unit * 13 + s);
       const taken = h % 100 < (s >= 17 * 60 && s < 20 * 60 ? 55 : 30); // evenings fill first
       const left = shared ? (taken ? (h >>> 8) % 4 : 4 + ((h >>> 8) % (SHARED_CAPACITY - 3))) : taken ? 0 : 1;
-      out.push({ start: s, end: s + caps.slotMinutes, unit, left, capacity: shared ? SHARED_CAPACITY : 1 });
+      const past = dayOffset === 0 && s - caps.lastMinuteMinutes <= minutesNow(now);
+      const upkeep = unit === 1 && (day + fi) % 4 === 0 && s >= 12 * 60 && s < 14 * 60; // sample: the first one is cleaned at midday every few days
+      const state: SlotState = past ? 'past' : upkeep ? 'unavailable' : left === 0 ? 'full' : shared && left <= FEW_LEFT ? 'few' : 'available';
+      out.push({ start: s, end: s + caps.slotMinutes, unit, left: upkeep ? 0 : left, capacity: shared ? SHARED_CAPACITY : 1, state });
     }
   }
   return out.sort((a, b) => a.start - b.start || a.unit - b.unit);
+}
+
+/** Every slot of one facility on one day that is still bookable or taken: past slots and slots closed for upkeep are left out. */
+export function slotsFor(f: Facility, caps: FacilityCaps, dayOffset: number, now = new Date()): Slot[] {
+  return daySlots(f, caps, dayOffset, now).filter((s) => s.state !== 'past' && s.state !== 'unavailable').map(({ state: _state, ...slot }) => slot);
 }
 
 export const unitName = (f: Facility, unit: number) => `${f.unit.charAt(0).toUpperCase()}${f.unit.slice(1)} ${unit}`;

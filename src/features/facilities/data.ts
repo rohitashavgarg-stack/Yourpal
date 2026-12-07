@@ -12,6 +12,7 @@ export type FacilityCaps = {
   weeklyCap: number;                         // max bookings per member per week
   lastMinuteMinutes: number;                 // a slot can still be booked until this long before it starts (0: none)
   freeCancelMinutes: number;                 // free cancellation until this long before the slot (0: any time)
+  sessions?: number;                         // sessions the plan gives for this facility; leave out for unlimited
 };
 export type Facility = { id: FacilityId; name: string; blurb: string; icon: 'pool' | 'sport' | 'cafe'; /** how many of the facility's resources the club has, and what they are called */ units: number; unit: string };
 
