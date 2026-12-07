@@ -170,7 +170,7 @@ export default function FoodLibrary() {
           </View>
           {/* a backing exactly the size of the button, so a dimmed one does not show the cards through it and nothing shows around it */}
           <View style={{ flex: 1, borderRadius: round(60), backgroundColor: picked.length ? 'transparent' : c.bg }}>
-            <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal to ${meal.n.toLowerCase()}` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />
+            <Button kind="glassAccent" label={picked.length ? repl ? `Swap for ${total} kcal` : `Add ${total} kcal` : repl ? 'Pick a swap' : 'Pick what you ate'} disabled={!picked.length} onPress={add} />
           </View>
         </Row>
       </View>
