@@ -219,7 +219,7 @@ export default function Facilities() {
   const pick = (fa: FacilityId | 'all', k: Kind) => { setFacility(fa); setKind(k); };
   const viewAll = (id: FacilityId) => pick(id, 'all');
   return (
-    <SubPage title="Facilities" fallback="/gym/membership" floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
+    <SubPage title="Facilities" fallback="/gym" floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
       {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>

@@ -18,7 +18,7 @@ import { ABOUT, AMENITY_LABEL, type Amenity } from '@/features/facilities/about'
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
 import { PoolDimensions } from '@/features/facilities/PoolDimensions';
 import { heroFor, heroFrame, photoFor, photosOf } from '@/features/facilities/photos';
-import { bookedIn, slotsFor, unitName } from '@/features/facilities/slots';
+import { slotsFor, unitName } from '@/features/facilities/slots';
 
 const AMENITY_ICON: Record<Amenity, typeof Droplet> = { water: Droplet, locker: Lock, dryer: Wind, changing: Shirt, cafe: Coffee, lights: Lightbulb, seating: Armchair, ac: Snowflake, equipment: Trophy, towel: Square };
 const HERO = 420; // the photo at the top; it scrolls away with the page
@@ -40,6 +40,15 @@ export default function FacilityScreen() {
   const gallery = photosOf(f.id);
   const headH = insets.top + 12 + 44 + 8 + 4; // where the page content starts under the floating back button
   const book = () => router.push({ pathname: '/gym/facility-slots', params: { id: f.id, ...(unit ? { unit: String(unit) } : null) } });
+  // Today's slots: for a Private facility whole slots that are free or taken; for a Shared one the places in them.
+  const sharedType = caps?.bookingType === 'Shared';
+  const today = caps ? slotsFor(f, caps, 0) : [];
+  const tally = (list: typeof today) => {
+    const total = list.reduce((n, x) => n + (sharedType ? x.capacity : 1), 0);
+    const booked = list.reduce((n, x) => n + (sharedType ? x.capacity - x.left : x.left === 0 ? 1 : 0), 0);
+    return { total, booked, free: total - booked };
+  };
+  const dot = (col: string) => <View style={{ width: 8, height: 8, borderRadius: radii.pill, backgroundColor: col }} />;
   const heading = (t: string) => <Txt v="label" style={{ paddingHorizontal: 6, paddingTop: 24 }}>{t}</Txt>;
 
   const hero = (
@@ -99,7 +108,7 @@ export default function FacilityScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {chip('Directions', { icon: <Navigation size={14} color={c.ink} />, onPress: () => openDirections(() => toast('Could not open maps')) })}
         {caps ? chip(`${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots`) : null}
-        {caps?.bookingType === 'Shared' ? chip(`${bookedIn(slotsFor(f, caps, 0).filter((s) => !unit || s.unit === unit))} booked today`, { icon: <Users size={14} color={c.ink} /> }) : null}
+        {caps ? (() => { const t = tally(today.filter((x) => !unit || x.unit === unit)); const w = sharedType ? 'places' : 'slots'; return [chip(`${t.free} ${w} free`, { icon: dot(c.cNutri) }), chip(`${t.booked} booked`, { icon: dot(c.accent) })]; })() : null}
       </View>
 
       {heading(`${f.units} ${f.unit.toUpperCase()}${f.units === 1 ? '' : 'S'} AVAILABLE`)}
@@ -108,6 +117,7 @@ export default function FacilityScreen() {
           <View key={u} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, borderRadius: radii.md, backgroundColor: c.surface2 }}>
             <FacilityIcon f={f} size={18} color={c.ink} />
             <Txt style={{ fontFamily: font.medium }}>{unitName(f, u)}</Txt>
+            {caps ? <Txt v="caption" muted>{`${tally(today.filter((x) => x.unit === u)).free} free`}</Txt> : null}
           </View>
         ))}
       </View>
