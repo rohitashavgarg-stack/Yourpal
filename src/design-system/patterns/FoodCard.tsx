@@ -136,11 +136,11 @@ export function FoodCard({ state, pick, compact, checked, solid, name, type, amo
           {title}
           {(amount || amountText || kcal) ? (
             <Row style={{ gap: 10, flexWrap: 'wrap' }}>
-              {eaten && !amountAlways ? (amountText ? <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 19, color: c.muted }}>{amountText}</Txt> : null) : (amount ?? (amountText ? <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 19, color: c.muted }}>{amountText}</Txt> : null))}
+              {amount ?? (amountText ? <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 19, color: c.muted }}>{amountText}</Txt> : null)}
               {kcal ? <Txt style={{ fontSize: fontSizes.sm, lineHeight: 19 }}>{kcal}</Txt> : null}
             </Row>
           ) : null}
-          {!eaten && macros ? <Txt v="caption">{macros}</Txt> : null}
+          {macros ? <Txt v="caption">{macros}</Txt> : null}
         </View>
         <CheckCircle on={eaten} size={40} tone="good" label={checkLabel ?? `${eaten ? 'Unmark' : 'Mark'} ${name}`} onPress={onCheck ?? onPress ?? (() => {})} />
       </Pressy>

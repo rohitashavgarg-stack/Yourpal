@@ -10,7 +10,7 @@ import { ChefHat, ChevronDown, Info, Leaf, MessageCircle, X, Zap } from '@/lib/i
 import { Button, Card, Chip, Pressy, Row, Txt } from '@/components/ui';
 import { FoodMark, foodTypeLabel, RoundBtn } from '@/components/bits';
 import { useOverlay } from '@/components/Overlay';
-import { FOOD_DB, FoodType, KCAL_TARGET, MACRO_TARGET, MealId } from '@/lib/data';
+import { CATALOG, FOOD_DB, FoodType, KCAL_TARGET, MACRO_TARGET, MealId } from '@/lib/data';
 import { mealLog, useDomain, useMeals } from '@/lib/domain';
 import { useScenarios } from '@/lib/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -30,7 +30,7 @@ export default function FoodDetail() {
   const { d, set } = useDomain();
   const { patch, toggleItem } = useMeals();
   const { openSheet, toast } = useOverlay();
-  const p = useLocalSearchParams<{ mid: MealId; k: string; extra: string }>();
+  const p = useLocalSearchParams<{ mid: MealId; k: string; extra: string; cat?: string }>();
   const [micro, setMicro] = useState(false);
   const rot = useSharedValue(0);
   useEffect(() => { rot.value = withSpring(micro ? 180 : 0, spring.snappy); }, [micro]);
@@ -47,8 +47,11 @@ export default function FoodDetail() {
   const extra = p.extra === '1';
   const meal = mealById(mid);
   const x = mealLog(d, mid);
+  // opened from the food library: a food that is not in the meal yet
+  const lib = p.cat ? CATALOG.find((x) => x.n === p.cat) : undefined;
   let fd: { n: string; k: number; p: number; serve: string; est: boolean; type: FoodType; eaten: boolean; repl: boolean; planned?: string } | null = null;
-  if (extra) { const e = x.extra[k]; if (e) fd = { n: e.n, k: e.k, p: e.p, serve: 'As logged', est: !!e.est, type: e.type ?? 'veg', eaten: true, repl: false }; }
+  if (lib) { const cut = lib.n.lastIndexOf(', '); fd = { n: cut > 0 ? lib.n.slice(0, cut) : lib.n, k: lib.k, p: lib.p, serve: cut > 0 ? lib.n.slice(cut + 2) : '1 serving', est: false, type: lib.type ?? 'veg', eaten: false, repl: false }; }
+  else if (extra) { const e = x.extra[k]; if (e) fd = { n: e.n, k: e.k, p: e.p, serve: 'As logged', est: !!e.est, type: e.type ?? 'veg', eaten: true, repl: false }; }
   else if (meal?.items[k]) {
     const base = meal.items[k], r = x.repl[k];
     fd = r ? { n: r.n, k: r.k, p: r.p, serve: 'As logged', est: !!r.est, type: 'veg', eaten: x.eaten.includes(k), repl: true, planned: base.n }
@@ -64,7 +67,8 @@ export default function FoodDetail() {
       </View>
     );
   }
-  const db = !extra && !fd.repl ? FOOD_DB[fd.n] : undefined;
+  const dbKey = lib ? Object.keys(FOOD_DB).find((n) => n.toLowerCase() === fd!.n.toLowerCase()) ?? Object.keys(FOOD_DB).find((n) => n.toLowerCase().startsWith(fd!.n.toLowerCase())) : fd.n;
+  const db = (lib || (!extra && !fd.repl)) && dbKey ? FOOD_DB[dbKey] : undefined;
   const carbs = db ? db.c : Math.round((fd.k * 0.5) / 4), fat = db ? db.f : Math.round((fd.k * 0.3) / 9);
   const macros = [
     { l: 'Protein', v: fd.p, w: fd.p / MACRO_TARGET.p, col: c.accent },
@@ -74,6 +78,16 @@ export default function FoodDetail() {
   const micros = db ? db.mic : ([['Fibre', '~3 g', 10], ['Sodium', '~400 mg', 17], ['Iron', '~2 mg', 11]] as [string, string, number][]);
   const desc = db ? db.d : fd.repl ? `Logged instead of ${fd.planned!.toLowerCase()}. Numbers are estimated from what you entered.` : 'Added by you. Numbers are estimated from what you entered.';
 
+  const addLib = () => {
+    if (!lib) return;
+    const prev = d.meals;
+    const cur = mealLog(d, mid);
+    logGate(() => {
+      set({ meals: { ...d.meals, [mid]: { ...cur, extra: [...cur.extra, { n: lib.n, k: lib.k, p: lib.p, est: false, type: lib.type ?? 'veg' }], at: cur.at ?? d.min, skip: false } }, openMeal: mid });
+      toast(`Added ${fd!.n.toLowerCase()} to ${meal.n.toLowerCase()}. Coach sees what changed`, { undo: () => set({ meals: prev }) });
+    })();
+    close();
+  };
   const alt = () => {
     const prev = d.meals;
     close();
@@ -177,8 +191,17 @@ export default function FoodDetail() {
       </ScrollView>
       <LinearGradient colors={[isDark ? 'rgba(14,17,22,0)' : 'rgba(245,247,250,0)', c.bg]} locations={[0, 0.3]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 16) + 10, flexDirection: 'row', gap: 8 }}>
-        <Button kind="secondary" label={extra ? 'Remove' : fd.repl ? 'Back to planned' : 'Swap'} onPress={alt} style={{ flex: 1, height: 54 }} />
-        <Button label={extra ? 'Done' : fd.eaten ? 'Mark as not eaten' : 'Mark as eaten'} onPress={main} style={{ flex: 1.3, height: 54 }} />
+        {lib ? (
+          <>
+            <Button kind="secondary" label="Close" onPress={close} style={{ flex: 1, height: 54 }} />
+            <Button label={`Add to ${meal.n.toLowerCase()}`} onPress={addLib} style={{ flex: 1.3, height: 54 }} />
+          </>
+        ) : (
+          <>
+            <Button kind="secondary" label={extra ? 'Remove' : fd.repl ? 'Back to planned' : 'Swap'} onPress={alt} style={{ flex: 1, height: 54 }} />
+            <Button label={extra ? 'Done' : fd.eaten ? 'Mark as not eaten' : 'Mark as eaten'} onPress={main} style={{ flex: 1.3, height: 54 }} />
+          </>
+        )}
       </LinearGradient>
     </View>
   );

@@ -124,9 +124,9 @@ export default function FoodLibrary() {
           return (
             <React.Fragment key={f.n}>
             {newHead ? <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.base, color: c.muted, paddingTop: i === 0 ? 0 : 12, paddingHorizontal: 4 }}>{head}</Txt> : null}
-            <FoodCard state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} checkLabel={f.n}
+            <FoodCard state="todo" solid checked={on} name={name} type={f.type ?? 'veg'} kcal={`${k} kcal`} macros={macros} onPress={tog} onCheck={tog} onHold={() => { haptic.medium(); router.push({ pathname: '/food', params: { mid: mealId, cat: f.n } }); }} checkLabel={f.n}
               amount={qty ? <AmountStepper text={amountText} unit={qty.unit} onLess={() => go(cur - step)} onMore={() => go(cur + step)} lessDisabled={cur <= step} moreDisabled={cur >= max} accessibilityLabel={`Amount ${amountText}`} /> : undefined}
-              label={`${f.n}${why ? `. ${why}` : ''}`} />
+              label={`${f.n}${why ? `. ${why}` : ''}. Tap to pick, hold for details`} />
             </React.Fragment>
           );
         })}
