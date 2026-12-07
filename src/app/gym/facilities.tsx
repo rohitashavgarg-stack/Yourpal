@@ -3,6 +3,7 @@ import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { illustrationFor, photoFor } from '@/features/facilities/photos';
 import { router } from 'expo-router';
+import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { ChevronRight, ChevronUp, Clock, Navigation, SlidersHorizontal, Users } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { font, fontSizes, radii } from '@/design-system/tokens';
@@ -190,13 +191,15 @@ function BookingsBar() {
   const f = FACILITIES.find((x) => x.id === b.facility);
   return (
     <Pressy accessibilityRole="button" accessibilityLabel="Your bookings" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })}
-      style={{ minHeight: 64, borderRadius: radii.xl, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
-      <GlassBackdrop radius={radii.xl} frost={40} tint={`${c.surface}D9`} />
+      style={{ borderRadius: radii.card, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}26`, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 16 }}>
+      <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
+      <View style={{ zIndex: 2 }}>{f ? <FacilityTile f={f} size={52} /> : null}</View>
       <View style={{ flex: 1, gap: 2, zIndex: 2 }}>
-        <Txt style={{ fontFamily: font.semibold }}>{`Your bookings · ${bookings.length}`}</Txt>
-        <Txt v="caption" muted numberOfLines={1}>{`Next: ${f?.name} · ${unitName(f!, b.unit)} · ${dayLabel(b.dayOffset)} ${clock(b.start)}`}</Txt>
+        <Txt v="caption" muted>{bookings.length > 1 ? `Next booking · ${bookings.length} upcoming` : 'Next booking'}</Txt>
+        <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{`${f?.name} · ${unitName(f!, b.unit)}`}</Txt>
+        <Txt v="caption" numberOfLines={1} style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)}`}</Txt>
       </View>
-      <View style={{ zIndex: 2 }}><ChevronUp size={20} color={c.ink} /></View>
+      <View style={{ zIndex: 2 }}><ChevronUp size={20} color={c.muted} /></View>
     </Pressy>
   );
 }
