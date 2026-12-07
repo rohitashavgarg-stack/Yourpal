@@ -151,12 +151,15 @@ function ChartBar({ h, w, color, dim }: { h: number; w: number; color: string; d
   return <Animated.View style={[{ width: w, borderRadius: Math.min(6, w / 2), backgroundColor: color, opacity: dim ? 0.4 : 1 }, a]} />;
 }
 
-export function TrendChart({ t, unit, height = 170, onSwipe, color }: { t: Trend; unit: string; height?: number; onSwipe?: (dir: 1 | -1) => void; color?: string }) {
+export function TrendChart({ t, unit, height = 170, onSwipe, color, sel: selProp, onSel }: { t: Trend; unit: string; height?: number; onSwipe?: (dir: 1 | -1) => void; color?: string; sel?: number | null; onSel?: (i: number | null) => void }) {
   const { c } = useTheme();
   const col = color ?? c.accent;
   const [w, setW] = useState(0);
-  const [sel, setSel] = useState<number | null>(null);
-  useEffect(() => setSel(null), [t.key]);
+  const [own, setOwn] = useState<number | null>(null);
+  const controlled = onSel != null; // the page shows the selected value in its big number, so the chart keeps no caption of its own
+  const sel = controlled ? (selProp ?? null) : own;
+  const setSel = controlled ? onSel! : setOwn;
+  useEffect(() => setSel(null), [t.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = t.buckets.length;
   const nums = t.vals.filter((v): v is number => v != null);
   const max = Math.max(t.goal ?? 0, ...nums, 1);
@@ -167,7 +170,7 @@ export function TrendChart({ t, unit, height = 170, onSwipe, color }: { t: Trend
   const swipe = Gesture.Pan().runOnJS(true).activeOffsetX([-16, 16]).failOffsetY([-14, 14])
     .onEnd((e) => { if (!onSwipe) return; if (e.translationX < -50) onSwipe(1); else if (e.translationX > 50) onSwipe(-1); });
 
-  const selText = sel != null && t.vals[sel] != null ? `${t.buckets[sel].sub} · ${t.fmt(t.vals[sel] as number)}${unit}` : t.kind === 'bars' ? 'Tap a bar for details · swipe for other periods' : 'Tap the line for details · swipe for other periods';
+  const selText = sel != null && t.vals[sel] != null ? `${t.buckets[sel].sub} · ${t.fmt(t.vals[sel] as number)}${unit}` : t.kind === 'bars' ? 'Tap a bar to see that day' : 'Tap the line to see that point';
 
   let body: React.ReactNode = null;
   if (w > 0 && t.hasData) {
@@ -209,7 +212,7 @@ export function TrendChart({ t, unit, height = 170, onSwipe, color }: { t: Trend
   return (
     <GestureDetector gesture={swipe}>
       <View collapsable={false} accessible={false} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ gap: 6 }}>
-        <Txt accessibilityLiveRegion="polite" v="caption" style={{ minHeight: 18, color: sel != null ? c.ink : c.muted, fontFamily: sel != null ? font.semibold : font.regular }}>{selText}</Txt>
+        {!controlled && <Txt accessibilityLiveRegion="polite" v="caption" style={{ minHeight: 18, color: sel != null ? c.ink : c.muted, fontFamily: sel != null ? font.semibold : font.regular }}>{selText}</Txt>}
         <FadeIn key={t.key} style={{ minHeight: height - 26 }}>
           {!t.hasData ? <View style={{ height: chartH, alignItems: 'center', justifyContent: 'center' }}><Txt muted style={{ textAlign: 'center' }}>{t.empty}</Txt></View> : body}
         </FadeIn>
