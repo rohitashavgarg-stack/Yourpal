@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import type { ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
-import { Beef, Camera, Check, ChevronDown, Egg, Leaf, Pencil, Plus, Sprout, Trash2, X } from '@/lib/icons';
+import { Beef, Check, ChevronDown, Egg, Leaf, Pencil, Plus, Sprout, Trash2, X } from '@/lib/icons';
 import { ProgressiveBlur } from '@/components/Glass';
 import { Field, Pressy, Row, Txt } from '@/components/ui';
 import { Button, IconButton } from '@/design-system/primitives/Button';
@@ -35,30 +35,10 @@ function Label({ children }: { children: React.ReactNode }) {
 }
 
 // the unit of a quantity: a field that opens a bottom sheet of units on the page; inside a sheet the units show as chips
-function UnitSheet({ value, options, onPick, label }: { value: string; options: string[]; onPick: (u: string) => void; label: string }) {
-  const { c } = useTheme();
-  const { closeSheet } = useOverlay();
-  return (
-    <View style={{ gap: 8 }}>
-      <Txt accessibilityRole="header" v="title">{label}</Txt>
-      {options.map((o, i) => {
-        const on = o === value;
-        return (
-          <Pressy key={o} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={o} onPress={() => { haptic.tick(); closeSheet(() => onPick(o)); }} scaleTo={0.985} style={{ borderBottomWidth: i < options.length - 1 ? 1 : 0, borderBottomColor: c.line }}>
-            <Row style={{ minHeight: 56, gap: 12 }}>
-              <Txt style={{ flex: 1, fontFamily: on ? font.semibold : font.regular, fontSize: fontSizes.basePlus }}>{o}</Txt>
-              <View style={{ width: 20 }}>{on ? <Check size={18} color={c.accentText} /> : null}</View>
-            </Row>
-          </Pressy>
-        );
-      })}
-    </View>
-  );
-}
-
 function UnitPick({ value, options, onChange, label, inline }: { value: string; options: string[]; onChange: (u: string) => void; label: string; inline?: boolean }) {
   const { c } = useTheme();
-  const { openSheet } = useOverlay();
+  const { openMenu } = useOverlay();
+  const box = React.useRef<ViewInstance>(null);
   if (inline) {
     return (
       <View accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -70,13 +50,19 @@ function UnitPick({ value, options, onChange, label, inline }: { value: string; 
       </View>
     );
   }
+  const open = () => box.current?.measureInWindow((x, y, w, h) => {
+    haptic.tick();
+    openMenu({ plain: true, anchor: { x, y, w, h }, preview: null, label, items: options.map((o) => ({ label: o, icon: (col: string) => (o === value ? <Check size={20} color={col} /> : null), onPress: () => onChange(o) })) });
+  });
   return (
-    <Pressy accessibilityRole="button" accessibilityLabel={`${label}: ${value}. Change`} onPress={() => { haptic.tick(); openSheet(<UnitSheet label={label} value={value} options={options} onPick={onChange} />, { label }); }} scaleTo={0.98}>
+    <View ref={box} collapsable={false}>
+    <Pressy accessibilityRole="button" accessibilityLabel={`${label}: ${value}. Change`} onPress={open} scaleTo={0.98}>
       <View style={{ minWidth: 130, height: 56, borderRadius: radii.xl, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.basePlus }}>{value}</Txt>
         <ChevronDown size={18} color={c.muted} />
       </View>
     </Pressy>
+    </View>
   );
 }
 
@@ -186,21 +172,13 @@ export default function FoodNew() {
   const [fiber, setFiber] = useState('');
   const [micros, setMicros] = useState<Micro[]>([]);
   const [ings, setIngs] = useState<Ingredient[]>([]);
-  const [photo, setPhoto] = useState<string | undefined>();
   const ok = name.trim().length > 1 && num(qty) > 0 && num(kcal) > 0;
   const netG = ings.filter((i) => i.unit === 'Grams').reduce((a, i) => a + num(i.qty), 0);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/food-library'));
 
-  const takePhoto = async () => {
-    try {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      const res = perm.granted ? await ImagePicker.launchCameraAsync({ quality: 0.7 }) : await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
-      if (!res.canceled && res.assets[0]) setPhoto(res.assets[0].uri);
-    } catch { toast('The camera could not open'); }
-  };
   const save = () => {
     haptic.success();
-    const v = { name: name.trim(), qty: qty.trim(), unit, diet, kcal: Math.round(num(kcal)), protein: num(protein), fat: num(fat), carbs: num(carbs), fiber: num(fiber), ingredients: ings, micros, photo };
+    const v = { name: name.trim(), qty: qty.trim(), unit, diet, kcal: Math.round(num(kcal)), protein: num(protein), fat: num(fat), carbs: num(carbs), fiber: num(fiber), ingredients: ings, micros };
     createFood(v);
     toast(`${v.name} added to your library`);
     close();
@@ -224,15 +202,6 @@ export default function FoodNew() {
       </Row>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 36, paddingTop: insets.top + 68, paddingBottom: insets.bottom + 120 }}>
-        <Pressy accessibilityRole="button" accessibilityLabel={photo ? 'Retake the food photo' : 'Take a photo of the food'} onPress={takePhoto} scaleTo={0.99}
-          style={{ height: 172, borderRadius: radii.card, overflow: 'hidden', backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
-          {photo ? <Image source={{ uri: photo }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
-          <Row style={{ height: 44, borderRadius: round(44), paddingHorizontal: 18, gap: 8, backgroundColor: c.surface3 }}>
-            <Camera size={18} color={c.ink} />
-            <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.base }}>{photo ? 'Retake' : 'Take photo'}</Txt>
-          </Row>
-        </Pressy>
-
         <View style={{ gap: 20 }}>
         <View><Label>Food name</Label><Field style={NM} value={name} onChangeText={setName} placeholder="Enter food name" accessibilityLabel="Food name" /></View>
 

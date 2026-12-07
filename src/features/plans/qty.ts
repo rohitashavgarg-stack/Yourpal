@@ -38,8 +38,22 @@ export function splitFood(it: { kind: string; swapped: boolean; n: string; baseN
 
 // About how many grams one of a unit weighs, to show beside "1 bowl". An estimate: the real weight depends on the food.
 const UNIT_G: Record<string, number> = { g: 1, ml: 1, katori: 150, bowl: 250, cup: 240, plate: 250, glass: 250, tbsp: 15, tsp: 5, roti: 40, slice: 30 };
-export function gramsText(n: number, unit: string): string {
-  const per = UNIT_G[unit] ?? 0;
+// About how much one piece of a food weighs, for amounts counted in pieces ("5 pcs" of almonds).
+const PIECE_G: [RegExp, number][] = [[/almond/i, 1.2], [/cashew/i, 1.5], [/walnut/i, 4], [/egg/i, 50], [/banana/i, 120], [/apple/i, 180], [/idli/i, 40], [/dosa/i, 80], [/roti|chapati|phulka/i, 40], [/paratha/i, 80], [/biscuit|cookie/i, 10], [/date/i, 8]];
+export function gramsText(n: number, unit: string, food?: string): string {
+  let per = UNIT_G[unit] ?? 0;
+  if (!per && (unit === '' || unit === 'pcs' || unit === 'pc' || unit === 'piece') && food) per = PIECE_G.find(([re]) => re.test(food))?.[1] ?? 0;
   if (!per || unit === 'g' || unit === 'ml') return '';
-  return `about ${Math.round((n * per) / 5) * 5} g`;
+  const g = n * per;
+  return `≈ ${g < 20 ? Math.round(g) : Math.round(g / 5) * 5} g`;
+}
+
+// "Banana, 1" -> "1 banana"; "Masala chai, 1 cup" -> "1 cup masala chai": a food with how much of it
+export function foodWithAmount(n: string): string {
+  const i = n.lastIndexOf(', ');
+  if (i < 0) return n.trim().toLowerCase();
+  const q = parseQty(n.slice(i + 2));
+  const name = n.slice(0, i).trim().toLowerCase();
+  if (!q) return name;
+  return `${fmtNum(q.n)} ${q.unit && q.unit !== 'pcs' ? q.unit + ' ' : ''}${name}`;
 }
