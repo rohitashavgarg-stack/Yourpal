@@ -123,9 +123,9 @@ export function useClubMemberships(): ClubMembership[] {
     payments: [pay('p9', 'INV-2026-0301', 'Club Gold', '1 Sep 2026', 6000, 'UPI')],
     facilities: ['pool', 'tabletennis', 'badminton'],
     perFacility: {
-      pool: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 7, dailyCap: 1, weeklyCap: 4, lastMinuteMinutes: 60, freeCancelMinutes: 120 },
+      pool: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 7, dailyCap: 1, weeklyCap: 4, lastMinuteMinutes: 60, freeCancelMinutes: 120, sessions: 24 },
       tabletennis: { slotMinutes: 45, bookingType: 'Private', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 30, freeCancelMinutes: 120 },
-      badminton: { slotMinutes: 60, bookingType: 'Private', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 60, freeCancelMinutes: 240 },
+      badminton: { slotMinutes: 60, bookingType: 'Private', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 60, freeCancelMinutes: 240, sessions: 12 },
     },
   };
   return [gold];
