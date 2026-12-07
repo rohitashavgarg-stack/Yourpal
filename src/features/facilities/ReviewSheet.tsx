@@ -45,7 +45,7 @@ export function ReviewSheet({ f, caps, planName, dayOffset, start, end, unit, da
       <Txt v="title" accessibilityRole="header">Review booking</Txt>
       <View style={{ gap: 16, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <FacilityTile f={f} size={56} />
+          <FacilityTile f={f} unit={unit} size={56} />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{`${f.name} · ${unitName(f, unit)}`}</Txt>
             <Txt v="caption" muted>{caps.bookingType === 'Private' ? `Private: the ${f.unit} is yours` : 'Shared: you join other members'}</Txt>
