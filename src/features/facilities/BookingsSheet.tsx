@@ -5,11 +5,12 @@ import { Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useTheme } from '@/theme/ThemeProvider';
 import { font, fontSizes, radii } from '@/design-system/tokens';
+import { Pill } from '@/design-system/primitives/Pill';
 import { Button } from '@/design-system/primitives/Button';
 import { Clock } from '@/lib/icons';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { accessFor, facilityById, minutesLabel } from '@/features/facilities/data';
-import { cancelBooking, cancelCutoff, dayLabel, useBookings, type Booking } from '@/features/facilities/bookings';
+import { cancelBooking, cancelCutoff, dayLabel, useBookings, usePastBookings, type Booking, type PastBooking } from '@/features/facilities/bookings';
 import { clock, unitName } from '@/features/facilities/slots';
 import { useClubMemberships } from '@/features/gym/memberships';
 
@@ -56,17 +57,39 @@ function Row({ b }: { b: Booking }) {
   );
 }
 
-/** Every upcoming booking with its cancel rule, Change time and Cancel. */
+function PastRow({ b }: { b: PastBooking }) {
+  const { c, s } = useTheme();
+  const f = facilityById(b.facility)!;
+  const label = b.status === 'attended' ? 'Visited' : b.status === 'cancelled' ? 'Cancelled' : 'Missed';
+  const color = b.status === 'attended' ? c.muted : b.status === 'missed' ? s.warning.fg : c.muted;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine }}>
+      <FacilityTile f={f} unit={b.unit} size={48} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{`${f.name} · ${unitName(f, b.unit)}`}</Txt>
+        <Txt v="caption" muted>{`${dayLabel(b.dayOffset)} · ${clock(b.start)} – ${clock(b.end)}`}</Txt>
+      </View>
+      <Txt v="caption" style={{ color, fontFamily: font.medium }}>{label}</Txt>
+    </View>
+  );
+}
+
+/** Upcoming bookings with their cancel rule, Change time and Cancel; and the past ones: visited, cancelled, missed. */
 export function BookingsSheet() {
   const bookings = useBookings();
+  const past = usePastBookings();
+  const [tab, setTab] = useState<'up' | 'past'>('up');
   const { closeSheet } = useOverlay();
   return (
     <>
-      <View style={{ gap: 2 }}>
-        <Txt v="title" accessibilityRole="header">Your bookings</Txt>
-        {bookings.length > 0 ? <Txt v="caption" muted>{`${bookings.length} upcoming`}</Txt> : null}
+      <Txt v="title" accessibilityRole="header">Your bookings</Txt>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Pill label={`Upcoming (${bookings.length})`} on={tab === 'up'} onPress={() => setTab('up')} />
+        <Pill label={`Past (${past.length})`} on={tab === 'past'} onPress={() => setTab('past')} />
       </View>
-      {bookings.length === 0 ? <Txt muted>You have no upcoming bookings.</Txt> : bookings.map((b) => <Row key={b.id} b={b} />)}
+      {tab === 'up'
+        ? (bookings.length === 0 ? <Txt muted>You have no upcoming bookings.</Txt> : bookings.map((b) => <Row key={b.id} b={b} />))
+        : (past.length === 0 ? <Txt muted>No past bookings yet.</Txt> : past.map((b) => <PastRow key={b.id} b={b} />))}
       <Button kind="surface" label="Close" onPress={() => closeSheet()} />
     </>
   );

@@ -21,7 +21,7 @@ export function ReviewSheet({ f, caps, planName, dayOffset, start, end, unit, da
   const sessionTitle = replaceId ? 'No extra session' : sessionsTotal == null ? 'Unlimited sessions' : '1 session will be used';
   const sessionSub = replaceId ? 'You are moving this booking' : sessionsTotal == null ? 'Your plan has no session limit' : `${sessionsAfter ?? 0} of ${sessionsTotal} left after this`;
   const confirm = () => {
-    if (replaceId) cancelBooking(replaceId);
+    if (replaceId) cancelBooking(replaceId, { moving: true });
     const id = addBooking({ facility: f.id, unit, dayOffset, start, end });
     closeSheet();
     router.replace({ pathname: '/gym/booking-confirmed', params: { id, ...(replaceId ? { moved: '1' } : null) } });
