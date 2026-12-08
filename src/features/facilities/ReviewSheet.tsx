@@ -35,9 +35,9 @@ export function ReviewSheet({ f, caps, planName, dayOffset, start, end, unit, da
       </View>
     </View>
   );
-  const left = (k: string, v: string) => (
+  const left = (k: string, hl: string, v: string) => (
     <View style={{ flex: 1, gap: 2, paddingVertical: 12, paddingHorizontal: 14, borderRadius: radii.md, borderWidth: 1, borderColor: c.chipLine }}>
-      <Txt v="caption" muted>{k}</Txt>
+      <Txt v="caption" muted accessibilityLabel={`${k} ${hl}`}>{k} <Txt v="caption" style={{ fontFamily: font.semibold, color: c.ink }}>{hl}</Txt></Txt>
       <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.lg }}>{v}</Txt>
     </View>
   );
@@ -58,8 +58,8 @@ export function ReviewSheet({ f, caps, planName, dayOffset, start, end, unit, da
         {line(<Ticket size={18} color={c.ink} />, sessionTitle, sessionSub)}
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {left('Bookings left today', String(dayLeft))}
-        {left('Bookings left this week', `${weekLeft} of ${caps.weeklyCap}`)}
+        {left('Bookings left', 'today', String(dayLeft))}
+        {left('Bookings left', 'this week', `${weekLeft} of ${caps.weeklyCap}`)}
       </View>
       <View style={{ gap: 4, padding: 12, borderRadius: radii.md, backgroundColor: s.warning.bg }}>
         <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: s.warning.fg }}>{cut.any ? 'Free to cancel any time' : cut.late ? 'This slot is inside the free-cancel window' : `Free to cancel until ${cut.label}`}</Txt>

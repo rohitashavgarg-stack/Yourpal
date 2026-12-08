@@ -6,6 +6,7 @@ const PHOTOS: Partial<Record<FacilityId, ImageSourcePropType[]>> = {
   pool: [require('../../../assets/facilities/pool-1.webp'), require('../../../assets/facilities/pool-2.webp'), require('../../../assets/facilities/pool-3.webp')],
   tabletennis: [require('../../../assets/facilities/tt-1.webp'), require('../../../assets/facilities/tt-2.webp')],
   badminton: [require('../../../assets/facilities/court-1.webp'), require('../../../assets/facilities/court-2.png')],
+  cafe: [require('../../../assets/facilities/cafe-1.webp'), require('../../../assets/facilities/cafe-2.webp'), require('../../../assets/facilities/cafe-3.webp'), require('../../../assets/facilities/cafe-4.webp')],
 };
 
 // The 3D illustration shown in the corner of each facility's card.
@@ -31,6 +32,7 @@ const HEROES: Partial<Record<FacilityId, ImageSourcePropType>> = {
   pool: require('../../../assets/facilities/pool-hero.webp'),
   tabletennis: require('../../../assets/facilities/tt-hero.webp'),
   badminton: require('../../../assets/facilities/badminton-hero.webp'),
+  cafe: require('../../../assets/facilities/cafe-1.webp'),
 };
 export const heroFor = (id: FacilityId): ImageSourcePropType | undefined => HEROES[id];
 

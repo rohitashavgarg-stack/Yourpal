@@ -17,20 +17,21 @@ import { clock, unitName } from '@/features/facilities/slots';
 import { useClubMemberships } from '@/features/gym/memberships';
 
 function Row({ b }: { b: Booking }) {
-  const { c, s } = useTheme();
-  const { closeSheet, toast } = useOverlay();
+  const { c } = useTheme();
+  const { closeSheet, toast, openDialog } = useOverlay();
   const plans = useClubMemberships();
   const f = facilityById(b.facility)!;
   const caps = accessFor(b.facility, plans).caps;
   const cut = cancelCutoff(b.dayOffset, b.start, caps?.freeCancelMinutes ?? 0);
   const unlimited = caps?.sessions == null;
-  const [sure, setSure] = useState(false); // a late cancel asks once more: it uses the session
   const text = cut.any ? 'Free to cancel any time' : cut.late ? 'Past the free-cancel time. Cancelling uses the session' : `Free to cancel until ${cut.label}`;
-  const cancel = () => {
-    if (cut.late && !sure) { setSure(true); return; }
-    cancelBooking(b.id, { late: cut.late });
-    toast(unlimited ? 'Booking cancelled' : cut.late ? 'Booking cancelled. The session was used' : 'Booking cancelled. Your session is back');
-  };
+  // Cancelling always asks first, in a pop-up that says what happens to the session.
+  const cancel = () => openDialog({
+    title: 'Cancel this booking?',
+    body: `${f.name} · ${unitName(f, b.unit)}, ${dayLabel(b.dayOffset)} ${clock(b.start)}. ${unlimited ? 'The slot goes back to other members.' : cut.late ? 'It is past the free-cancel time, so this uses your session and it will not come back.' : 'Your session comes back to you.'}`,
+    confirmLabel: 'Yes, cancel booking', cancelLabel: 'Keep booking', destructive: true,
+    onConfirm: () => { cancelBooking(b.id, { late: cut.late }); toast(unlimited ? 'Booking cancelled' : cut.late ? 'Booking cancelled. The session was used' : 'Booking cancelled. Your session is back'); },
+  });
   return (
     <View style={{ borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
@@ -41,25 +42,16 @@ function Row({ b }: { b: Booking }) {
           {caps ? <Txt v="caption" muted>{`${caps.bookingType} · ${minutesLabel(caps.slotMinutes)}`}</Txt> : null}
         </View>
       </View>
-      {sure ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: s.warning.bg }}>
-          <Clock size={14} color={s.warning.fg} />
-          <Txt v="caption" style={{ flex: 1, color: s.warning.fg }}>Cancelling now uses your session. It will not come back.</Txt>
-        </View>
-      ) : (
-        <LinearGradient colors={[c.heroFrom, `${c.heroFrom}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14 }}>
-          <Clock size={15} color={onDark.text} />
-          <Txt v="caption" style={{ flex: 1, color: onDark.text, fontFamily: font.medium }}>{text}</Txt>
-        </LinearGradient>
-      )}
+      <LinearGradient colors={[c.heroFrom, `${c.heroFrom}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14 }}>
+        <Clock size={15} color={onDark.text} />
+        <Txt v="caption" style={{ flex: 1, color: onDark.text, fontFamily: font.medium }}>{text}</Txt>
+      </LinearGradient>
       <View style={{ flexDirection: 'row', gap: 10, padding: 14 }}>
         <View style={{ flex: 1 }}>
-          {sure
-            ? <Button kind="surface" size="medium" label="Keep booking" onPress={() => setSure(false)} />
-            : <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />}
+          <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button kind="warn" size="medium" label={sure ? 'Cancel anyway' : 'Cancel booking'} onPress={cancel} />
+          <Button kind="warn" size="medium" label="Cancel booking" onPress={cancel} />
         </View>
       </View>
     </View>

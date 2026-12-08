@@ -9,7 +9,7 @@ import { fontSizes, radii } from '@/design-system/tokens';
 import { Button } from '@/design-system/primitives/Button';
 import { GlassBackdrop } from '@/design-system/primitives/Glass';
 import { Pressy } from '@/design-system/primitives/Pressy';
-import { Check } from '@/lib/icons';
+import { Check, Eye } from '@/lib/icons';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { facilityById, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { unitInfo } from '@/features/facilities/about';
@@ -34,7 +34,7 @@ type Cell = 'available' | 'few' | 'full' | 'yours' | 'unavailable' | 'past';
 // With Any, the free courts (or pools, or tables) at that time are listed to choose from. The plan's rules set how far ahead, how many a day and a week, and how many sessions in all.
 export default function FacilitySlotsScreen() {
   const { c } = useTheme();
-  const { openSheet } = useOverlay();
+  const { openSheet, toast } = useOverlay();
   const { id, unit: unitP, start: startP, replace: replaceP, day: dayP } = useLocalSearchParams<{ id?: string; unit?: string; start?: string; replace?: string; day?: string }>();
   const f = facilityById(id);
   const a = useFacilityAccess((f?.id ?? 'pool') as FacilityId);
@@ -75,7 +75,8 @@ export default function FacilitySlotsScreen() {
   const dayFull = dayUsed >= caps.dailyCap;
   const weekFull = weekUsed >= caps.weeklyCap;
   const noSessions = sess.left === 0 && !replaceP; // changing a booking gives its session back first
-  const blocked = dayFull || weekFull || noSessions;
+  const viewOnly = a.included && !a.canBook; // the plan includes it but the gym books for the member: the times are for looking at
+  const blocked = !viewOnly && (dayFull || weekFull || noSessions);
   const shared = caps.bookingType === 'Shared';
   const ok = !!picked && !blocked;
   const monthOf = (d: number) => { const dt = new Date(); dt.setDate(dt.getDate() + d); return dt.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase(); };
@@ -94,13 +95,13 @@ export default function FacilitySlotsScreen() {
   };
 
   const timeCard = (t: { start: number; cell: Cell; open: DaySlot[] }) => {
-    const on = pick === t.start && (t.cell === 'available' || t.cell === 'few');
+    const on = !viewOnly && pick === t.start && (t.cell === 'available' || t.cell === 'few');
     const selectable = t.cell === 'available' || t.cell === 'few';
     const sub = on ? 'Selected' : t.cell === 'available' ? (t.open.length > 1 ? `${t.open.length} ${unitsWord(t.open.length)} free` : 'Available') : t.cell === 'few' ? 'Few spots left' : t.cell === 'full' ? 'Full' : t.cell === 'yours' ? 'Your booking' : t.cell === 'unavailable' ? 'Unavailable' : 'Past';
     const subColor = on || t.cell === 'yours' ? c.accentText : c.muted; // availability is told by the words, all in grey
     const dim = t.cell === 'past' ? 0.45 : t.cell === 'unavailable' ? 0.7 : 1;
     return (
-      <Pressy key={t.start} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !selectable }} accessibilityLabel={`${range(t.start, t.start + caps.slotMinutes)}, ${sub}`} onPress={() => setPick(t.start)} disabled={!selectable || blocked}
+      <Pressy key={t.start} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !selectable }} accessibilityLabel={`${range(t.start, t.start + caps.slotMinutes)}, ${sub}`} onPress={() => { if (viewOnly) { toast('Ask the front desk to book this time'); return; } setPick(t.start); }} disabled={!selectable || blocked}
         style={{ flexBasis: '47%', flexGrow: 1, minHeight: 64, borderRadius: radii.md, borderWidth: 1, borderStyle: t.cell === 'unavailable' ? 'dashed' : 'solid', alignItems: 'center', justifyContent: 'center', gap: 2, opacity: selectable && blocked ? 0.5 : dim,
           borderColor: on || t.cell === 'yours' ? c.accentText : c.chipLine, backgroundColor: on || t.cell === 'yours' ? c.accentSoft : t.cell === 'full' || t.cell === 'unavailable' ? c.surface2 : undefined }}>
         <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: on || t.cell === 'yours' ? c.accentText : selectable || t.cell === 'past' ? c.ink : c.muted }}>{range(t.start, t.start + caps.slotMinutes)}</Text>
@@ -145,7 +146,16 @@ export default function FacilitySlotsScreen() {
       sessionsTotal={sess.total} sessionsAfter={sess.left == null ? undefined : replaceP ? sess.left : Math.max(0, sess.left - 1)} />, { label: 'Review booking' });
   };
 
-  const bar = (
+  const bar = viewOnly ? (
+    <View style={{ borderRadius: radii.card, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}26`, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
+      <View style={{ zIndex: 2 }}><Eye size={20} color={c.accentText} /></View>
+      <View style={{ flex: 1, zIndex: 2 }}>
+        <Txt style={{ fontFamily: font.semibold }}>Book at the front desk</Txt>
+        <Txt v="caption" muted>Found a time? Tell them and they will book it for you.</Txt>
+      </View>
+    </View>
+  ) : (
     <View style={{ borderRadius: radii.card, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}26`, paddingLeft: 20, paddingRight: 8, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
       <View style={{ flex: 1, zIndex: 2 }}>
@@ -175,7 +185,7 @@ export default function FacilitySlotsScreen() {
       {times.length === 0 ? <Hint>There are no slots on this day.</Hint> : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{times.map(timeCard)}</View>
       )}
-      {pick != null && open.length > 0 ? unitsSection : null}
+      {!viewOnly && pick != null && open.length > 0 ? unitsSection : null}
     </SubPage>
   );
 }
