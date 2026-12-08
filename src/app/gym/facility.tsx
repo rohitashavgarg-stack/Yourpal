@@ -11,9 +11,11 @@ import { GlassBackdrop } from '@/design-system/primitives/Glass';
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { useOverlay } from '@/components/Overlay';
-import { X, Armchair, CalendarCheck, CalendarClock, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Trophy, Users, Wind } from '@/lib/icons';
+import { X, Armchair, CalendarCheck, CircleCheck, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Trophy, Users, Wind } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
-import { facilityById, minutesLabel, unitsLine, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
+import { useRequestFor } from '@/features/facilities/requests';
+import { RequestSheet } from '@/features/facilities/RequestSheet';
+import { facilityById, OFFER_CAPS, minutesLabel, unitsLine, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { useSessions } from '@/features/facilities/bookings';
 import { ABOUT, AMENITY_LABEL, type Amenity } from '@/features/facilities/about';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
@@ -56,15 +58,16 @@ const TILE = 168, TALL = 252, SHORT = 120, GAP = 12; // the gallery tiles at the
 export default function FacilityScreen() {
   const { c } = useTheme();
   const { toast, openSheet } = useOverlay();
-  const policy = (title: string, body: string) => openSheet(<><Txt v="title" accessibilityRole="header">{title}</Txt><Txt muted>{body}</Txt></>, { label: title });
   const { id, unit: unitP } = useLocalSearchParams<{ id?: string; unit?: string }>();
   const f = facilityById(id);
   const [viewer, setViewer] = useState<number | null>(null); // the photo shown full screen, if any
   const a = useFacilityAccess((f?.id ?? 'pool') as FacilityId);
+  const request = useRequestFor((f?.id ?? 'pool') as FacilityId);
   const sess = useSessions((f?.id ?? 'pool') as FacilityId, a.caps);
   if (!f) return <SubPage title="Facility" fallback="/gym/facilities"><Txt muted>This facility is not here any more.</Txt></SubPage>;
   const unit = unitP ? Number(unitP) : 0;
   const caps = a.caps;
+  const rules = caps ?? (f ? OFFER_CAPS[f.id] : undefined); // a facility not in the plan shows the usual rules, as what the member would get
   const about = ABOUT[f.id];
   // the photos for the strip at the top: the picked unit's first, then the wide photo and the rest, each once
   const shots = [...(unit ? [photoFor(f.id, unit)] : []), heroFor(f.id), ...photosOf(f.id)].filter((x, i, l): x is NonNullable<typeof x> => !!x && l.indexOf(x) === i);
@@ -95,10 +98,12 @@ export default function FacilityScreen() {
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
       <View style={{ flex: 1, zIndex: 2 }}>
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{unit ? unitName(f, unit) : f.name}</Txt>
-        <Txt v="caption" muted numberOfLines={1}>{caps ? `${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots` : 'Not in your plan'}</Txt>
+        <Txt v="caption" muted numberOfLines={1}>{caps ? (a.canBook ? `${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots` : 'Booked at the front desk') : request ? 'Request sent' : 'Not in your plan'}</Txt>
       </View>
       <View style={{ width: 168, zIndex: 2 }}>
-        <Button kind="glassPrimary" label="Book slots" disabled={!a.included} onPress={book} />
+        {a.included
+          ? <Button kind="glassPrimary" label={a.canBook ? 'Book slots' : 'View slots'} onPress={book} />
+          : <Button kind="glassPrimary" label={request ? 'Request sent' : 'Request to add'} disabled={!!request} onPress={() => openSheet(<RequestSheet f={f} />, { label: `Request ${f.name}` })} />}
       </View>
     </View>
   );
@@ -172,24 +177,25 @@ export default function FacilityScreen() {
         ))}
       </View>
 
-      {!a.included ? <Hint>Add a Club membership at the front desk to use this facility.</Hint> : null}
+      {!a.included ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.chipLine }}>
+          <View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{request ? <CircleCheck size={20} color={c.accentText} /> : <Lock size={20} color={c.accentText} />}</View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{request ? 'Request sent' : 'Not in your plan'}</Txt>
+            <Txt v="caption" muted>{request ? `${CLUB.name} will be in touch. You pay at the front desk.` : 'Ask the gym to add it to your plan.'}</Txt>
+          </View>
+        </View>
+      ) : null}
 
-      {caps ? (
+      {rules ? (
         <>
-          {heading("YOUR PLAN'S RULES")}
+          {heading(caps ? "YOUR PLAN'S RULES" : 'RULES ONCE ADDED')}
           <RowCard>
-            <InfoRow icon={Users} title="Booking type" value={caps.bookingType} />
-            <InfoRow icon={CalendarDays} title="Book up to" value={`${caps.advanceDays} days ahead`} />
-            <InfoRow icon={CalendarCheck} title="Bookings per day" value={String(caps.dailyCap)} />
-            <InfoRow icon={Repeat} title="Bookings per week" value={String(caps.weeklyCap)} />
-            <InfoRow icon={Hourglass} title="Last-minute limit" value={caps.lastMinuteMinutes === 0 ? 'None' : `${minutesLabel(caps.lastMinuteMinutes)} before`} />
-            <InfoRow icon={CalendarX} title="Free cancellation" value={caps.freeCancelMinutes === 0 ? 'Any time' : `${minutesLabel(caps.freeCancelMinutes)} before`} last />
-          </RowCard>
-
-          {heading('MORE')}
-          <RowCard>
-            <InfoRow icon={CalendarX} title="Cancellation policy" onPress={() => policy('Cancellation policy', caps.freeCancelMinutes === 0 ? 'You can cancel any time, free of charge.' : `Cancel free until ${minutesLabel(caps.freeCancelMinutes)} before the slot. After that you can still cancel, but the booking counts toward your daily and weekly limits.`)} />
-            <InfoRow icon={CalendarClock} title="Change a booking" onPress={() => policy('Change a booking', 'Open Your bookings on the Facilities page and tap Change time. Pick a new slot; the old one is released when you confirm.')} last />
+            <InfoRow icon={CalendarDays} title="Book up to" value={`${rules.advanceDays} days ahead`} />
+            <InfoRow icon={CalendarCheck} title="Bookings per day" value={String(rules.dailyCap)} />
+            <InfoRow icon={Repeat} title="Bookings per week" value={String(rules.weeklyCap)} />
+            <InfoRow icon={Hourglass} title="Last-minute limit" value={rules.lastMinuteMinutes === 0 ? 'None' : `${minutesLabel(rules.lastMinuteMinutes)} before`} />
+            <InfoRow icon={CalendarX} title="Free cancellation" value={rules.freeCancelMinutes === 0 ? 'Any time' : `${minutesLabel(rules.freeCancelMinutes)} before`} last />
           </RowCard>
         </>
       ) : null}

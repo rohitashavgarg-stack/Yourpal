@@ -4,9 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { illustrationFor, photoFor } from '@/features/facilities/photos';
 import { router } from 'expo-router';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
-import { CalendarClock, ChevronRight, ChevronUp, Clock, Navigation, Users } from '@/lib/icons';
+import { CalendarClock, ChevronRight, CircleCheck, Lock, Ticket, ChevronUp, Clock, Navigation, Users } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
-import { font, fontSizes, radii } from '@/design-system/tokens';
+import { font, fontSizes, radii, round } from '@/design-system/tokens';
 import { Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -17,13 +17,15 @@ import { Card } from '@/design-system/primitives/Card';
 import { GlassBackdrop, ProgressiveBlur } from '@/design-system/primitives/Glass';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hint, SubPage } from '@/features/progress/parts';
-import { FACILITIES, accessFor, minutesLabel, type Facility, type FacilityCaps, type FacilityId } from '@/features/facilities/data';
+import { FACILITIES, accessFor, minutesLabel, unitsLine, type Facility, type FacilityCaps, type FacilityId } from '@/features/facilities/data';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
 import { SlotChip } from '@/features/facilities/SlotChip';
 import { BookingsSheet } from '@/features/facilities/BookingsSheet';
 import { dayLabel, useBookings } from '@/features/facilities/bookings';
 import { bookedIn, clock, nextOpen, slotsFor, unitName, type Slot } from '@/features/facilities/slots';
 import { useClubMemberships } from '@/features/gym/memberships';
+import { ABOUT } from '@/features/facilities/about';
+import { useRequestFor } from '@/features/facilities/requests';
 
 const open = (id: string, extra?: Record<string, string>) => router.push({ pathname: '/gym/facility', params: { id, ...extra } });
 const openSlots = (id: string, extra?: Record<string, string>) => router.push({ pathname: '/gym/facility-slots', params: { id, ...extra } });
@@ -84,6 +86,42 @@ function FacilityCard({ f, caps, onViewAll, full }: { f: Facility; caps: Facilit
         <ChevronRight size={18} color={c.ink} />
       </Pressy>
     </Card>
+  );
+}
+
+// A facility the member's plan does not include: the same card as the ones above, but quiet, with a lock. It opens the facility's page, where it can be requested.
+function LockedCard({ f }: { f: Facility }) {
+  const { c } = useTheme();
+  const req = useRequestFor(f.id);
+  const art = illustrationFor(f.id);
+  const photo = photoFor(f.id, 1);
+  const about = ABOUT[f.id];
+  return (
+    <Pressy accessibilityRole="button" accessibilityLabel={`${f.name}, not in your plan. ${req ? 'Request sent' : 'See details'}`} onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })} scaleTo={0.98}
+      style={{ width: 248, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
+      {/* the photo, with the lock in its corner (a tick once requested); the panel below rises over its bottom edge with rounded top corners */}
+      <View style={{ height: 150, alignItems: 'center', justifyContent: 'center' }}>
+        {photo ? <Image source={photo} accessibilityIgnoresInvertColors resizeMode="cover" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} />
+          : art ? <Image source={art} resizeMode="contain" pointerEvents="none" style={{ width: 130, height: 90, opacity: 0.6 }} /> : <FacilityIcon f={f} size={44} color={c.muted} />}
+        <View style={{ position: 'absolute', top: 10, left: 10, width: 32, height: 32, borderRadius: round(32), overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          <GlassBackdrop radius={16} frost={70} tint={`${c.ink}33`} />
+          <View style={{ zIndex: 2 }}>{req ? <CircleCheck size={15} color={c.ink} /> : <Lock size={15} color={c.ink} />}</View>
+        </View>
+      </View>
+      <View style={{ marginTop: -18, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, backgroundColor: c.cardLift, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 14, gap: 8 }}>
+        <Txt v="headline" numberOfLines={1} accessibilityRole="header">{f.name}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Fact icon={<FacilityIcon f={f} size={14} color={c.muted} />} label={unitsLine(f)} />
+          <View style={{ width: 1, height: 12, backgroundColor: c.muted, opacity: 0.5 }} />
+          <Fact icon={<Clock size={14} color={c.muted} />} label={about.hours.replace('Open daily ', '')} />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 2 }}>
+          <Ticket size={14} color={c.accentText} />
+          <Txt v="caption" numberOfLines={1} style={{ flex: 1, fontFamily: font.semibold, color: c.accentText }}>{req ? 'The gym will be in touch' : 'Request to add it to your plan'}</Txt>
+          <ChevronRight size={14} color={c.accentText} />
+        </View>
+      </View>
+    </Pressy>
   );
 }
 
@@ -209,17 +247,26 @@ export default function Facilities() {
   const insets = useSafeAreaInsets();
   const [facility, setFacility] = useState<FacilityId | 'all'>('all');
   const included = FACILITIES.filter((f) => accessFor(f.id, plans).included);
+  const locked = FACILITIES.filter((f) => !accessFor(f.id, plans).included);
   const resources: Res[] = included.flatMap((f) => {
     const caps = accessFor(f.id, plans).caps!;
     return Array.from({ length: f.units }, (_, i) => ({ f, caps, unit: i + 1 }));
   }).filter((r) => (facility === 'all' || r.f.id === facility));
     return (
-    <SubPage title="Facilities" fallback="/gym" blurReach={24} blurStrength={1.8} right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
+    <SubPage title="My Facilities" fallback="/gym" blurReach={24} blurStrength={1.8} right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
       {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
             {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}
           </ScrollView>
+          {locked.length > 0 ? (
+            <>
+              <SectionTitle label="ADD TO YOUR PLAN" />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+                {locked.map((f) => <LockedCard key={f.id} f={f} />)}
+              </ScrollView>
+            </>
+          ) : null}
           <SectionTitle label="BROWSE ALL RESOURCES" />
           {/* the filter row stays under the header while the resources scroll beneath it (web: CSS sticky; the header is 44 px plus its padding and the safe area) */}
           <View style={[{ marginHorizontal: -16, paddingVertical: 8, zIndex: 5 }, Platform.OS === 'web' ? ({ position: 'sticky', top: insets.top + 64 } as object) : null]}>

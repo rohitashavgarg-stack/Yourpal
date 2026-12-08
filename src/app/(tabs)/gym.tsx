@@ -335,9 +335,9 @@ function FacilitiesCard() {
   return (
     <View style={{ borderRadius: radii.lg, backgroundColor: c.cardLift, padding: 14, gap: 12 }}>
       <CardEdge radius={radii.lg} />
-      <Pressy accessibilityRole="button" accessibilityLabel={`Facilities. ${rows.length} in your Club plan. See all`} onPress={() => router.push('/gym/facilities')} scaleTo={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Pressy accessibilityRole="button" accessibilityLabel={`My Facilities. ${rows.length} in your Club plan. See all`} onPress={() => router.push('/gym/facilities')} scaleTo={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>Facilities</Txt>
+          <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>My Facilities</Txt>
           <Txt style={{ fontSize: fontSizes.sm, lineHeight: 19, color: c.muted }}>{openToday > 0 ? `${openToday} slots open today` : 'Full today'}</Txt>
         </View>
         <ChevronRight size={18} color={c.muted} />

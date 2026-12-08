@@ -9,6 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { font, spring } from '@/theme/tokens';
 import { haptic } from '@/lib/haptics';
 import { Sheet } from '@/design-system/primitives/Sheet';
+import { Dialog, type DialogProps } from '@/design-system/primitives/Dialog';
 import { Snackbar } from '@/design-system/primitives/Snackbar';
 import { ContextMenu, MenuAnchor, MenuItem } from '@/design-system/primitives/ContextMenu';
 
@@ -16,7 +17,10 @@ import { ContextMenu, MenuAnchor, MenuItem } from '@/design-system/primitives/Co
 type SheetOpts = { label?: string; glow?: string; fixed?: boolean }; // glow: a soft radial colour bleeding in from the top-right corner
 type ToastOpts = { undo?: () => void };
 type MenuOpts = { anchor: MenuAnchor; preview: React.ReactNode; items: MenuItem[]; label?: string; plain?: boolean };
+type DialogOpts = Omit<DialogProps, 'onClose' | 'onConfirm'> & { onConfirm: () => void };
 type Ctx = {
+  /** A small pop-up that asks before something that cannot be undone. The confirm button runs onConfirm and closes it. */
+  openDialog: (opts: DialogOpts) => void;
   setToastLift: (px: number) => void;
   openSheet: (content: React.ReactNode, opts?: SheetOpts) => void;
   closeSheet: (after?: () => void) => void;
@@ -27,7 +31,7 @@ type Ctx = {
   openMenu: (opts: MenuOpts) => void;
   closeMenu: () => void;
 };
-const OverlayCtx = createContext<Ctx>({ setToastLift: () => {}, openSheet: () => {}, closeSheet: () => {}, closeSheetNow: () => {}, toast: () => {}, openMenu: () => {}, closeMenu: () => {} });
+const OverlayCtx = createContext<Ctx>({ openDialog: () => {}, setToastLift: () => {}, openSheet: () => {}, closeSheet: () => {}, closeSheetNow: () => {}, toast: () => {}, openMenu: () => {}, closeMenu: () => {} });
 export const useOverlay = () => useContext(OverlayCtx);
 
 // Raise toasts above screen chrome (check-in bar, rest panel) while mounted.
@@ -42,6 +46,7 @@ export function OverlayProvider({ children }: { children: React.ReactNode }) {
   const [toastMsg, setToastMsg] = useState<{ msg: string; undo?: () => void; key: string } | null>(null);
   const [lift, setToastLift] = useState(0);
   const [menu, setMenu] = useState<(MenuOpts & { key: string }) | null>(null);
+  const [dialog, setDialog] = useState<(DialogOpts & { key: string }) | null>(null);
   const closer = useRef<((after?: () => void) => void) | null>(null);
   // Keys for the sheet and the toast. Never Date.now(): a toast and a sheet opened in the same millisecond (logging a meal does both) got the
   // same key, React then lost track of one of them and the old sheet and its dark layer stayed on top of the screen, blocking every tap.
@@ -56,7 +61,8 @@ export function OverlayProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback((msg: string, opts: ToastOpts = {}) => setToastMsg({ msg, undo: opts.undo, key: `toast-${++seq.current}` }), []);
   const openMenu = useCallback((o: MenuOpts) => setMenu({ ...o, key: `menu-${++seq.current}` }), []);
   const closeMenu = useCallback(() => setMenu(null), []);
-  const value = useMemo(() => ({ setToastLift, openSheet, closeSheet, closeSheetNow, toast, openMenu, closeMenu }), [openSheet, closeSheet, closeSheetNow, toast, openMenu, closeMenu]);
+  const openDialog = useCallback((o: DialogOpts) => setDialog({ ...o, key: `dialog-${++seq.current}` }), []);
+  const value = useMemo(() => ({ openDialog, setToastLift, openSheet, closeSheet, closeSheetNow, toast, openMenu, closeMenu }), [openDialog, openSheet, closeSheet, closeSheetNow, toast, openMenu, closeMenu]);
 
   return (
     <OverlayCtx.Provider value={value}>
@@ -66,6 +72,7 @@ export function OverlayProvider({ children }: { children: React.ReactNode }) {
           {sheet.node}
         </Sheet>
       )}
+      {dialog && <Dialog key={dialog.key} title={dialog.title} body={dialog.body} confirmLabel={dialog.confirmLabel} cancelLabel={dialog.cancelLabel} destructive={dialog.destructive} onClose={() => setDialog(null)} onConfirm={() => { const go = dialog.onConfirm; setDialog(null); go(); }} />}
       {menu && <ContextMenu key={menu.key} anchor={menu.anchor} preview={menu.preview} items={menu.items} label={menu.label} plain={menu.plain} onClose={closeMenu} />}
       {toastMsg && <Snackbar key={toastMsg.key} msg={toastMsg.msg} undo={toastMsg.undo} onGone={() => setToastMsg(null)} raised={!!sheet} lift={lift} />}
     </OverlayCtx.Provider>

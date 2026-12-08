@@ -27,6 +27,7 @@ import { ptInviteStore } from '@/features/gym/ptInvite';
 import { subStore } from '@/features/subscriptions/data';
 import { otherWkStore } from '@/features/today/OtherWorkouts';
 import { timeMin } from '@/features/plans/store';
+import { setAccessMode, useAccessMode } from '@/features/facilities/access';
 import { planStore } from '@/lib/planState';
 import { trackerDataStore } from '@/features/trackers/emptyState';
 import { setP as setPlans } from '@/features/plans/store';
@@ -333,6 +334,14 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
       {dd('Meals today')}
     </PanelCard>
   );
+  // What the gym lets the member do with the facilities in their plan: book them, or only look at the slots (the front desk books for them).
+  const access = useAccessMode();
+  const accessCard = (
+    <PanelCard icon={Dumbbell} title="Facility access" pill={{ label: access === 'book' ? 'Book' : 'View only' }}>
+      <Choice label="Access" options={['Book', 'View only']} value={access === 'book' ? 'Book' : 'View only'} onPick={(v) => setAccessMode(v === 'Book' ? 'book' : 'view')} />
+      <Text style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 16, color: P.muted }}>Sets every facility in the plan. Open Gym, then My Facilities, to see it.</Text>
+    </PanelCard>
+  );
   // Every state of the workouts: one or two a day, the second one upcoming, missed or completed, and the main one to do, running, done, missed, moved, skipped or a rest day.
   const workoutCard = (
     <PanelCard icon={Dumbbell} title="Workout" pill={{ label: d.plans[TODAY_IDX]?.more?.length ? 'Two today' : 'One today' }}>
@@ -371,7 +380,7 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
   // Going to a screen is what the panel is used for most, so it is always on top. The rest is in three tabs, so the panel is short: Day (time, situation, workout), Member (who the member is, their plan and trackers), Device (Health, theme, features).
   const tab = panelUiStore.use().tab;
   const TABS = [{ k: 'Day' as const, label: 'Day', icon: Sun }, { k: 'Member' as const, label: 'Member', icon: UserRound }, { k: 'Device' as const, label: 'Device', icon: Smartphone }];
-  const columnsOf: React.ReactNode[][] = [[goCard, tab === 'Day' ? [timeCard, situationCard, workoutCard] : tab === 'Member' ? [statusCard, memberCard] : [deviceCard, personalCard]].flat()];
+  const columnsOf: React.ReactNode[][] = [[goCard, tab === 'Day' ? [timeCard, situationCard, workoutCard] : tab === 'Member' ? [statusCard, memberCard, accessCard] : [deviceCard, personalCard]].flat()];
   const tabs = (
     <View accessibilityRole="tablist" accessibilityLabel="Panel sections" style={{ flexDirection: 'row', backgroundColor: P.tint, borderRadius: radii.pill, padding: 3, gap: 2 }}>
       {TABS.map((t) => {

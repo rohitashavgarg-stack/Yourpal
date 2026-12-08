@@ -1,4 +1,5 @@
 import { useClubMemberships, type ClubMembership } from '@/features/gym/memberships';
+import { useAccessMode } from '@/features/facilities/access';
 
 // The club's facilities. Sample list; the real one comes from the gym. What a member may do at each one
 // (daily and weekly bookings, how far ahead, free cancellation) is set by their Club plan, not here.
@@ -23,6 +24,14 @@ export const FACILITIES: Facility[] = [
   { id: 'cafe', name: 'Cafe', blurb: 'Smoothies, coffee and light meals', icon: 'cafe', units: 1, unit: 'cafe' },
 ];
 
+/** The usual rules for a facility the member's plan does not include, shown on its page as what they would get. Sample; the gym sets the real ones when it adds the facility. */
+export const OFFER_CAPS: Record<FacilityId, FacilityCaps> = {
+  pool: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 7, dailyCap: 1, weeklyCap: 4, lastMinuteMinutes: 60, freeCancelMinutes: 120 },
+  tabletennis: { slotMinutes: 45, bookingType: 'Private', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 30, freeCancelMinutes: 120 },
+  badminton: { slotMinutes: 60, bookingType: 'Private', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 60, freeCancelMinutes: 240 },
+  cafe: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 30, freeCancelMinutes: 60 },
+};
+
 export const facilityById = (id?: string) => FACILITIES.find((f) => f.id === id);
 
 /** What the club has, as one short line: "2 pools", "4 tables", "2 courts". */
@@ -34,17 +43,19 @@ export const minutesLabel = (m: number) => (m < 60 ? `${m} min` : m % 60 === 0 ?
 /** The plan that counts right now: an Active Club plan. A paused, suspended, upcoming or past plan unlocks nothing. */
 export const activeClubPlan = (plans: ClubMembership[]) => plans.find((p) => p.status === 'Active');
 
-export type Access = { included: boolean; plan?: ClubMembership; caps?: FacilityCaps; line: string };
+export type Access = { included: boolean; /** included and the gym lets the member book it (false: view only, the front desk books for them) */ canBook: boolean; plan?: ClubMembership; caps?: FacilityCaps; line: string };
 
 /** Does the member's Club plan include this facility, and with what limits. No plan, or a plan without it: "Not included". */
 export function accessFor(id: FacilityId, plans: ClubMembership[]): Access {
   const plan = activeClubPlan(plans);
   const caps = plan?.perFacility[id];
-  if (!plan || !plan.facilities.includes(id) || !caps) return { included: false, line: 'Not included in your plan' };
-  return { included: true, plan, caps, line: `Included in ${plan.name}` };
+  if (!plan || !plan.facilities.includes(id) || !caps) return { included: false, canBook: false, line: 'Not included in your plan' };
+  return { included: true, canBook: true, plan, caps, line: `Included in ${plan.name}` };
 }
 
 /** The same lookup for every screen: the member's access to one facility, from their Club plan. */
 export function useFacilityAccess(id: FacilityId): Access {
-  return accessFor(id, useClubMemberships());
+  const a = accessFor(id, useClubMemberships());
+  const mode = useAccessMode();
+  return { ...a, canBook: a.included && mode === 'book' };
 }
