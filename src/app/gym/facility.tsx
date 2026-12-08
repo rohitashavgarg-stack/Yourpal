@@ -154,7 +154,7 @@ export default function FacilityScreen() {
         const t = tally(today.filter((x) => !unit || x.unit === unit));
         return (
           <View style={{ flexDirection: 'row', borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine, overflow: 'hidden' }}>
-            {stat(`${t.free}/${t.total}`, sharedType ? 'places free today' : 'slots free today')}
+            {stat(`${t.free}/${t.total}`, sharedType ? 'spots free today' : 'slots free today')}
             {stat(sess.total == null ? 'Unlimited' : `${sess.left} of ${sess.total}`, 'sessions left', true)}
           </View>
         );
@@ -173,19 +173,6 @@ export default function FacilityScreen() {
       </View>
 
       {!a.included ? <Hint>Add a Club membership at the front desk to use this facility.</Hint> : null}
-
-      {heading('AMENITIES AVAILABLE')}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, paddingHorizontal: 6, paddingVertical: 4 }}>
-        {about.amenities.map((m) => {
-          const I = AMENITY_ICON[m];
-          return (
-            <View key={m} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <I size={20} color={c.ink} />
-              <Txt numberOfLines={1} style={{ flex: 1, fontFamily: font.medium, fontSize: fontSizes.sm }}>{AMENITY_LABEL[m]}</Txt>
-            </View>
-          );
-        })}
-      </View>
 
       {caps ? (
         <>

@@ -96,7 +96,7 @@ export default function FacilitySlotsScreen() {
   const timeCard = (t: { start: number; cell: Cell; open: DaySlot[] }) => {
     const on = pick === t.start && (t.cell === 'available' || t.cell === 'few');
     const selectable = t.cell === 'available' || t.cell === 'few';
-    const sub = on ? 'Selected' : t.cell === 'available' ? (t.open.length > 1 ? `${t.open.length} ${unitsWord(t.open.length)} free` : 'Available') : t.cell === 'few' ? 'Few places left' : t.cell === 'full' ? 'Full' : t.cell === 'yours' ? 'Your booking' : t.cell === 'unavailable' ? 'Unavailable' : 'Past';
+    const sub = on ? 'Selected' : t.cell === 'available' ? (t.open.length > 1 ? `${t.open.length} ${unitsWord(t.open.length)} free` : 'Available') : t.cell === 'few' ? 'Few spots left' : t.cell === 'full' ? 'Full' : t.cell === 'yours' ? 'Your booking' : t.cell === 'unavailable' ? 'Unavailable' : 'Past';
     const subColor = on || t.cell === 'yours' ? c.accentText : c.muted; // availability is told by the words, all in grey
     const dim = t.cell === 'past' ? 0.45 : t.cell === 'unavailable' ? 0.7 : 1;
     return (
@@ -121,7 +121,7 @@ export default function FacilitySlotsScreen() {
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md, color: c.ink }}>{unitName(f, u.unit)}</Text>
           <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: fontSizes.sm, color: c.muted }}>{unitInfo(f.id, u.unit)}</Text>
-          <Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.ink }}>{shared ? (u.state === 'few' ? `Few places left · ${u.left}` : `${u.left} places left`) : 'Included in your plan'}</Text>
+          <Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.ink }}>{shared ? (u.state === 'few' ? `Few spots left · ${u.left}` : `${u.left} spots left`) : 'Included in your plan'}</Text>
         </View>
         <View style={{ width: 26, height: 26, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 0 : 2, borderColor: c.muted, backgroundColor: on ? c.accent : undefined }}>
           {on ? <Check size={16} color={c.bg} /> : null}

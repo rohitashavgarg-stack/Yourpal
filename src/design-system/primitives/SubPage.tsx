@@ -58,6 +58,9 @@ export type SubPageProps = {
   scroll?: boolean;
   toastLift?: number;
   onBack?: () => boolean;
+  /** The blur under the floating header once the page has scrolled: how far it reaches past the header (default 36 px) and how strong it is (default 1). */
+  blurReach?: number;
+  blurStrength?: number;
 };
 
 function ToastLift({ value }: { value: number }) { useToastLift(value); return null; }
@@ -185,7 +188,7 @@ export function GrowFrame({ children, handle, onClose, origin, grabber }: { chil
   );
 }
 
-export function SubPage({ title, children, right, footer, floatingFooter, fallback, variant = 'shell', close, gap = 12, titleIcon, onTitlePress, scroll = true, toastLift = 24, onBack, backdrop }: SubPageProps) {
+export function SubPage({ title, children, right, footer, floatingFooter, fallback, variant = 'shell', close, gap = 12, titleIcon, onTitlePress, scroll = true, toastLift = 24, onBack, backdrop, blurReach = 36, blurStrength = 1 }: SubPageProps) {
   useOwnGlow(!!backdrop);
   const frame = useRef<GrowHandle>(null);
   const path = usePathname();
@@ -227,7 +230,7 @@ export function SubPage({ title, children, right, footer, floatingFooter, fallba
             {shell ? <View style={{ gap }}>{children}</View> : children}
           </ScrollView>
           {/* The header floats over the content so the glass buttons have something to blur as it scrolls underneath. */}
-          {scrolled && <ProgressiveBlur height={headH + 36} />}
+          {scrolled && <ProgressiveBlur height={headH + blurReach} strength={blurStrength} hold={blurStrength > 1 ? 0.4 : 0} />}
           {header}
         </>
       ) : (

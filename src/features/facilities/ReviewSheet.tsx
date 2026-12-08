@@ -56,11 +56,10 @@ export function ReviewSheet({ f, caps, planName, dayOffset, start, end, unit, da
         {line(<CalendarDays size={18} color={c.ink} />, dayLabel(dayOffset), 'Date')}
         {line(<Clock size={18} color={c.ink} />, `${clock(start)} – ${clock(end)}`, minutesLabel(end - start))}
         {line(<Ticket size={18} color={c.ink} />, sessionTitle, sessionSub)}
-        {line(<CircleCheck size={18} color={c.accentText} />, `Included in ${planName}`, 'Nothing to pay. Already covered.')}
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {left('Left today after this', String(dayLeft))}
-        {left('Left this week after this', `${weekLeft} of ${caps.weeklyCap}`)}
+        {left('Bookings left today', String(dayLeft))}
+        {left('Bookings left this week', `${weekLeft} of ${caps.weeklyCap}`)}
       </View>
       <View style={{ gap: 4, padding: 12, borderRadius: radii.md, backgroundColor: s.warning.bg }}>
         <Txt style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: s.warning.fg }}>{cut.any ? 'Free to cancel any time' : cut.late ? 'This slot is inside the free-cancel window' : `Free to cancel until ${cut.label}`}</Txt>

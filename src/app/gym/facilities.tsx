@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { illustrationFor, photoFor } from '@/features/facilities/photos';
 import { router } from 'expo-router';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
-import { CalendarClock, ChevronRight, ChevronUp, Clock, Navigation, SlidersHorizontal, Users } from '@/lib/icons';
+import { CalendarClock, ChevronRight, ChevronUp, Clock, Navigation, Users } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { font, fontSizes, radii } from '@/design-system/tokens';
 import { Txt } from '@/components/ui';
@@ -14,9 +14,8 @@ import { Pill } from '@/design-system/primitives/Pill';
 import { RoundBtn } from '@/components/bits';
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { Card } from '@/design-system/primitives/Card';
-import { Button } from '@/design-system/primitives/Button';
-import { SheetFooter } from '@/design-system/primitives/Sheet';
 import { GlassBackdrop, ProgressiveBlur } from '@/design-system/primitives/Glass';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { FACILITIES, accessFor, minutesLabel, type Facility, type FacilityCaps, type FacilityId } from '@/features/facilities/data';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
@@ -30,7 +29,6 @@ const open = (id: string, extra?: Record<string, string>) => router.push({ pathn
 const openSlots = (id: string, extra?: Record<string, string>) => router.push({ pathname: '/gym/facility-slots', params: { id, ...extra } });
 const bleed = { marginHorizontal: -16 } as const;
 
-type Kind = 'all' | 'Private' | 'Shared';
 type Res = { f: Facility; caps: FacilityCaps; unit: number };
 
 // Section 1: one card per facility the plan includes (the ones it does not include are not listed). Each resource with its next open times, then View all.
@@ -86,6 +84,17 @@ function FacilityCard({ f, caps, onViewAll, full }: { f: Facility; caps: Facilit
         <ChevronRight size={18} color={c.ink} />
       </Pressy>
     </Card>
+  );
+}
+
+// A filter pill on frosted glass, so it stays readable when photos scroll under it.
+function GlassPill(props: React.ComponentProps<typeof Pill>) {
+  const { c } = useTheme();
+  return (
+    <View style={{ borderRadius: radii.lg, overflow: 'hidden' }}>
+      <GlassBackdrop radius={radii.lg} frost={60} tint={`${c.surface}99`} />
+      <Pill {...props} />
+    </View>
   );
 }
 
@@ -170,28 +179,6 @@ function ResourceCard({ r }: { r: Res }) {
   );
 }
 
-// The Filters button: the same choices as the chips, in one place.
-function FiltersSheet({ included, facility, kind, apply }: { included: Facility[]; facility: FacilityId | 'all'; kind: Kind; apply: (f: FacilityId | 'all', k: Kind) => void }) {
-  const { closeSheet } = useOverlay();
-  const [fa, setFa] = useState(facility);
-  const [ki, setKi] = useState(kind);
-  return (
-    <>
-      <Txt v="title" accessibilityRole="header">Filters</Txt>
-      <Txt v="label">FACILITY</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Pill label="All" on={fa === 'all'} onPress={() => setFa('all')} />
-        {included.map((f) => <Pill key={f.id} label={f.name} on={fa === f.id} onPress={() => setFa(f.id)} />)}
-      </View>
-      <Txt v="label">BOOKING TYPE</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(['all', 'Private', 'Shared'] as Kind[]).map((k) => <Pill key={k} label={k === 'all' ? 'Any' : k} on={ki === k} onPress={() => setKi(k)} />)}
-      </View>
-      <SheetFooter><Button kind="glassPrimary" label="Show results" onPress={() => { apply(fa, ki); closeSheet(); }} /></SheetFooter>
-    </>
-  );
-}
-
 // Section 3: the glass bar pinned at the bottom. Tapping it opens the bookings to change or cancel.
 function BookingsBar() {
   const { c } = useTheme();
@@ -218,32 +205,29 @@ function BookingsBar() {
 export default function Facilities() {
   const plans = useClubMemberships();
   const bookings = useBookings();
-  const { openSheet } = useOverlay();
   const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const [facility, setFacility] = useState<FacilityId | 'all'>('all');
-  const [kind, setKind] = useState<Kind>('all');
   const included = FACILITIES.filter((f) => accessFor(f.id, plans).included);
   const resources: Res[] = included.flatMap((f) => {
     const caps = accessFor(f.id, plans).caps!;
     return Array.from({ length: f.units }, (_, i) => ({ f, caps, unit: i + 1 }));
-  }).filter((r) => (facility === 'all' || r.f.id === facility) && (kind === 'all' || r.caps.bookingType === kind));
-  const pick = (fa: FacilityId | 'all', k: Kind) => { setFacility(fa); setKind(k); };
-  return (
-    <SubPage title="Facilities" fallback="/gym" right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
+  }).filter((r) => (facility === 'all' || r.f.id === facility));
+    return (
+    <SubPage title="Facilities" fallback="/gym" blurReach={24} blurStrength={1.8} right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
       {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
             {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}
           </ScrollView>
           <SectionTitle label="BROWSE ALL RESOURCES" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-            <Pill label="Filters" on={false} icon={() => <SlidersHorizontal size={16} color={c.ink} />}
-              onPress={() => openSheet(<FiltersSheet included={included} facility={facility} kind={kind} apply={pick} />, { label: 'Filters' })} />
-            <Pill label="All" on={facility === 'all' && kind === 'all'} onPress={() => pick('all', 'all')} />
-            {included.map((f) => <Pill key={f.id} label={f.name} on={facility === f.id} onPress={() => setFacility(facility === f.id ? 'all' : f.id)} />)}
-            <Pill label="Private" on={kind === 'Private'} onPress={() => setKind(kind === 'Private' ? 'all' : 'Private')} />
-            <Pill label="Shared" on={kind === 'Shared'} onPress={() => setKind(kind === 'Shared' ? 'all' : 'Shared')} />
+          {/* the filter row stays under the header while the resources scroll beneath it (web: CSS sticky; the header is 44 px plus its padding and the safe area) */}
+          <View style={[{ marginHorizontal: -16, paddingVertical: 8, zIndex: 5 }, Platform.OS === 'web' ? ({ position: 'sticky', top: insets.top + 64 } as object) : null]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            <GlassPill label="All" on={facility === 'all'} onPress={() => setFacility('all')} />
+            {included.map((f) => <GlassPill key={f.id} label={f.name} on={facility === f.id} onPress={() => setFacility(facility === f.id ? 'all' : f.id)} />)}
           </ScrollView>
+          </View>
           {resources.map((r) => <ResourceCard key={`${r.f.id}-${r.unit}`} r={r} />)}
           {resources.length === 0 ? <Hint>Nothing matches this filter.</Hint> : null}
         </>
