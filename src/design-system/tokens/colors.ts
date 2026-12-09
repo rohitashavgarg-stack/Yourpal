@@ -143,6 +143,7 @@ export const gradients = {
   workoutLive: ['#06231B', '#0B3A2C', '#0F5A42'],
   workoutMissed: ['#17140F', '#17140F', '#1B1710'],
   water: ['#070B2B', '#1C2BC0'],
+  ribbon: ['#14104F', '#4B33D8'], // the offer ribbon on a photo card: deep indigo to violet
 } as const;
 
 // Semantic roles. They point at palette values, so they follow the theme. fg = text or icon, bg = soft background.

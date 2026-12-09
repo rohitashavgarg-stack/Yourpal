@@ -8,6 +8,9 @@ export const ABOUT: Record<FacilityId, { floor: string; hours: string; amenities
   tabletennis: { floor: 'First floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'ac', 'lights', 'water', 'seating', 'cafe'] },
   badminton: { floor: 'First floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'ac', 'lights', 'water', 'locker', 'seating'] },
   cafe: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['seating', 'water'] },
+  steam: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['changing', 'locker', 'towel', 'water'] },
+  yoga: { floor: 'Second floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'ac', 'water', 'locker'] },
+  squash: { floor: 'First floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'ac', 'lights', 'water', 'locker'] },
 };
 
 export const AMENITY_LABEL: Record<Amenity, string> = {
