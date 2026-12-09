@@ -29,9 +29,9 @@ function BookingCard({ b }: { b: Item }) {
   const status = b.status === 'upcoming'
     ? { icon: <CalendarClock size={16} color={c.accentText} />, text: 'Upcoming', color: c.accentText }
     : b.status === 'attended'
-      ? { icon: <CircleCheck size={16} color={s.success.fg} />, text: 'Visited · 1 session used', color: c.muted }
+      ? { icon: <CircleCheck size={16} color={s.success.fg} />, text: 'Attended · 1 session used', color: c.muted }
       : b.status === 'missed'
-        ? { icon: <CalendarX size={16} color={s.warning.fg} />, text: 'Not attended · session used', color: s.warning.fg }
+        ? { icon: <CalendarX size={16} color={s.warning.fg} />, text: 'No-show · session used', color: s.warning.fg }
         : { icon: <CalendarX size={16} color={c.muted} />, text: 'Cancelled', color: c.muted };
   const act = b.status === 'upcoming' ? 'Manage' : 'Book again';
   const go = () => b.status === 'upcoming'
@@ -58,7 +58,7 @@ function BookingCard({ b }: { b: Item }) {
   );
 }
 
-// Every booking in one place: what is coming up, then everything that is over (visited, cancelled, missed). Filter by facility.
+// Every booking in one place: what is coming up, then everything that is over (attended, cancelled, no-show). Filter by facility.
 export default function BookingHistory() {
   const upcoming = useBookings();
   const past = usePastBookings();

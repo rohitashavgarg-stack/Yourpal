@@ -15,11 +15,13 @@ import { accessFor, facilityById, minutesLabel } from '@/features/facilities/dat
 import { cancelBooking, cancelCutoff, dayLabel, useBookings, usePastBookings, type Booking, type PastBooking } from '@/features/facilities/bookings';
 import { clock, unitName } from '@/features/facilities/slots';
 import { useClubMemberships } from '@/features/gym/memberships';
+import { useAccessMode } from '@/features/facilities/access';
 
 function Row({ b }: { b: Booking }) {
   const { c } = useTheme();
   const { closeSheet, toast, openDialog } = useOverlay();
   const plans = useClubMemberships();
+  const gymBooks = useAccessMode() === 'view'; // the gym made this booking: the member cannot change or cancel it
   const f = facilityById(b.facility)!;
   const caps = accessFor(b.facility, plans).caps;
   const cut = cancelCutoff(b.dayOffset, b.start, caps?.freeCancelMinutes ?? 0);
@@ -44,16 +46,18 @@ function Row({ b }: { b: Booking }) {
       </View>
       <LinearGradient colors={[c.heroFrom, `${c.heroFrom}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14 }}>
         <Clock size={15} color={onDark.text} />
-        <Txt v="caption" style={{ flex: 1, color: onDark.text, fontFamily: font.medium }}>{text}</Txt>
+        <Txt v="caption" style={{ flex: 1, color: onDark.text, fontFamily: font.medium }}>{gymBooks ? 'Booked by staff. Ask the staff to change it' : text}</Txt>
       </LinearGradient>
-      <View style={{ flexDirection: 'row', gap: 10, padding: 14 }}>
-        <View style={{ flex: 1 }}>
-          <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />
+      {gymBooks ? null : (
+        <View style={{ flexDirection: 'row', gap: 10, padding: 14 }}>
+          <View style={{ flex: 1 }}>
+            <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button kind="warn" size="medium" label="Cancel booking" onPress={cancel} />
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Button kind="warn" size="medium" label="Cancel booking" onPress={cancel} />
-        </View>
-      </View>
+      )}
     </View>
   );
 }
@@ -61,7 +65,7 @@ function Row({ b }: { b: Booking }) {
 function PastRow({ b }: { b: PastBooking }) {
   const { c, s } = useTheme();
   const f = facilityById(b.facility)!;
-  const label = b.status === 'attended' ? 'Visited' : b.status === 'cancelled' ? 'Cancelled' : 'Missed';
+  const label = b.status === 'attended' ? 'Attended' : b.status === 'cancelled' ? 'Cancelled' : 'No-show';
   const color = b.status === 'attended' ? c.muted : b.status === 'missed' ? s.warning.fg : c.muted;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine }}>
@@ -75,7 +79,7 @@ function PastRow({ b }: { b: PastBooking }) {
   );
 }
 
-/** Upcoming bookings with their cancel rule, Change time and Cancel; and the past ones: visited, cancelled, missed. */
+/** Upcoming bookings with their cancel rule, Change time and Cancel; and the past ones: attended, cancelled, no-show. */
 export function BookingsSheet({ initial }: { initial?: 'up' | 'past' } = {}) {
   const bookings = useBookings();
   const past = usePastBookings();

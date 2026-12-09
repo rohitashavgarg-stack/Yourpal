@@ -19,7 +19,8 @@ import { font } from '@/theme/tokens';
 import { CardTitle, cardShadow, GrowBar, PCard } from '@/features/progress/parts';
 import { PT_TOTAL, VISITS } from '@/features/gym/data';
 import { ptKind, useClubMemberships, useMemberships, usePtPackages } from '@/features/gym/memberships';
-import { FACILITIES, accessFor, type Facility } from '@/features/facilities/data';
+import { FACILITIES, accessFor, unitsLine, type Facility } from '@/features/facilities/data';
+import { useAccessMode } from '@/features/facilities/access';
 import { clock, slotsFor } from '@/features/facilities/slots';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { illustrationFor } from '@/features/facilities/photos';
@@ -322,6 +323,7 @@ const SHOWN = 3; // the rest sit behind the card header, which opens the full li
 function FacilitiesCard() {
   const { c } = useTheme();
   const plans = useClubMemberships();
+  const viewOnly = useAccessMode() === 'view'; // the gym books: no live slot counts here
   const rows = FACILITIES.filter((f) => accessFor(f.id, plans).included);
   if (rows.length === 0) return null;
   const shown = rows.slice(0, SHOWN);
@@ -338,7 +340,7 @@ function FacilitiesCard() {
       <Pressy accessibilityRole="button" accessibilityLabel={`My Facilities. ${rows.length} in your Club plan. See all`} onPress={() => router.push('/gym/facilities')} scaleTo={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.lg, lineHeight: 24 }}>My Facilities</Txt>
-          <Txt style={{ fontSize: fontSizes.sm, lineHeight: 19, color: c.muted }}>{openToday > 0 ? `${openToday} slots open today` : 'Full today'}</Txt>
+          <Txt style={{ fontSize: fontSizes.sm, lineHeight: 19, color: c.muted }}>{viewOnly ? `${rows.length} in your Club plan` : openToday > 0 ? `${openToday} slots open today` : 'Full today'}</Txt>
         </View>
         <ChevronRight size={18} color={c.muted} />
       </Pressy>
@@ -346,14 +348,14 @@ function FacilitiesCard() {
         {shown.map((f) => {
           const { count, total } = info(f);
           return (
-            <Pressy key={f.id} accessibilityRole="button" accessibilityLabel={`${f.name}, ${count === 0 ? 'full today' : `${count} of ${total} slots open today`}. Details`} onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })} scaleTo={0.97}
+            <Pressy key={f.id} accessibilityRole="button" accessibilityLabel={`${f.name}, ${viewOnly ? unitsLine(f) : count === 0 ? 'full today' : `${count} of ${total} slots open today`}. Details`} onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })} scaleTo={0.97}
               style={{ flex: 1, minWidth: 0, paddingHorizontal: 4, alignItems: 'center', gap: 6 }}>
               {illustrationFor(f.id)
-                ? <Image source={illustrationFor(f.id)} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: 72, height: 54, opacity: count === 0 ? 0.5 : 1 }} />
+                ? <Image source={illustrationFor(f.id)} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: 72, height: 54, opacity: !viewOnly && count === 0 ? 0.5 : 1 }} />
                 : <FacilityTile f={f} unit={1} size={48} />}
               <View style={{ alignItems: 'center', gap: 1 }}>
                 <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 19 }}>{f.name}</Txt>
-                <Txt numberOfLines={1} style={{ fontSize: fontSizes.xs, lineHeight: 17, color: count === 0 ? c.muted : c.accentText }}>{count === 0 ? 'Full today' : `${count} open`}</Txt>
+                <Txt numberOfLines={1} style={{ fontSize: fontSizes.xs, lineHeight: 17, color: viewOnly || count === 0 ? c.muted : c.accentText }}>{viewOnly ? unitsLine(f) : count === 0 ? 'Full today' : `${count} open`}</Txt>
               </View>
             </Pressy>
           );

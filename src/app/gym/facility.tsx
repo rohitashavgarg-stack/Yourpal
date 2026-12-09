@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Image, ImageSourcePropType, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Image, ImageSourcePropType, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeIn } from '@/design-system/primitives/FadeIn';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -29,12 +29,21 @@ function PhotoViewer({ shots, start, title, onClose }: { shots: ImageSourcePropT
   const insets = useSafeAreaInsets();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [at, setAt] = useState(start);
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // The keyboard arrows move one photo on web; swiping does it on a phone. The counter follows the scroll.
+  const go = (i: number) => { const n = Math.max(0, Math.min(shots.length - 1, i)); setAt(n); scroller.current?.scrollTo({ x: n * box.w, y: 0, animated: true }); };
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1); else if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   return (
     <FadeIn style={[StyleSheet.absoluteFill, { zIndex: 100, backgroundColor: c.bg }]}>
       <View onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1 }}>
         {box.w > 0 ? (
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * box.w, y: 0 }}
-            onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / box.w))} style={{ flex: 1 }}>
+          <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * box.w, y: 0 }} scrollEventThrottle={16}
+            onScroll={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / box.w))} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / box.w))} style={{ flex: 1 }}>
             {shots.map((g, i) => (
               <View key={i} style={{ width: box.w, height: box.h, alignItems: 'center', justifyContent: 'center' }}>
                 <Image source={g} accessibilityLabel={`${title}, photo ${i + 1} of ${shots.length}`} resizeMode="contain" style={{ width: box.w, height: box.h }} />
@@ -73,11 +82,10 @@ export default function FacilityScreen() {
   const shots = [...(unit ? [photoFor(f.id, unit)] : []), heroFor(f.id), ...photosOf(f.id)].filter((x, i, l): x is NonNullable<typeof x> => !!x && l.indexOf(x) === i);
   const book = () => router.push({ pathname: '/gym/facility-slots', params: { id: f.id, ...(unit ? { unit: String(unit) } : null) } });
   // Today's slots: for a Private facility whole slots that are free or taken; for a Shared one the places in them.
-  const sharedType = caps?.bookingType === 'Shared';
   const today = caps ? slotsFor(f, caps, 0) : [];
   const tally = (list: typeof today) => {
-    const total = list.reduce((n, x) => n + (sharedType ? x.capacity : 1), 0);
-    const booked = list.reduce((n, x) => n + (sharedType ? x.capacity - x.left : x.left === 0 ? 1 : 0), 0);
+    const total = list.reduce((n, x) => n + 1, 0);
+    const booked = list.reduce((n, x) => n + (x.left === 0 ? 1 : 0), 0);
     return { total, booked, free: total - booked };
   };
   const heading = (t: string) => <Txt v="label" style={{ paddingHorizontal: 6, paddingTop: 24 }}>{t}</Txt>;
@@ -98,7 +106,7 @@ export default function FacilityScreen() {
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
       <View style={{ flex: 1, zIndex: 2 }}>
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{unit ? unitName(f, unit) : f.name}</Txt>
-        <Txt v="caption" muted numberOfLines={1}>{caps ? (a.canBook ? `${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots` : 'Booked at the front desk') : request ? 'Request sent' : 'Not in your plan'}</Txt>
+        <Txt v="caption" muted numberOfLines={1}>{caps ? (a.canBook ? `${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots` : 'Booked by staff') : request ? 'Request sent' : 'Not in your plan'}</Txt>
       </View>
       <View style={{ width: 168, zIndex: 2 }}>
         {a.included
@@ -159,7 +167,7 @@ export default function FacilityScreen() {
         const t = tally(today.filter((x) => !unit || x.unit === unit));
         return (
           <View style={{ flexDirection: 'row', borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine, overflow: 'hidden' }}>
-            {stat(`${t.free}/${t.total}`, sharedType ? 'spots free today' : 'slots free today')}
+            {stat(`${t.free}/${t.total}`, 'slots free today')}
             {stat(sess.total == null ? 'Unlimited' : `${sess.left} of ${sess.total}`, 'sessions left', true)}
           </View>
         );
@@ -182,7 +190,7 @@ export default function FacilityScreen() {
           <View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{request ? <CircleCheck size={20} color={c.accentText} /> : <Lock size={20} color={c.accentText} />}</View>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{request ? 'Request sent' : 'Not in your plan'}</Txt>
-            <Txt v="caption" muted>{request ? `${CLUB.name} will be in touch. You pay at the front desk.` : 'Ask the gym to add it to your plan.'}</Txt>
+            <Txt v="caption" muted>{request ? `${CLUB.name} will be in touch. You pay the staff.` : 'Ask the gym to add it to your plan.'}</Txt>
           </View>
         </View>
       ) : null}

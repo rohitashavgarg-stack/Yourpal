@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 // What the gym lets the member do with the facilities in their plan: 'book' (see the slots and book them) or 'view' (see the slots only;
-// the front desk books for them). Sample data; the real value is set per facility by the gym in the admin panel.
+// staff book for them). Sample data; the real value is set per facility by the gym in the admin panel.
 export type AccessMode = 'book' | 'view';
 
 let mode: AccessMode = 'book';

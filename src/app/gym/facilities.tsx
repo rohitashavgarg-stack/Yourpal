@@ -26,6 +26,7 @@ import { bookedIn, clock, nextOpen, slotsFor, unitName, type Slot } from '@/feat
 import { useClubMemberships } from '@/features/gym/memberships';
 import { ABOUT } from '@/features/facilities/about';
 import { useRequestFor } from '@/features/facilities/requests';
+import { useAccessMode } from '@/features/facilities/access';
 
 const open = (id: string, extra?: Record<string, string>) => router.push({ pathname: '/gym/facility', params: { id, ...extra } });
 const openSlots = (id: string, extra?: Record<string, string>) => router.push({ pathname: '/gym/facility-slots', params: { id, ...extra } });
@@ -222,6 +223,7 @@ function BookingsBar() {
   const { c } = useTheme();
   const { openSheet } = useOverlay();
   const bookings = useBookings();
+  const gymBooks = useAccessMode() === 'view';
   if (bookings.length === 0) return null;
   const b = bookings[0];
   const f = FACILITIES.find((x) => x.id === b.facility);
@@ -231,7 +233,7 @@ function BookingsBar() {
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
       <View style={{ zIndex: 2 }}>{f ? <FacilityTile f={f} unit={b.unit} size={52} /> : null}</View>
       <View style={{ flex: 1, gap: 2, zIndex: 2 }}>
-        <Txt v="caption" muted>{bookings.length > 1 ? `Next booking · ${bookings.length} upcoming` : 'Next booking'}</Txt>
+        <Txt v="caption" muted>{gymBooks ? (bookings.length > 1 ? `Booked by staff · ${bookings.length} upcoming` : 'Booked by staff') : bookings.length > 1 ? `Next booking · ${bookings.length} upcoming` : 'Next booking'}</Txt>
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{`${f?.name} · ${unitName(f!, b.unit)}`}</Txt>
         <Txt v="caption" numberOfLines={1} style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)}`}</Txt>
       </View>
@@ -254,7 +256,7 @@ export default function Facilities() {
   }).filter((r) => (facility === 'all' || r.f.id === facility));
     return (
     <SubPage title="My Facilities" fallback="/gym" blurReach={24} blurStrength={1.8} right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
-      {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask at the front desk to add one.</Hint> : (
+      {included.length === 0 ? <Hint>Facilities come with a Club membership. Ask the staff to add one.</Hint> : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
             {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}

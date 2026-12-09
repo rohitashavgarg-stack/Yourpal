@@ -334,12 +334,12 @@ function PanelBody({ onDone, columns = 1 }: { onDone?: (msg: string) => void; co
       {dd('Meals today')}
     </PanelCard>
   );
-  // What the gym lets the member do with the facilities in their plan: book them, or only look at the slots (the front desk books for them).
+  // What the gym lets the member do with the facilities in their plan: book them, or only look at the slots (staff book for them).
   const access = useAccessMode();
   const accessCard = (
-    <PanelCard icon={Dumbbell} title="Facility access" pill={{ label: access === 'book' ? 'Book' : 'View only' }}>
-      <Choice label="Access" options={['Book', 'View only']} value={access === 'book' ? 'Book' : 'View only'} onPick={(v) => setAccessMode(v === 'Book' ? 'book' : 'view')} />
-      <Text style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 16, color: P.muted }}>Sets every facility in the plan. Open Gym, then My Facilities, to see it.</Text>
+    <PanelCard icon={Dumbbell} title="Facility access" pill={{ label: access === 'book' ? 'Member books' : 'Staff books' }}>
+      <Choice label="Who books" options={['Member books', 'Staff books']} value={access === 'book' ? 'Member books' : 'Staff books'} onPick={(v) => setAccessMode(v === 'Member books' ? 'book' : 'view')} />
+      <Text style={{ fontFamily: font.regular, fontSize: fontSizes.xs, lineHeight: 16, color: P.muted }}>Sets every facility in the plan. With Staff books, the member only views slots and staff make the bookings. Open Gym, then My Facilities.</Text>
     </PanelCard>
   );
   // Every state of the workouts: one or two a day, the second one upcoming, missed or completed, and the main one to do, running, done, missed, moved, skipped or a rest day.
