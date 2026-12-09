@@ -6,6 +6,10 @@ const PHOTOS: Partial<Record<FacilityId, ImageSourcePropType[]>> = {
   pool: [require('../../../assets/facilities/pool-1.webp'), require('../../../assets/facilities/pool-2.webp'), require('../../../assets/facilities/pool-3.webp')],
   tabletennis: [require('../../../assets/facilities/tt-1.webp'), require('../../../assets/facilities/tt-2.webp')],
   badminton: [require('../../../assets/facilities/court-1.webp'), require('../../../assets/facilities/court-2.png')],
+  // stand-in photos until the gym adds real ones for these three
+  steam: [require('../../../assets/facilities/pool-3.webp')],
+  yoga: [require('../../../assets/facilities/tt-2.webp')],
+  squash: [require('../../../assets/facilities/court-1.webp')],
   cafe: [require('../../../assets/facilities/cafe-1.webp'), require('../../../assets/facilities/cafe-2.webp'), require('../../../assets/facilities/cafe-3.webp'), require('../../../assets/facilities/cafe-4.webp')],
 };
 

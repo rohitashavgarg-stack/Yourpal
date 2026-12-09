@@ -14,6 +14,8 @@ import { useOverlay } from '@/components/Overlay';
 import { X, Armchair, CalendarCheck, CircleCheck, CalendarDays, CalendarX, ChevronRight, Clock, Coffee, Droplet, Hourglass, Lightbulb, Lock, MapPin, Navigation, Repeat, Shirt, Snowflake, Square, Trophy, Users, Wind } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { useRequestFor } from '@/features/facilities/requests';
+import { PhotoViewer } from '@/features/facilities/PhotoViewer';
+import { FacilityOffer } from '@/features/facilities/FacilityOffer';
 import { RequestSheet } from '@/features/facilities/RequestSheet';
 import { facilityById, OFFER_CAPS, minutesLabel, unitsLine, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { useSessions } from '@/features/facilities/bookings';
@@ -23,44 +25,6 @@ import { heroFor, photoFor, photosOf } from '@/features/facilities/photos';
 import { slotsFor, unitName } from '@/features/facilities/slots';
 
 const AMENITY_ICON: Record<Amenity, typeof Droplet> = { water: Droplet, locker: Lock, dryer: Wind, changing: Shirt, cafe: Coffee, lights: Lightbulb, seating: Armchair, ac: Snowflake, equipment: Trophy, towel: Square };
-// The photos full screen: one at a time, swipe sideways, a counter at the top and a close button.
-function PhotoViewer({ shots, start, title, onClose }: { shots: ImageSourcePropType[]; start: number; title: string; onClose: () => void }) {
-  const { c } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const [at, setAt] = useState(start);
-  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  // The keyboard arrows move one photo on web; swiping does it on a phone. The counter follows the scroll.
-  const go = (i: number) => { const n = Math.max(0, Math.min(shots.length - 1, i)); setAt(n); scroller.current?.scrollTo({ x: n * box.w, y: 0, animated: true }); };
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1); else if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
-  return (
-    <FadeIn style={[StyleSheet.absoluteFill, { zIndex: 100, backgroundColor: c.bg }]}>
-      <View onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1 }}>
-        {box.w > 0 ? (
-          <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * box.w, y: 0 }} scrollEventThrottle={16}
-            onScroll={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / box.w))} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / box.w))} style={{ flex: 1 }}>
-            {shots.map((g, i) => (
-              <View key={i} style={{ width: box.w, height: box.h, alignItems: 'center', justifyContent: 'center' }}>
-                <Image source={g} accessibilityLabel={`${title}, photo ${i + 1} of ${shots.length}`} resizeMode="contain" style={{ width: box.w, height: box.h }} />
-              </View>
-            ))}
-          </ScrollView>
-        ) : null}
-      </View>
-      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 12, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton label="Close photos" onPress={onClose} glass><X size={20} color={c.ink} /></IconButton>
-        <Txt accessibilityLiveRegion="polite" style={{ fontFamily: font.semibold, fontSize: fontSizes.md, lineHeight: 20 }}>{`${at + 1} of ${shots.length}`}</Txt>
-        <View style={{ width: 44 }} />
-      </View>
-    </FadeIn>
-  );
-}
-
 const TILE = 168, TALL = 252, SHORT = 120, GAP = 12; // the gallery tiles at the top
 
 // One facility, before booking: the photo, where it is, what the plan allows, what comes with it, the gallery and the policies. "Book slots" goes on to the slot picker.
@@ -74,6 +38,7 @@ export default function FacilityScreen() {
   const request = useRequestFor((f?.id ?? 'pool') as FacilityId);
   const sess = useSessions((f?.id ?? 'pool') as FacilityId, a.caps);
   if (!f) return <SubPage title="Facility" fallback="/gym/facilities"><Txt muted>This facility is not here any more.</Txt></SubPage>;
+  if (!a.included) return <FacilityOffer f={f} />; // a facility the plan does not include gets the page that sells it
   const unit = unitP ? Number(unitP) : 0;
   const caps = a.caps;
   const rules = caps ?? (f ? OFFER_CAPS[f.id] : undefined); // a facility not in the plan shows the usual rules, as what the member would get
@@ -106,12 +71,12 @@ export default function FacilityScreen() {
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
       <View style={{ flex: 1, zIndex: 2 }}>
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{unit ? unitName(f, unit) : f.name}</Txt>
-        <Txt v="caption" muted numberOfLines={1}>{caps ? (a.canBook ? `${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots` : 'Booked by staff') : request ? 'Request sent' : 'Not in your plan'}</Txt>
+        <Txt v="caption" muted numberOfLines={1}>{caps ? (a.canBook ? `${caps.bookingType} · ${minutesLabel(caps.slotMinutes)} slots` : 'Booked by staff') : request ? 'Awaiting Approval' : 'Not Included in Your Plan'}</Txt>
       </View>
       <View style={{ width: 168, zIndex: 2 }}>
         {a.included
           ? <Button kind="glassPrimary" label={a.canBook ? 'Book slots' : 'View slots'} onPress={book} />
-          : <Button kind="glassPrimary" label={request ? 'Request sent' : 'Request to add'} disabled={!!request} onPress={() => openSheet(<RequestSheet f={f} />, { label: `Request ${f.name}` })} />}
+          : <Button kind="glassPrimary" label={request ? (request.status === 'approved' ? 'Access Granted' : 'Awaiting Approval') : 'Request Access'} disabled={!!request} onPress={() => openSheet(<RequestSheet f={f} />, { label: `Request ${f.name}` })} />}
       </View>
     </View>
   );
@@ -189,8 +154,8 @@ export default function FacilityScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.chipLine }}>
           <View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{request ? <CircleCheck size={20} color={c.accentText} /> : <Lock size={20} color={c.accentText} />}</View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{request ? 'Request sent' : 'Not in your plan'}</Txt>
-            <Txt v="caption" muted>{request ? `${CLUB.name} will be in touch. You pay the staff.` : 'Ask the gym to add it to your plan.'}</Txt>
+            <Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{request ? (request.status === 'approved' ? 'Access Granted' : 'Awaiting Approval') : 'Not Included in Your Plan'}</Txt>
+            <Txt v="caption" muted>{request ? 'Your gym admin will reply.' : 'Request access to use it.'}</Txt>
           </View>
         </View>
       ) : null}

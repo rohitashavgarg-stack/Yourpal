@@ -21,6 +21,9 @@ const BRING: Record<FacilityId, string> = {
   tabletennis: 'Bats and balls are free at the desk. Wear non-marking indoor shoes.',
   badminton: 'Bring sports shoes and your racket, or borrow one at the desk.',
   cafe: 'Order at the counter. Your plan covers it.',
+  steam: 'Bring a towel and water. Lockers are next to the rooms.',
+  yoga: 'Bring your own mat, or borrow one at the desk.',
+  squash: 'Bring sports shoes and your racket, or borrow one at the desk.',
 };
 
 // The page after a booking is confirmed (or moved): what was booked and when, what to bring, and where to go next.

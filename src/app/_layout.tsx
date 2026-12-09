@@ -12,6 +12,7 @@ import { useFonts } from 'expo-font';
 import { Geist_300Light, Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold } from '@expo-google-fonts/geist';
 import { GeistMono_500Medium, GeistMono_600SemiBold } from '@expo-google-fonts/geist-mono';
 import { Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
+import { PlayfairDisplay_500Medium, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { ScenarioRegistryProvider, StoreProvider } from '@/lib/store';
 import { DomainProvider } from '@/lib/domain';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -247,6 +248,7 @@ export default function RootLayout() {
   const [loaded] = useFonts({
     Geist_300Light, Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold,
     GeistMono_500Medium, GeistMono_600SemiBold, Outfit_600SemiBold, Outfit_700Bold,
+    PlayfairDisplay_500Medium, PlayfairDisplay_400Regular_Italic,
   });
   if (!loaded) return null;
   return (

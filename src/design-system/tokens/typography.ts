@@ -8,6 +8,8 @@ export const font = {
   bold: 'Geist_700Bold',
   display: 'Outfit_600SemiBold',
   displayBold: 'Outfit_700Bold',
+  serif: 'PlayfairDisplay_500Medium',          // names on the photo cards of More at the gym
+  serifItalic: 'PlayfairDisplay_400Regular_Italic',
   mono: 'GeistMono_500Medium',
   monoBold: 'GeistMono_600SemiBold',
 };

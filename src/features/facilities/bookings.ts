@@ -19,7 +19,7 @@ let past: PastBooking[] = [
   { id: 'p4', facility: 'pool', unit: 2, dayOffset: -6, start: 6 * 60, end: 7 * 60, status: 'missed' },
 ];
 // Sessions used so far per facility: past visits plus the upcoming bookings above (a booking takes its session when it is made).
-let used: Record<FacilityId, number> = { pool: 6, tabletennis: 3, badminton: 1, cafe: 0 };
+let used: Record<FacilityId, number> = { pool: 6, tabletennis: 3, badminton: 1, cafe: 0, steam: 0, yoga: 0, squash: 0 };
 const subs = new Set<() => void>();
 const sub = (fn: () => void) => { subs.add(fn); return () => { subs.delete(fn); }; };
 const snap = () => list;

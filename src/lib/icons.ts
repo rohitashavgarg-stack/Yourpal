@@ -135,3 +135,4 @@ export { default as Pencil } from 'lucide-react-native/icons/pencil';
 export { default as Egg } from 'lucide-react-native/icons/egg';
 export { default as Sprout } from 'lucide-react-native/icons/sprout';
 export { default as ArrowDown } from 'lucide-react-native/icons/arrow-down';
+export { default as Tag } from 'lucide-react-native/icons/tag';

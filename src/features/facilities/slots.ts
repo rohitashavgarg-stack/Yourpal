@@ -33,7 +33,7 @@ export function daySlots(f: Facility, caps: FacilityCaps, dayOffset: number, now
   const out: DaySlot[] = [];
   const shared = caps.bookingType === 'Shared';
   const day = Math.floor(now.getTime() / 86400000) + dayOffset;
-  const fi = ['pool', 'tabletennis', 'badminton', 'cafe'].indexOf(f.id);
+  const fi = ['pool', 'tabletennis', 'badminton', 'cafe', 'steam', 'yoga', 'squash'].indexOf(f.id);
   for (let unit = 1; unit <= f.units; unit++) {
     for (let s = OPEN; s + caps.slotMinutes <= CLOSE; s += caps.slotMinutes) {
       const h = hash(day * 1009 + fi * 97 + unit * 13 + s);
