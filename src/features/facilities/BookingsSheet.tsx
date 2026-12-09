@@ -53,7 +53,7 @@ function Row({ b }: { b: Booking }) {
           <View style={{ flex: 1 }}>
             <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1.2 }}>
             <Button kind="warn" size="medium" label="Cancel booking" onPress={cancel} />
           </View>
         </View>
@@ -80,7 +80,7 @@ function PastRow({ b }: { b: PastBooking }) {
 }
 
 /** Upcoming bookings with their cancel rule, Change time and Cancel; and the past ones: attended, cancelled, no-show. */
-export function BookingsSheet({ initial }: { initial?: 'up' | 'past' } = {}) {
+export function BookingsSheet({ initial, onClose }: { initial?: 'up' | 'past'; onClose?: () => void } = {}) {
   const bookings = useBookings();
   const past = usePastBookings();
   const [tab, setTab] = useState<'up' | 'past'>(initial ?? (bookings.length === 0 && past.length > 0 ? 'past' : 'up'));
@@ -90,11 +90,11 @@ export function BookingsSheet({ initial }: { initial?: 'up' | 'past' } = {}) {
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Txt v="title" accessibilityRole="header" style={{ flex: 1 }}>Your bookings</Txt>
-        <RoundBtn label="Close" onPress={() => closeSheet()} size={44}><X size={20} color={c.ink} /></RoundBtn>
+        <RoundBtn label="Close" onPress={() => (onClose ? onClose() : closeSheet())} size={44}><X size={20} color={c.ink} /></RoundBtn>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Pill label={`Upcoming (${bookings.length})`} on={tab === 'up'} onPress={() => setTab('up')} />
-        <Pill label={`Past (${past.length})`} on={tab === 'past'} onPress={() => setTab('past')} />
+        <Pill label={`Upcoming (${bookings.length})`} offBorder={`${c.ink}59`} on={tab === 'up'} onPress={() => setTab('up')} />
+        <Pill label={`Past (${past.length})`} offBorder={`${c.ink}59`} on={tab === 'past'} onPress={() => setTab('past')} />
       </View>
       {tab === 'up'
         ? (bookings.length === 0 ? <Txt muted>You have no upcoming bookings.</Txt> : bookings.map((b) => <Row key={b.id} b={b} />))

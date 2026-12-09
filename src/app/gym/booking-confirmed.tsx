@@ -11,7 +11,6 @@ import { Navigation } from '@/lib/icons';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { facilityById, minutesLabel, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
-import { BookingsSheet } from '@/features/facilities/BookingsSheet';
 import { dayLabel, useBookings, useSessions } from '@/features/facilities/bookings';
 import { CLUB, openDirections } from '@/features/facilities/location';
 import { clock, unitName } from '@/features/facilities/slots';
@@ -27,7 +26,7 @@ const BRING: Record<FacilityId, string> = {
 // The page after a booking is confirmed (or moved): what was booked and when, what to bring, and where to go next.
 export default function BookingConfirmedScreen() {
   const { c } = useTheme();
-  const { openSheet, toast } = useOverlay();
+  const { toast } = useOverlay();
   const { id, moved } = useLocalSearchParams<{ id?: string; moved?: string }>();
   const b = useBookings().find((x) => x.id === id);
   const f = b ? facilityById(b.facility) : undefined;
@@ -41,7 +40,7 @@ export default function BookingConfirmedScreen() {
       <Txt style={{ fontFamily: font.medium, flexShrink: 1, textAlign: 'right' }}>{v}</Txt>
     </View>
   );
-  const viewBooking = () => { router.dismissTo('/gym/facilities'); setTimeout(() => openSheet(<BookingsSheet />, { label: 'Your bookings' }), 350); };
+  const viewBooking = () => router.dismissTo({ pathname: '/gym/facilities', params: { bookings: 'open' } }); // opens the bookings panel on My Facilities
   // a soft green wash behind the picture that melts into the page
   const glow = <LinearGradient pointerEvents="none" colors={[`${c.cNutri}47`, `${c.cNutri}1F`, `${c.cNutri}00`]} style={{ position: 'absolute', top: 0, left: -16, right: -16, height: 380 }} />;
   const footer = (

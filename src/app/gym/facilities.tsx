@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Dimensions, Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { illustrationFor, photoFor } from '@/features/facilities/photos';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { CalendarClock, ChevronRight, CircleCheck, Lock, Ticket, ChevronUp, Clock, Navigation, Users } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
@@ -15,6 +15,8 @@ import { RoundBtn } from '@/components/bits';
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { Card } from '@/design-system/primitives/Card';
 import { GlassBackdrop, ProgressiveBlur } from '@/design-system/primitives/Glass';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { duration } from '@/design-system/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { FACILITIES, accessFor, minutesLabel, unitsLine, type Facility, type FacilityCaps, type FacilityId } from '@/features/facilities/data';
@@ -218,27 +220,63 @@ function ResourceCard({ r }: { r: Res }) {
   );
 }
 
-// Section 3: the glass bar pinned at the bottom. Tapping it opens the bookings to change or cancel.
+const FADE = 'linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 22px), transparent 100%)'; // soft edges for the scrolling list in the bookings panel
+
+// Section 3: the glass bar pinned at the bottom. Tapping it opens the bookings right there: the bar grows upward into a glass panel with the same side and bottom spacing.
 function BookingsBar() {
   const { c } = useTheme();
-  const { openSheet } = useOverlay();
   const bookings = useBookings();
+  const { bookings: openParam } = useLocalSearchParams<{ bookings?: string }>(); // 'open' when coming from a booking confirmation
+  const [openState, setOpenState] = useState(false);
+  const open = openState || openParam === 'open';
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v && openParam) router.setParams({ bookings: '' }); };
+  const [scrolled, setScrolled] = useState(false);
+  const insets = useSafeAreaInsets();
+  const winH = Dimensions.get('window').height;
   const gymBooks = useAccessMode() === 'view';
   if (bookings.length === 0) return null;
   const b = bookings[0];
   const f = FACILITIES.find((x) => x.id === b.facility);
+  const tall = bookings.length > 2;
+  const panelH = Math.max(320, Math.min(winH, 844) - insets.top - 82); // from the bar up to the top of the page, over the header (the browser preview window is taller than the phone)
+  const shell = { borderRadius: radii.card, overflow: 'hidden' as const, borderWidth: 1, borderColor: `${c.ink}26` };
+  if (open) {
+    // the bar grows into a glass panel: a dark frosted ground so the list reads, and a soft blur where the list scrolls under the top and bottom edges
+    return (
+      <Animated.View entering={FadeInDown.duration(duration.fadeIn + 60)} exiting={FadeOutDown.duration(duration.fadeOut)} style={[shell, { paddingHorizontal: 12, paddingBottom: 12, paddingTop: 6 }]}>
+        <GlassBackdrop radius={radii.card} frost={60} tint={`${c.surface}8C`} />
+        {/* up to 2 bookings the panel is as tall as its list, no scroll; from 3 it opens up to the top of the page and the list scrolls inside it */}
+        {tall ? (
+          <View style={{ height: panelH, zIndex: 2 }}>
+            {/* the list fades out into the glass at both edges (a mask, so there is no band); on a phone the usual blur shows once it has scrolled */}
+            <ScrollView showsVerticalScrollIndicator={false} onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 6)} scrollEventThrottle={16}
+              style={Platform.OS === 'web' ? ({ maskImage: FADE, WebkitMaskImage: FADE } as any) : undefined} contentContainerStyle={{ gap: 14, paddingTop: 12, paddingBottom: 24 }}>
+              <BookingsSheet onClose={() => setOpen(false)} />
+            </ScrollView>
+            {Platform.OS !== 'web' && scrolled ? <ProgressiveBlur height={36} edge="top" strength={1.2} wash="40" /> : null}
+          </View>
+        ) : (
+          <View style={{ gap: 14, zIndex: 2, paddingVertical: 4 }}>
+            <BookingsSheet onClose={() => setOpen(false)} />
+          </View>
+        )}
+      </Animated.View>
+    );
+  }
   return (
-    <Pressy accessibilityRole="button" accessibilityLabel="Your bookings" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })}
-      style={{ borderRadius: radii.card, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}26`, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 16 }}>
+    <Animated.View entering={FadeInDown.duration(duration.fadeIn)} exiting={FadeOutDown.duration(duration.fadeOut)}>
+    <Pressy accessibilityRole="button" accessibilityLabel={`Your bookings, ${bookings.length} upcoming`} onPress={() => setOpen(true)}
+      style={[shell, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 16 }]}>
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
       <View style={{ zIndex: 2 }}>{f ? <FacilityTile f={f} unit={b.unit} size={52} /> : null}</View>
       <View style={{ flex: 1, gap: 2, zIndex: 2 }}>
-        <Txt v="caption" muted>{gymBooks ? (bookings.length > 1 ? `Booked by staff · ${bookings.length} upcoming` : 'Booked by staff') : bookings.length > 1 ? `Next booking · ${bookings.length} upcoming` : 'Next booking'}</Txt>
+        {gymBooks ? <Txt v="caption" muted>Booked by staff</Txt> : null}
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{`${f?.name} · ${unitName(f!, b.unit)}`}</Txt>
-        <Txt v="caption" numberOfLines={1} style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)}`}</Txt>
+        <Txt v="caption" numberOfLines={1} style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)}${bookings.length > 1 ? ` · +${bookings.length - 1} more` : ''}`}</Txt>
       </View>
       <View style={{ zIndex: 2 }}><ChevronUp size={20} color={c.muted} /></View>
     </Pressy>
+    </Animated.View>
   );
 }
 
