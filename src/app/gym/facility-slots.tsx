@@ -99,7 +99,7 @@ export default function FacilitySlotsScreen() {
     // another booking, at any facility, already covers this time
     const clash = !viewOnly && (t.cell === 'available' || t.cell === 'few') && bookings.some((b) => b.id !== replaceP && !(b.facility === f.id) && b.dayOffset === day && b.start < t.start + caps.slotMinutes && b.end > t.start);
     const selectable = (t.cell === 'available' || t.cell === 'few') && !clash;
-    const sub = clash ? 'You have a booking' : on ? 'Selected' : t.cell === 'available' ? (t.open.length > 1 ? `${t.open.length} ${unitsWord(t.open.length)} free` : 'Available') : t.cell === 'few' ? 'Few places left' : t.cell === 'full' ? 'Full' : t.cell === 'yours' ? 'Booked by you' : t.cell === 'unavailable' ? 'Unavailable' : 'Past';
+    const sub = clash ? 'You have a booking' : on ? 'Selected' : (t.cell === 'available' || t.cell === 'few') ? (t.open.length > 1 ? `${t.open.length} ${unitsWord(t.open.length)} free` : 'Available') : t.cell === 'full' ? 'Full' : t.cell === 'yours' ? 'Booked by you' : t.cell === 'unavailable' ? 'Unavailable' : 'Past';
     const subColor = on || t.cell === 'yours' ? c.accentText : c.muted; // availability is told by the words, all in grey
     const dim = t.cell === 'past' ? 0.45 : t.cell === 'unavailable' ? 0.7 : 1;
     return (
@@ -124,7 +124,7 @@ export default function FacilitySlotsScreen() {
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md, color: c.ink }}>{unitName(f, u.unit)}</Text>
           <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: fontSizes.sm, color: c.muted }}>{unitInfo(f.id, u.unit)}</Text>
-          <Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.ink }}>{shared ? (u.state === 'few' ? `Few places left · ${u.left}` : `${u.left} places left`) : 'Included in your plan'}</Text>
+          <Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.ink }}>{shared ? `${u.left} places left` : 'Included in your plan'}</Text>
         </View>
         <View style={{ width: 26, height: 26, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 0 : 2, borderColor: c.muted, backgroundColor: on ? c.accent : undefined }}>
           {on ? <Check size={16} color={c.bg} /> : null}
