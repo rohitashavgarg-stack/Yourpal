@@ -237,7 +237,6 @@ function BookingsBar() {
   if (bookings.length === 0) return null;
   const b = bookings[0];
   const f = FACILITIES.find((x) => x.id === b.facility);
-  const tall = bookings.length > 2;
   const panelH = Math.max(320, Math.min(winH, 844) - insets.top - 82); // from the bar up to the top of the page, over the header (the browser preview window is taller than the phone)
   const shell = { borderRadius: radii.card, overflow: 'hidden' as const, borderWidth: 1, borderColor: `${c.ink}26` };
   if (open) {
@@ -245,21 +244,15 @@ function BookingsBar() {
     return (
       <Animated.View entering={FadeInDown.duration(duration.fadeIn + 60)} exiting={FadeOutDown.duration(duration.fadeOut)} style={[shell, { paddingHorizontal: 12, paddingBottom: 12, paddingTop: 6 }]}>
         <GlassBackdrop radius={radii.card} frost={60} tint={`${c.surface}8C`} />
-        {/* up to 2 bookings the panel is as tall as its list, no scroll; from 3 it opens up to the top of the page and the list scrolls inside it */}
-        {tall ? (
-          <View style={{ height: panelH, zIndex: 2 }}>
-            {/* the list fades out into the glass at both edges (a mask, so there is no band); on a phone the usual blur shows once it has scrolled */}
-            <ScrollView showsVerticalScrollIndicator={false} onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 6)} scrollEventThrottle={16}
-              style={Platform.OS === 'web' ? ({ maskImage: FADE, WebkitMaskImage: FADE } as any) : undefined} contentContainerStyle={{ gap: 14, paddingTop: 12, paddingBottom: 24 }}>
-              <BookingsSheet onClose={() => setOpen(false)} />
-            </ScrollView>
-            {Platform.OS !== 'web' && scrolled ? <ProgressiveBlur height={36} edge="top" strength={1.2} wash="40" /> : null}
-          </View>
-        ) : (
-          <View style={{ gap: 14, zIndex: 2, paddingVertical: 4 }}>
+        {/* the panel is as tall as its list; once that reaches the page header it stops growing and the list scrolls inside it */}
+        <View style={{ maxHeight: panelH, zIndex: 2 }}>
+          {/* the list fades out into the glass at both edges (a mask, so there is no band); on a phone the usual blur shows once it has scrolled */}
+          <ScrollView showsVerticalScrollIndicator={false} onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 6)} scrollEventThrottle={16}
+            style={Platform.OS === 'web' ? ({ maskImage: FADE, WebkitMaskImage: FADE } as any) : undefined} contentContainerStyle={{ gap: 14, paddingTop: 12, paddingBottom: 24 }}>
             <BookingsSheet onClose={() => setOpen(false)} />
-          </View>
-        )}
+          </ScrollView>
+          {Platform.OS !== 'web' && scrolled ? <ProgressiveBlur height={36} edge="top" strength={1.2} wash="40" /> : null}
+        </View>
       </Animated.View>
     );
   }
