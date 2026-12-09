@@ -50,7 +50,7 @@ export default function FacilityRulesScreen() {
             <LineRow icon={ic(CalendarX)} title="Free cancellation" right={value(caps.freeCancelMinutes === 0 ? 'Any time' : `${minutesLabel(caps.freeCancelMinutes)} before`)} last />
           </ListCard>
         </>
-      ) : <Hint>Add a Club membership at the front desk to use this facility.</Hint>}
+      ) : <Hint>Ask the staff to add a Club membership to use this facility.</Hint>}
     </SubPage>
   );
 }

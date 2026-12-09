@@ -13,7 +13,7 @@ import { addRequest } from '@/features/facilities/requests';
 import { CLUB } from '@/features/facilities/location';
 
 // Asks the gym to add a facility the member's plan does not include. One question, one line of what happens, one button.
-// Nothing is paid in the app: the gym gets in touch and settles it at the front desk.
+// Nothing is paid in the app: the gym gets in touch and settles it with the staff.
 export function RequestSheet({ f }: { f: Facility }) {
   const { c } = useTheme();
   const { closeSheet, toast } = useOverlay();
@@ -28,7 +28,7 @@ export function RequestSheet({ f }: { f: Facility }) {
         </View>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Txt accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSizes.xl2, lineHeight: 32, textAlign: 'center' }}>{`Add ${f.name} to your plan?`}</Txt>
-          <Txt muted style={{ textAlign: 'center', paddingHorizontal: 12 }}>The gym will confirm the price and get in touch. You pay at the front desk.</Txt>
+          <Txt muted style={{ textAlign: 'center', paddingHorizontal: 12 }}>The gym will confirm the price and get in touch. You pay the staff.</Txt>
         </View>
       </View>
       <SheetFooter><Button kind="glassPrimary" label="Send request" onPress={send} /></SheetFooter>

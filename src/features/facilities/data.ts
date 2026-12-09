@@ -43,7 +43,7 @@ export const minutesLabel = (m: number) => (m < 60 ? `${m} min` : m % 60 === 0 ?
 /** The plan that counts right now: an Active Club plan. A paused, suspended, upcoming or past plan unlocks nothing. */
 export const activeClubPlan = (plans: ClubMembership[]) => plans.find((p) => p.status === 'Active');
 
-export type Access = { included: boolean; /** included and the gym lets the member book it (false: view only, the front desk books for them) */ canBook: boolean; plan?: ClubMembership; caps?: FacilityCaps; line: string };
+export type Access = { included: boolean; /** included and the gym lets the member book it (false: view only, staff book for them) */ canBook: boolean; plan?: ClubMembership; caps?: FacilityCaps; line: string };
 
 /** Does the member's Club plan include this facility, and with what limits. No plan, or a plan without it: "Not included". */
 export function accessFor(id: FacilityId, plans: ClubMembership[]): Access {

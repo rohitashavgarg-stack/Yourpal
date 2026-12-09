@@ -9,7 +9,7 @@ import { fontSizes, radii } from '@/design-system/tokens';
 import { Button } from '@/design-system/primitives/Button';
 import { GlassBackdrop } from '@/design-system/primitives/Glass';
 import { Pressy } from '@/design-system/primitives/Pressy';
-import { Check, Eye } from '@/lib/icons';
+import { Check } from '@/lib/icons';
 import { Hint, SubPage } from '@/features/progress/parts';
 import { facilityById, useFacilityAccess, type FacilityId } from '@/features/facilities/data';
 import { unitInfo } from '@/features/facilities/about';
@@ -67,7 +67,7 @@ export default function FacilitySlotsScreen() {
   const picked = open.find((u) => u.unit === selUnit);
 
   if (!f) return <SubPage title="Facility" fallback="/gym/facilities"><Txt muted>This facility is not here any more.</Txt></SubPage>;
-  if (!a.included || !caps) return <SubPage title={f.name} fallback="/gym/facilities"><Hint>Add a Club membership at the front desk to use this facility.</Hint></SubPage>;
+  if (!a.included || !caps) return <SubPage title={f.name} fallback="/gym/facilities"><Hint>Ask the staff to add a Club membership to use this facility.</Hint></SubPage>;
 
   const mine = bookings.filter((b) => b.facility === f.id && b.id !== replaceP); // the booking being changed does not count against the limits
   const dayUsed = mine.filter((b) => b.dayOffset === day).length;
@@ -96,12 +96,14 @@ export default function FacilitySlotsScreen() {
 
   const timeCard = (t: { start: number; cell: Cell; open: DaySlot[] }) => {
     const on = !viewOnly && pick === t.start && (t.cell === 'available' || t.cell === 'few');
-    const selectable = t.cell === 'available' || t.cell === 'few';
-    const sub = on ? 'Selected' : t.cell === 'available' ? (t.open.length > 1 ? `${t.open.length} ${unitsWord(t.open.length)} free` : 'Available') : t.cell === 'few' ? 'Few spots left' : t.cell === 'full' ? 'Full' : t.cell === 'yours' ? 'Your booking' : t.cell === 'unavailable' ? 'Unavailable' : 'Past';
+    // another booking, at any facility, already covers this time
+    const clash = !viewOnly && (t.cell === 'available' || t.cell === 'few') && bookings.some((b) => b.id !== replaceP && !(b.facility === f.id) && b.dayOffset === day && b.start < t.start + caps.slotMinutes && b.end > t.start);
+    const selectable = (t.cell === 'available' || t.cell === 'few') && !clash;
+    const sub = clash ? 'You have a booking' : on ? 'Selected' : t.cell === 'available' ? (t.open.length > 1 ? `${t.open.length} ${unitsWord(t.open.length)} free` : 'Available') : t.cell === 'few' ? 'Few places left' : t.cell === 'full' ? 'Full' : t.cell === 'yours' ? 'Booked by you' : t.cell === 'unavailable' ? 'Unavailable' : 'Past';
     const subColor = on || t.cell === 'yours' ? c.accentText : c.muted; // availability is told by the words, all in grey
     const dim = t.cell === 'past' ? 0.45 : t.cell === 'unavailable' ? 0.7 : 1;
     return (
-      <Pressy key={t.start} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !selectable }} accessibilityLabel={`${range(t.start, t.start + caps.slotMinutes)}, ${sub}`} onPress={() => { if (viewOnly) { toast('Ask the front desk to book this time'); return; } setPick(t.start); }} disabled={!selectable || blocked}
+      <Pressy key={t.start} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !selectable }} accessibilityLabel={`${range(t.start, t.start + caps.slotMinutes)}, ${sub}`} onPress={() => { if (viewOnly) { toast('Ask the staff to book this time'); return; } if (clash) { toast('You already have a booking at this time'); return; } setPick(t.start); }} disabled={(!selectable && !clash) || blocked}
         style={{ flexBasis: '47%', flexGrow: 1, minHeight: 64, borderRadius: radii.md, borderWidth: 1, borderStyle: t.cell === 'unavailable' ? 'dashed' : 'solid', alignItems: 'center', justifyContent: 'center', gap: 2, opacity: selectable && blocked ? 0.5 : dim,
           borderColor: on || t.cell === 'yours' ? c.accentText : c.chipLine, backgroundColor: on || t.cell === 'yours' ? c.accentSoft : t.cell === 'full' || t.cell === 'unavailable' ? c.surface2 : undefined }}>
         <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.md, color: on || t.cell === 'yours' ? c.accentText : selectable || t.cell === 'past' ? c.ink : c.muted }}>{range(t.start, t.start + caps.slotMinutes)}</Text>
@@ -122,7 +124,7 @@ export default function FacilitySlotsScreen() {
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md, color: c.ink }}>{unitName(f, u.unit)}</Text>
           <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: fontSizes.sm, color: c.muted }}>{unitInfo(f.id, u.unit)}</Text>
-          <Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.ink }}>{shared ? (u.state === 'few' ? `Few spots left · ${u.left}` : `${u.left} spots left`) : 'Included in your plan'}</Text>
+          <Text style={{ fontFamily: font.medium, fontSize: fontSizes.sm, color: c.ink }}>{shared ? (u.state === 'few' ? `Few places left · ${u.left}` : `${u.left} places left`) : 'Included in your plan'}</Text>
         </View>
         <View style={{ width: 26, height: 26, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 0 : 2, borderColor: c.muted, backgroundColor: on ? c.accent : undefined }}>
           {on ? <Check size={16} color={c.bg} /> : null}
@@ -147,12 +149,11 @@ export default function FacilitySlotsScreen() {
   };
 
   const bar = viewOnly ? (
-    <View style={{ borderRadius: radii.card, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}26`, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View style={{ borderRadius: radii.card, overflow: 'hidden', borderWidth: 1, borderColor: `${c.ink}26`, paddingHorizontal: 20, paddingVertical: 14 }}>
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
-      <View style={{ zIndex: 2 }}><Eye size={20} color={c.accentText} /></View>
-      <View style={{ flex: 1, zIndex: 2 }}>
-        <Txt style={{ fontFamily: font.semibold }}>Book at the front desk</Txt>
-        <Txt v="caption" muted>Found a time? Tell them and they will book it for you.</Txt>
+      <View style={{ zIndex: 2, gap: 2 }}>
+        <Txt style={{ fontFamily: font.semibold }}>Ask the staff to book</Txt>
+        <Txt v="caption" muted>Tell them the time you like. They will book it for you.</Txt>
       </View>
     </View>
   ) : (
@@ -181,7 +182,7 @@ export default function FacilitySlotsScreen() {
 
 
       <Txt v="title" style={{ paddingHorizontal: 4 }}>Time slots available</Txt>
-      {blocked ? <Hint>{noSessions ? `You have used all ${sess.total} sessions of your plan.` : dayFull ? `You have used your ${caps.dailyCap} booking${caps.dailyCap === 1 ? '' : 's'} for ${dayLabel(day).toLowerCase()}.` : `You have used your ${caps.weeklyCap} bookings for this week.`}</Hint> : null}
+      {blocked ? <Hint>{noSessions ? 'No sessions left. Contact the staff to renew.' : dayFull ? `You have used your ${caps.dailyCap} booking${caps.dailyCap === 1 ? '' : 's'} for ${dayLabel(day).toLowerCase()}. Next available from ${dayLabel(day + 1).toLowerCase()}.` : `You have used your ${caps.weeklyCap} ${f.name.toLowerCase()} bookings this week. Next available from Monday.`}</Hint> : null}
       {times.length === 0 ? <Hint>There are no slots on this day.</Hint> : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{times.map(timeCard)}</View>
       )}
