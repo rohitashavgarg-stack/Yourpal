@@ -13,3 +13,4 @@ Things that changed since the skill was last reviewed. The yourpal-design-learne
 - 17 UI commit(s) since the last review (see CHANGELOG.md). Read the diffs for new patterns: states, copy, layout, motion.
 - New library components: Club membership, ContextMenu. Add the pattern to SKILL.md (when to use it, what it replaces).
 - 87 UI commit(s) since the last review (see CHANGELOG.md). Read the diffs for new patterns: states, copy, layout, motion.
+- 1 UI commit(s) since the last review (see CHANGELOG.md). Read the diffs for new patterns: states, copy, layout, motion.

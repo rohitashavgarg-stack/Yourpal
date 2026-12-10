@@ -1,5 +1,7 @@
 # Design changelog (generated)
 
+- 2026-12-10 `b9b5c34` Handoff: facility illustrations and other pictures in Storybook and the design handoff, coverage exception line updated (docs)
+
 - 2026-12-10 `7d028be` Handoff: facility illustrations and other pictures in Storybook and the design handoff (docs)
 - 2026-12-10 `9e69d61` Facilities: all 19 facility cards with illustrations in the first carousel, illustrations in Storybook and the handoff (docs, screens, features)
 - 2026-12-10 `80a5f31` Facilities: bookings panel without a container, upcoming only, stacked bar, visible cards and buttons, white close cross (screens, features)
