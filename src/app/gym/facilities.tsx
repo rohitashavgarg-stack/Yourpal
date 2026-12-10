@@ -206,6 +206,7 @@ function BookingsBar() {
   if (bookings.length === 0) return null;
   const b = bookings[0];
   const f = FACILITIES.find((x) => x.id === b.facility);
+  const f2 = bookings[1] ? FACILITIES.find((x) => x.id === bookings[1].facility) : undefined;
   const panelH = Math.max(320, Math.min(winH, 844) - insets.top - 82); // from the bar up to the top of the page, over the header (the browser preview window is taller than the phone)
   const shell = { borderRadius: radii.card, overflow: 'hidden' as const, borderWidth: 1, borderColor: `${c.ink}26` };
   if (open) {
@@ -214,10 +215,9 @@ function BookingsBar() {
       <>
       {/* a black veil over the page behind the panel; a tap on it closes the panel */}
       <Animated.View entering={FadeIn.duration(duration.fadeIn)} exiting={FadeOut.duration(duration.fadeOut)} style={{ position: 'absolute', left: -40, right: -40, top: -3000, bottom: -400 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close bookings" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: `${fixed.black}8C` }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close bookings" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: `${fixed.black}BF` }} />
       </Animated.View>
-      <Animated.View entering={FadeInDown.duration(duration.fadeIn + 60)} exiting={FadeOutDown.duration(duration.fadeOut)} style={[shell, { paddingHorizontal: 12, paddingBottom: 12, paddingTop: 6 }]}>
-        <GlassBackdrop radius={radii.card} frost={60} tint={`${c.surface}8C`} />
+      <Animated.View entering={FadeInDown.duration(duration.fadeIn + 60)} exiting={FadeOutDown.duration(duration.fadeOut)} style={{ paddingBottom: 4 }}>
         {/* the panel is as tall as its list; once that reaches the page header it stops growing and the list scrolls inside it */}
         <View style={{ maxHeight: panelH, zIndex: 2 }}>
           {/* the list fades out into the glass at both edges (a mask, so there is no band); on a phone the usual blur shows once it has scrolled */}
@@ -232,17 +232,25 @@ function BookingsBar() {
     );
   }
   return (
-    <Animated.View entering={FadeInDown.duration(duration.fadeIn)} exiting={FadeOutDown.duration(duration.fadeOut)}>
+    <Animated.View entering={FadeInDown.duration(duration.fadeIn)} exiting={FadeOutDown.duration(duration.fadeOut)} style={{ paddingBottom: Math.min(bookings.length - 1, 2) * 10 }}>
+    {/* more bookings: the next cards peek out from under this one, each a little narrower, like a stack */}
+    {Array.from({ length: Math.min(bookings.length - 1, 2) }).map((_, i, all) => (
+      <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 16 * (i + 1), right: 16 * (i + 1), top: 14, bottom: (all.length - 1 - i) * 10, borderRadius: radii.card, borderWidth: 1, borderColor: `${c.ink}59`, backgroundColor: i === 0 ? c.cardLift : c.surface3 }} />
+    ))}
     <Pressy accessibilityRole="button" accessibilityLabel={`Your bookings, ${bookings.length} upcoming`} onPress={() => setOpen(true)}
-      style={[shell, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 16 }]}>
+      style={[shell, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 16, zIndex: 1 }]}>
       <GlassBackdrop radius={radii.card} frost={40} tint={`${c.surface}D9`} />
-      <View style={{ zIndex: 2 }}>{f ? <FacilityTile f={f} unit={b.unit} size={52} /> : null}</View>
+      <View style={{ zIndex: 2, width: bookings.length > 1 ? 68 : 52, height: 52 }}>
+        {/* the next booking's photo sits behind this one, offset, so the bar reads as more than one booking */}
+        {bookings.length > 1 && f2 ? <View style={{ position: 'absolute', left: 16, top: 0, opacity: 0.8 }}><FacilityTile f={f2} unit={bookings[1].unit} size={52} /></View> : null}
+        {f ? <FacilityTile f={f} unit={b.unit} size={52} /> : null}
+      </View>
       <View style={{ flex: 1, gap: 2, zIndex: 2 }}>
         {gymBooks ? <Txt v="caption" muted>Booked by staff</Txt> : null}
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{`${f?.name} · ${unitName(f!, b.unit)}`}</Txt>
-        <Txt v="caption" numberOfLines={1} style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)}${bookings.length > 1 ? ` · +${bookings.length - 1} more` : ''}`}</Txt>
+        <Txt v="caption" numberOfLines={1} style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)}`}</Txt>
       </View>
-      <View style={{ zIndex: 2 }}><ChevronUp size={20} color={c.muted} /></View>
+            <View style={{ zIndex: 2 }}><ChevronUp size={20} color={c.muted} /></View>
     </Pressy>
     </Animated.View>
   );
