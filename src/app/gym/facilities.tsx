@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { CalendarClock, ChevronRight, ChevronUp, Clock, Navigation, Users } from '@/lib/icons';
 import { CLUB, openDirections } from '@/features/facilities/location';
-import { font, fontSizes, radii } from '@/design-system/tokens';
+import { font, fontSizes, radii, fixed } from '@/design-system/tokens';
 import { Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -16,7 +16,7 @@ import { Button } from '@/design-system/primitives/Button';
 import { Card } from '@/design-system/primitives/Card';
 import { Pill } from '@/design-system/primitives/Pill';
 import { GlassBackdrop, ProgressiveBlur } from '@/design-system/primitives/Glass';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
 import { duration } from '@/design-system/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SubPage } from '@/features/progress/parts';
@@ -211,6 +211,11 @@ function BookingsBar() {
   if (open) {
     // the bar grows into a glass panel: a dark frosted ground so the list reads, and a soft blur where the list scrolls under the top and bottom edges
     return (
+      <>
+      {/* a black veil over the page behind the panel; a tap on it closes the panel */}
+      <Animated.View entering={FadeIn.duration(duration.fadeIn)} exiting={FadeOut.duration(duration.fadeOut)} style={{ position: 'absolute', left: -40, right: -40, top: -3000, bottom: -400 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close bookings" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: `${fixed.black}8C` }} />
+      </Animated.View>
       <Animated.View entering={FadeInDown.duration(duration.fadeIn + 60)} exiting={FadeOutDown.duration(duration.fadeOut)} style={[shell, { paddingHorizontal: 12, paddingBottom: 12, paddingTop: 6 }]}>
         <GlassBackdrop radius={radii.card} frost={60} tint={`${c.surface}8C`} />
         {/* the panel is as tall as its list; once that reaches the page header it stops growing and the list scrolls inside it */}
@@ -223,6 +228,7 @@ function BookingsBar() {
           {Platform.OS !== 'web' && scrolled ? <ProgressiveBlur height={36} edge="top" strength={1.2} wash="40" /> : null}
         </View>
       </Animated.View>
+      </>
     );
   }
   return (
