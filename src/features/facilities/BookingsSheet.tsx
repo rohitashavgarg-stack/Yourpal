@@ -4,10 +4,11 @@ import { router } from 'expo-router';
 import { Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useTheme } from '@/theme/ThemeProvider';
-import { font, fontSizes, radii, onDark, fixed } from '@/design-system/tokens';
+import { font, fontSizes, radii, onDark } from '@/design-system/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pill } from '@/design-system/primitives/Pill';
 import { Button } from '@/design-system/primitives/Button';
+import { Pressy } from '@/design-system/primitives/Pressy';
 import { Clock, X } from '@/lib/icons';
 import { RoundBtn } from '@/components/bits';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
@@ -35,7 +36,7 @@ function Row({ b }: { b: Booking }) {
     onConfirm: () => { cancelBooking(b.id, { late: cut.late }); toast(unlimited ? 'Booking cancelled' : cut.late ? 'Booking cancelled. The session was used' : 'Booking cancelled. Your session is back'); },
   });
   return (
-    <View style={{ borderRadius: radii.lg, borderWidth: 1, borderColor: c.cardEdgeFrom, backgroundColor: `${fixed.black}73`, overflow: 'hidden' }}>
+    <View style={{ borderRadius: radii.lg, borderWidth: 1, borderColor: `${c.ink}40`, backgroundColor: c.cardLift, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
         <FacilityTile f={f} unit={b.unit} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -51,7 +52,7 @@ function Row({ b }: { b: Booking }) {
       {gymBooks ? null : (
         <View style={{ flexDirection: 'row', gap: 10, padding: 14 }}>
           <View style={{ flex: 1 }}>
-            <Button kind="surface" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />
+            <Button kind="glassClear" size="medium" label="Change time" onPress={() => { closeSheet(); router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit), replace: b.id } }); }} />
           </View>
           <View style={{ flex: 1.2 }}>
             <Button kind="warn" size="medium" label="Cancel booking" onPress={cancel} />
@@ -68,7 +69,7 @@ function PastRow({ b }: { b: PastBooking }) {
   const label = b.status === 'attended' ? 'Attended' : b.status === 'cancelled' ? 'Cancelled' : 'No-show';
   const color = b.status === 'attended' ? c.muted : b.status === 'missed' ? s.warning.fg : c.muted;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.cardEdgeFrom, backgroundColor: `${fixed.black}73` }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: `${c.ink}40`, backgroundColor: c.cardLift }}>
       <FacilityTile f={f} unit={b.unit} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{`${f.name} · ${unitName(f, b.unit)}`}</Txt>
@@ -88,15 +89,19 @@ export function BookingsSheet({ initial, onClose }: { initial?: 'up' | 'past'; o
   const { c } = useTheme();
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Txt v="title" accessibilityRole="header" style={{ flex: 1 }}>Your bookings</Txt>
-        <RoundBtn label="Close" onPress={() => (onClose ? onClose() : closeSheet())} size={44}><X size={20} color={c.ink} /></RoundBtn>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: onClose ? 'center' : 'flex-start', gap: 12 }}>
+        {onClose ? null : <Txt v="title" accessibilityRole="header" style={{ flex: 1 }}>Your bookings</Txt>}
+        {onClose
+          ? <Pressy accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ width: 44, height: 44, borderRadius: radii.pill, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><X size={20} color={c.bg} /></Pressy>
+          : <RoundBtn label="Close" onPress={() => closeSheet()} size={44} glass><X size={20} color={c.ink} /></RoundBtn>}
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Pill label={`Upcoming (${bookings.length})`} offBorder={`${c.ink}59`} on={tab === 'up'} onPress={() => setTab('up')} />
-        <Pill label={`Past (${past.length})`} offBorder={`${c.ink}59`} on={tab === 'past'} onPress={() => setTab('past')} />
-      </View>
-      {tab === 'up'
+      {onClose ? null : (
+        <View style={{ flexDirection: 'row', gap: 8, justifyContent: onClose ? 'center' : 'flex-start' }}>
+          <Pill label={`Upcoming (${bookings.length})`} offBorder={`${c.ink}59`} on={tab === 'up'} onPress={() => setTab('up')} />
+          <Pill label={`Past (${past.length})`} offBorder={`${c.ink}59`} on={tab === 'past'} onPress={() => setTab('past')} />
+        </View>
+      )}
+      {tab === 'up' || onClose
         ? (bookings.length === 0 ? <Txt muted>You have no upcoming bookings.</Txt> : bookings.map((b) => <Row key={b.id} b={b} />))
         : (past.length === 0 ? <Txt muted>No past bookings yet.</Txt> : past.map((b) => <PastRow key={b.id} b={b} />))}
     </>
