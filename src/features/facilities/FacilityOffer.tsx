@@ -13,7 +13,7 @@ import { PhotoViewer } from '@/features/facilities/PhotoViewer';
 import { CardEdge } from '@/design-system/primitives/CardEdge';
 import { Pressy } from '@/design-system/primitives/Pressy';
 import { SubPage } from '@/features/progress/parts';
-import { FACILITIES, OFFER_CAPS, accessFor, minutesLabel, unitsLine, type Facility } from '@/features/facilities/data';
+import { OFFER_CAPS, lockedFacilities, minutesLabel, unitsLine, type Facility } from '@/features/facilities/data';
 import { ABOUT } from '@/features/facilities/about';
 import { heroFor, photoFor, photosOf } from '@/features/facilities/photos';
 import { useRequestFor } from '@/features/facilities/requests';
@@ -50,7 +50,7 @@ export function FacilityOffer({ f }: { f: Facility }) {
   const caps = OFFER_CAPS[f.id];
   const hero = heroFor(f.id) ?? photoFor(f.id, 1);
   const shots = photosOf(f.id);
-  const others = FACILITIES.filter((x) => x.id !== f.id && !accessFor(x.id, plans).included);
+  const others = lockedFacilities(plans).filter((x) => x.id !== f.id);
   const label = req ? (req.status === 'approved' ? 'Access Granted' : 'Awaiting Approval') : 'Request Access';
   const text = `${f.blurb}. ${unitsLine(f)} on the ${about.floor.toLowerCase()}, ${about.hours.toLowerCase()}. Book up to ${caps.advanceDays} days ahead in slots of ${minutesLabel(caps.slotMinutes)}. Add it to your plan and it is yours to book whenever you like.`;
   // one detail: an icon in a soft square, a small label and the value in bold

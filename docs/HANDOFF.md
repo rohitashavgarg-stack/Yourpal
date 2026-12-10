@@ -151,6 +151,7 @@ The `src/web` rows (24) are the dev-only demo panel. Suggested order: `src/featu
 
 - `CLAUDE.md`: the rules for every change.
 - `docs/design-system-components.md`: the component index.
+- `src/design-system/docs/FacilityIllustrations.md`: the 19 facility illustrations, their file names and how to add one.
 - `docs/coverage.md`, `docs/coverage-decisions.md` and `docs/coverage-exceptions.md`: what is still hand-built, how the near-matches were resolved, and what stays hand-built on purpose.
 - `docs/review-changes.md`: every value that changed on screen on this branch.
 - `docs/HANDOFF-INDEX.md`: every deliverable and where it is.

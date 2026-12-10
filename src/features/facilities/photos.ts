@@ -14,13 +14,36 @@ const PHOTOS: Partial<Record<FacilityId, ImageSourcePropType[]>> = {
 };
 
 // The 3D illustration shown in the corner of each facility's card.
-const ILLUSTRATIONS: Partial<Record<FacilityId, ImageSourcePropType>> = {
-  pool: require('../../../assets/facilities/illo-swim.webp'),
-  tabletennis: require('../../../assets/facilities/illo-tt.webp'),
-  badminton: require('../../../assets/facilities/illo-badminton.webp'),
+const ILLUSTRATIONS: Record<FacilityId, ImageSourcePropType> = {
+  pool: require('../../../assets/facilities/illo-swimming-pool.webp'),
+  tabletennis: require('../../../assets/facilities/illo-table-tennis.webp'),
+  badminton: require('../../../assets/facilities/illo-badminton-court.webp'),
+  tennis: require('../../../assets/facilities/illo-tennis-court.webp'),
+  squash: require('../../../assets/facilities/illo-squash-court.webp'),
+  pickleball: require('../../../assets/facilities/illo-pickleball-court.webp'),
+  basketball: require('../../../assets/facilities/illo-basketball-court.webp'),
+  football: require('../../../assets/facilities/illo-football-turf.webp'),
+  cricket: require('../../../assets/facilities/illo-cricket-nets.webp'),
+  snooker: require('../../../assets/facilities/illo-snooker-pool.webp'),
+  steam: require('../../../assets/facilities/illo-steam-room.webp'),
+  sauna: require('../../../assets/facilities/illo-sauna.webp'),
+  jacuzzi: require('../../../assets/facilities/illo-jacuzzi.webp'),
+  spa: require('../../../assets/facilities/illo-spa.webp'),
+  yoga: require('../../../assets/facilities/illo-yoga-studio.webp'),
+  kidspool: require('../../../assets/facilities/illo-kids-pool.webp'),
+  kidsplay: require('../../../assets/facilities/illo-kids-play-area.webp'),
+  cafe: require('../../../assets/facilities/illo-cafe.webp'),
+  restaurant: require('../../../assets/facilities/illo-restaurant.webp'),
 };
 
-export const illustrationFor = (id: FacilityId): ImageSourcePropType | undefined => ILLUSTRATIONS[id];
+/** Facilities whose photos above are stand-ins for the gym's own: a small thumbnail shows the illustration instead, so it is not a picture of something else. */
+export const hasStandInPhotos = (id: FacilityId) => id === 'steam' || id === 'yoga' || id === 'squash';
+
+/** How big an illustration is drawn, as a share of its box (a picture that sits small in its frame can be drawn larger than 100%). A picture of a whole court or room fills its frame to the edges, so it reads bigger than a picture of one object with space around it; those are drawn smaller. */
+const ILLUSTRATION_SCALE: Partial<Record<FacilityId, number>> = { tennis: 0.78, yoga: 0.78, squash: 0.78, steam: 0.92, sauna: 0.78, jacuzzi: 0.88, cricket: 1.3 };
+export const illustrationScale = (id: FacilityId): number => ILLUSTRATION_SCALE[id] ?? 1;
+
+export const illustrationFor = (id: FacilityId): ImageSourcePropType => ILLUSTRATIONS[id];
 
 /** Every photo of a facility, for its gallery. */
 export const photosOf = (id: FacilityId): ImageSourcePropType[] => PHOTOS[id] ?? [];
