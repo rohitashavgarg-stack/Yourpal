@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Txt } from '@/components/ui';
 import { useOverlay } from '@/components/Overlay';
 import { useTheme } from '@/theme/ThemeProvider';
-import { font, fontSizes, radii, onDark } from '@/design-system/tokens';
+import { font, fontSizes, radii, onDark, fixed } from '@/design-system/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pill } from '@/design-system/primitives/Pill';
 import { Button } from '@/design-system/primitives/Button';
@@ -35,7 +35,7 @@ function Row({ b }: { b: Booking }) {
     onConfirm: () => { cancelBooking(b.id, { late: cut.late }); toast(unlimited ? 'Booking cancelled' : cut.late ? 'Booking cancelled. The session was used' : 'Booking cancelled. Your session is back'); },
   });
   return (
-    <View style={{ borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine, overflow: 'hidden' }}>
+    <View style={{ borderRadius: radii.lg, borderWidth: 1, borderColor: c.cardEdgeFrom, backgroundColor: `${fixed.black}73`, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
         <FacilityTile f={f} unit={b.unit} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -68,7 +68,7 @@ function PastRow({ b }: { b: PastBooking }) {
   const label = b.status === 'attended' ? 'Attended' : b.status === 'cancelled' ? 'Cancelled' : 'No-show';
   const color = b.status === 'attended' ? c.muted : b.status === 'missed' ? s.warning.fg : c.muted;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: c.cardEdgeFrom, backgroundColor: `${fixed.black}73` }}>
       <FacilityTile f={f} unit={b.unit} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{`${f.name} · ${unitName(f, b.unit)}`}</Txt>
