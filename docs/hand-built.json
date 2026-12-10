@@ -1,43 +1,43 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-12-10",
  "rule": "unique elements outside src/web; on purpose = rows of docs/coverage-exceptions.md",
- "count": 165,
+ "count": 197,
  "onPurpose": 3,
- "toBuild": 162,
- "demoPanelExcluded": 21,
+ "toBuild": 194,
+ "demoPanelExcluded": 20,
  "exceptionRows": 4,
  "byKind": {
-  "icon badge": 44,
-  "card": 51,
-  "button or pill": 30,
+  "icon badge": 52,
+  "card": 63,
+  "button or pill": 40,
   "bar": 15,
-  "chip": 9,
+  "chip": 10,
   "icon button": 8,
-  "input": 8
+  "input": 9
  },
  "byGroup": {
   "Other": {
-   "total": 22,
+   "total": 27,
    "onPurpose": 0
   },
   "Today": {
-   "total": 17,
+   "total": 24,
    "onPurpose": 0
   },
   "Plans and food logging": {
    "total": 26,
    "onPurpose": 1
   },
+  "Bottom sheets": {
+   "total": 19,
+   "onPurpose": 0
+  },
   "Progress": {
-   "total": 13,
+   "total": 16,
    "onPurpose": 0
   },
   "Gym tab": {
-   "total": 24,
-   "onPurpose": 0
-  },
-  "Bottom sheets": {
-   "total": 15,
+   "total": 38,
    "onPurpose": 0
   },
   "Onboarding and login": {
@@ -45,7 +45,7 @@
    "onPurpose": 1
   },
   "Profile and settings": {
-   "total": 25,
+   "total": 24,
    "onPurpose": 0
   },
   "Workout session": {
@@ -60,7 +60,7 @@
  "items": [
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 56,
+   "line": 62,
    "kind": "icon badge",
    "look": "icon tile 44 px, radius radii.md",
    "fn": "GymMembership",
@@ -70,7 +70,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 66,
+   "line": 72,
    "kind": "card",
    "look": "card radius radii.md, fill c.surface2, padding 12",
    "fn": "GymMembership",
@@ -80,7 +80,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 152,
+   "line": 158,
    "kind": "icon badge",
    "look": "icon tile 36 px, radius radii.pill",
    "fn": "AssessCard",
@@ -90,7 +90,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 161,
+   "line": 167,
    "kind": "card",
    "look": "card radius radii.lg, fill c.surface2, padding 12",
    "fn": "AssessCard",
@@ -100,7 +100,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 173,
+   "line": 179,
    "kind": "card",
    "look": "card radius radii.md, fill c.surface",
    "fn": "AssessCard",
@@ -110,7 +110,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 203,
+   "line": 209,
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "fn": "ChatCard",
@@ -120,7 +120,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 217,
+   "line": 223,
    "kind": "card",
    "look": "card radius radii.lg, fill 'rgba(255, padding 14",
    "fn": "ChatCard",
@@ -130,7 +130,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 252,
+   "line": 258,
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "fn": "PTCard",
@@ -140,7 +140,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 262,
+   "line": 268,
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "fn": "PTCard",
@@ -150,7 +150,7 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 279,
+   "line": 285,
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "fn": "PTCard",
@@ -160,11 +160,21 @@
   },
   {
    "file": "app/(tabs)/gym.tsx",
-   "line": 291,
+   "line": 297,
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "fn": "PTCard",
    "text": "<View ref={grow.ref} collapsable={false} onTouchStart={grow.prime} onPointerDown={grow.prime} style={{ backgro",
+   "onPurpose": false,
+   "group": "Other"
+  },
+  {
+   "file": "app/(tabs)/gym.tsx",
+   "line": 338,
+   "kind": "card",
+   "look": "card radius radii.lg, fill c.cardLift, padding 14",
+   "fn": "FacilitiesCard",
+   "text": "<View style={{ borderRadius: radii.lg, backgroundColor: c.cardLift, padding: 14, gap: 12 }}>",
    "onPurpose": false,
    "group": "Other"
   },
@@ -209,38 +219,8 @@
    "group": "Today"
   },
   {
-   "file": "features/today/CheckInBar.tsx",
-   "line": 62,
-   "kind": "card",
-   "look": "card radius 20, fill fixed.white",
-   "fn": "MiniWorkout",
-   "text": "<View style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, backgroundColor: fixed.white, justifyConte",
-   "onPurpose": false,
-   "group": "Today"
-  },
-  {
-   "file": "features/today/CheckInBar.tsx",
-   "line": 127,
-   "kind": "chip",
-   "look": "chip 20 px high, radius radii.sm",
-   "fn": "CheckInBar",
-   "text": "<View style={{ height: 20, paddingHorizontal: 8, borderRadius: radii.sm, backgroundColor: c.goodSoft, justifyC",
-   "onPurpose": false,
-   "group": "Today"
-  },
-  {
-   "file": "features/today/CheckInBar.tsx",
-   "line": 137,
-   "kind": "bar",
-   "look": "bar 3 px high, radius radii.xs",
-   "fn": "CheckInBar",
-   "text": "<View pointerEvents=\"none\" style={{ position: 'absolute', left: 18, right: 18, bottom: 0, height: 3, borderRad",
-   "onPurpose": false,
-   "group": "Today"
-  },
-  {
    "file": "features/profile/WaiverCard.tsx",
-   "line": 31,
+   "line": 32,
    "kind": "icon badge",
    "look": "icon tile 36 px, radius radii.sm",
    "fn": "WaiverCard",
@@ -270,27 +250,17 @@
   },
   {
    "file": "app/(tabs)/plans.tsx",
-   "line": 74,
-   "kind": "button or pill",
-   "look": "button 66 px high, radius radii.lg",
-   "fn": "DayStrip",
-   "text": "<Pressy key={i} accessibilityRole=\"button\" accessibilityState={{ selected: on }} accessibilityLabel={`${DAYL[i",
-   "onPurpose": false,
-   "group": "Plans and food logging"
-  },
-  {
-   "file": "app/(tabs)/plans.tsx",
-   "line": 84,
+   "line": 120,
    "kind": "icon badge",
    "look": "dot 12 px",
    "fn": "DayStrip",
-   "text": "<View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c",
+   "text": "<View style={{ width: 12, height: 12, borderRadius: round(12), borderWidth: 1.5, borderStyle: 'dashed', border",
    "onPurpose": false,
    "group": "Plans and food logging"
   },
   {
    "file": "app/(tabs)/plans.tsx",
-   "line": 85,
+   "line": 121,
    "kind": "icon badge",
    "look": "dot 4 px",
    "fn": "DayStrip",
@@ -300,7 +270,7 @@
   },
   {
    "file": "features/plans/DietPlan.tsx",
-   "line": 114,
+   "line": 119,
    "kind": "icon badge",
    "look": "dot 8 px",
    "fn": "QtyControl",
@@ -310,13 +280,23 @@
   },
   {
    "file": "features/plans/DietPlan.tsx",
-   "line": 190,
+   "line": 223,
    "kind": "button or pill",
    "look": "button 32 px high, radius radii.pill",
    "fn": "MealCard",
    "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel={`Ate at ${fmtClock(at)}. Change the time`} onPress={pic",
    "onPurpose": false,
    "group": "Plans and food logging"
+  },
+  {
+   "file": "features/plans/PlansCalendarSheet.tsx",
+   "line": 58,
+   "kind": "icon button",
+   "look": "icon button 40 px, radius radii.pill",
+   "fn": "PlansCalendarSheet",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityState={{ selected: on, disabled: off }} accessibilityLabel={d.",
+   "onPurpose": false,
+   "group": "Bottom sheets"
   },
   {
    "file": "features/plans/DayTimeline.tsx",
@@ -355,6 +335,16 @@
    "look": "dot 14 px",
    "fn": "DayTimeline",
    "text": "<View style={{ width: 14, height: 14, marginTop: 3, borderRadius: round(14), backgroundColor: w.done ? c.good ",
+   "onPurpose": false,
+   "group": "Plans and food logging"
+  },
+  {
+   "file": "features/plans/QuickChip.tsx",
+   "line": 18,
+   "kind": "button or pill",
+   "look": "button 36 px high, radius radii.pill",
+   "fn": "QuickChip",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel={`Add ${food.n}, ${food.k} kcal`} onPress={onAdd} scaleT",
    "onPurpose": false,
    "group": "Plans and food logging"
   },
@@ -399,8 +389,98 @@
    "group": "Plans and food logging"
   },
   {
+   "file": "app/food-library.tsx",
+   "line": 145,
+   "kind": "icon badge",
+   "look": "icon tile 48 px, radius round",
+   "fn": "FoodLibrary",
+   "text": "<View style={{ position: 'absolute', right: 2, bottom: 6, width: 48, height: 48, borderRadius: round(48), back",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "app/food-new.tsx",
+   "line": 60,
+   "kind": "card",
+   "look": "card radius radii.xl, fill c.surface",
+   "fn": "UnitPick",
+   "text": "<View style={{ minWidth: 130, height: 56, borderRadius: radii.xl, borderWidth: 1, borderColor: c.line, backgro",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "app/food-new.tsx",
+   "line": 75,
+   "kind": "icon badge",
+   "look": "dot 8 px",
+   "fn": "MacroRow",
+   "text": "<View style={{ width: 8, height: 8, borderRadius: round(8), backgroundColor: dot }} />",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "app/food-new.tsx",
+   "line": 91,
+   "kind": "input",
+   "look": "text input",
+   "fn": "CalorieHero",
+   "text": "<TextInput value={value} onChangeText={onChange} keyboardType=\"number-pad\" placeholder=\"0\" placeholderTextColo",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "app/food-new.tsx",
+   "line": 250,
+   "kind": "card",
+   "look": "card radius radii.card, fill c.cardLift, padding 18",
+   "fn": "FoodNew",
+   "text": "<View style={{ borderRadius: radii.card, backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.line, pad",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "app/food-new.tsx",
+   "line": 276,
+   "kind": "button or pill",
+   "look": "button 48 px high, radius round",
+   "fn": "FoodNew",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Add micros\" onPress={addMicro} scaleTo={0.98} style={{ ",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "app/food-new.tsx",
+   "line": 295,
+   "kind": "card",
+   "look": "card radius radii.card, fill c.cardLift, padding 20",
+   "fn": "FoodNew",
+   "text": "<View style={{ borderRadius: radii.card, backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.line, pad",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "app/food-new.tsx",
+   "line": 296,
+   "kind": "icon badge",
+   "look": "icon tile 56 px, radius round",
+   "fn": "FoodNew",
+   "text": "<View accessibilityElementsHidden importantForAccessibility=\"no-hide-descendants\" style={{ width: 56, height: ",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "app/food-new.tsx",
+   "line": 304,
+   "kind": "button or pill",
+   "look": "button 48 px high, radius round",
+   "fn": "FoodNew",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Add an ingredient\" onPress={() => editIng({ id: '', nam",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
    "file": "app/food.tsx",
-   "line": 99,
+   "line": 114,
    "kind": "card",
    "look": "card radius radii.md, fill c.surface",
    "fn": "FoodDetail",
@@ -410,7 +490,7 @@
   },
   {
    "file": "app/food.tsx",
-   "line": 105,
+   "line": 120,
    "kind": "button or pill",
    "look": "button 40 px high, radius 20",
    "fn": "FoodDetail",
@@ -420,11 +500,21 @@
   },
   {
    "file": "app/food.tsx",
-   "line": 129,
+   "line": 144,
    "kind": "button or pill",
    "look": "button auto px high, radius radii.md",
    "fn": "FoodDetail",
    "text": "<Pressy accessibilityRole=\"button\" accessibilityState={{ expanded: micro }} onPress={() => setMicro((v) => !v)",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "features/today/QuickLogClassic.tsx",
+   "line": 149,
+   "kind": "button or pill",
+   "look": "button 34 px high, radius radii.md",
+   "fn": "QuickLogClassic",
+   "text": "<Pressy key={t} accessibilityRole=\"button\" accessibilityLabel={`Add ${t}`} onPress={() => setText((v) => (v.tr",
    "onPurpose": false,
    "group": "Today"
   },
@@ -530,7 +620,7 @@
   },
   {
    "file": "app/gym/attendance.tsx",
-   "line": 62,
+   "line": 61,
    "kind": "card",
    "look": "card radius radii.xl, fill c.cardLift, padding 16",
    "fn": "Attendance",
@@ -540,37 +630,67 @@
   },
   {
    "file": "app/gym/attendance.tsx",
-   "line": 65,
+   "line": 64,
    "kind": "icon button",
    "look": "icon button 40 px, radius radii.md",
    "fn": "Attendance",
-   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Earlier month\" onPress={() => setBack((n) => Math.min(6",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Earlier month\" onPress={() => { setSel(null); setBack((",
    "onPurpose": false,
    "group": "Gym tab"
   },
   {
    "file": "app/gym/attendance.tsx",
-   "line": 70,
+   "line": 69,
    "kind": "icon button",
    "look": "icon button 40 px, radius radii.md",
    "fn": "Attendance",
-   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Later month\" onPress={() => setBack((n) => Math.max(0, ",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Later month\" onPress={() => { setSel(null); setBack((n)",
    "onPurpose": false,
    "group": "Gym tab"
   },
   {
    "file": "app/gym/attendance.tsx",
-   "line": 100,
+   "line": 110,
    "kind": "icon badge",
-   "look": "icon tile 36 px, radius radii.md",
+   "look": "icon tile 32 px, radius radii.md",
    "fn": "Attendance",
-   "text": "<View accessible accessibilityLabel={r.tag === 'Location' ? 'Checked in with the phone' : 'Checked in with bio",
+   "text": "<View accessible accessibilityLabel={v.tag === 'Location' ? 'Checked in with the phone' : 'Checked in with bio",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/attendance.tsx",
+   "line": 115,
+   "kind": "card",
+   "look": "card radius radii.md, fill c.surface2",
+   "fn": "Attendance",
+   "text": "<View accessible accessibilityLabel={`Checked in ${clock(v.inAt)}`} style={{ flex: 1, gap: 2, borderRadius: ra",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/attendance.tsx",
+   "line": 119,
+   "kind": "card",
+   "look": "card radius radii.md, fill v.auto ? c.accentSoft : ",
+   "fn": "Attendance",
+   "text": "<View accessible accessibilityLabel={v.auto ? `Auto checked out ${clock(v.outAt)}` : `Checked out ${clock(v.ou",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/booking-confirmed.tsx",
+   "line": 97,
+   "kind": "card",
+   "look": "card radius radii.md, fill c.surface2, padding 14",
+   "fn": "BookingConfirmedScreen",
+   "text": "<View style={{ gap: 4, padding: 14, borderRadius: radii.md, backgroundColor: c.surface2 }}>",
    "onPurpose": false,
    "group": "Gym tab"
   },
   {
    "file": "app/gym/chat.tsx",
-   "line": 40,
+   "line": 39,
    "kind": "icon badge",
    "look": "dot 6 px",
    "fn": "TypingDot",
@@ -580,7 +700,7 @@
   },
   {
    "file": "app/gym/chat.tsx",
-   "line": 160,
+   "line": 159,
    "kind": "card",
    "look": "card radius 20, fill m.me ? c.accent : c.surf",
    "fn": "CoachChat",
@@ -619,8 +739,168 @@
    "group": "Gym tab"
   },
   {
+   "file": "app/gym/facilities.tsx",
+   "line": 71,
+   "kind": "icon badge",
+   "look": "icon tile 52 px, radius radii.md",
+   "fn": "FacilityCard",
+   "text": "<View style={{ width: 52, height: 52, borderRadius: radii.md, overflow: 'hidden', backgroundColor: c.surface2,",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/facilities.tsx",
+   "line": 91,
+   "kind": "button or pill",
+   "look": "button 52 px high, radius radii.pill",
+   "fn": "FacilityCard",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel={`View all ${f.name.toLowerCase()}`} onPress={onViewAll}",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/facilities.tsx",
+   "line": 177,
+   "kind": "button or pill",
+   "look": "button 34 px high, radius radii.lg",
+   "fn": "ResourceCard",
+   "text": "<Pressy accessibilityRole=\"link\" accessibilityLabel={`Directions to ${CLUB.name}`} onPress={() => openDirectio",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "features/facilities/SlotChip.tsx",
+   "line": 13,
+   "kind": "button or pill",
+   "look": "button 44 px high, radius radii.sm",
+   "fn": "SlotChip",
+   "text": "<Pressy onPress={onPress} disabled={off} accessibilityRole=\"button\" accessibilityState={{ selected: !!selected",
+   "onPurpose": false,
+   "group": "Other"
+  },
+  {
+   "file": "app/gym/facility-slots.tsx",
+   "line": 89,
+   "kind": "button or pill",
+   "look": "button 64 px high, radius radii.md",
+   "fn": "FacilitySlotsScreen",
+   "text": "<Pressy key={d} accessibilityRole=\"button\" accessibilityState={{ selected: on }} accessibilityLabel={dayLabel(",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/facility-slots.tsx",
+   "line": 106,
+   "kind": "button or pill",
+   "look": "button 64 px high, radius radii.md",
+   "fn": "FacilitySlotsScreen",
+   "text": "<Pressy key={t.start} accessibilityRole=\"button\" accessibilityState={{ selected: on, disabled: !selectable }} ",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/facility-slots.tsx",
+   "line": 129,
+   "kind": "icon badge",
+   "look": "icon tile 26 px, radius radii.sm",
+   "fn": "FacilitySlotsScreen",
+   "text": "<View style={{ width: 26, height: 26, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', ",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "features/facilities/ReviewSheet.tsx",
+   "line": 31,
+   "kind": "icon badge",
+   "look": "icon tile 36 px, radius radii.sm",
+   "fn": "ReviewSheet",
+   "text": "<View style={{ width: 36, height: 36, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', ",
+   "onPurpose": false,
+   "group": "Bottom sheets"
+  },
+  {
+   "file": "features/facilities/ReviewSheet.tsx",
+   "line": 64,
+   "kind": "card",
+   "look": "card radius radii.md, fill s.warning.bg, padding 12",
+   "fn": "ReviewSheet",
+   "text": "<View style={{ gap: 4, padding: 12, borderRadius: radii.md, backgroundColor: s.warning.bg }}>",
+   "onPurpose": false,
+   "group": "Bottom sheets"
+  },
+  {
+   "file": "app/gym/facility.tsx",
+   "line": 104,
+   "kind": "button or pill",
+   "look": "button 38 px high, radius radii.pill",
+   "fn": "FacilityScreen",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"View all photos\" onPress={() => openGallery(0)} style={",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/facility.tsx",
+   "line": 144,
+   "kind": "button or pill",
+   "look": "button 44 px high, radius radii.md",
+   "fn": "FacilityScreen",
+   "text": "<Pressy key={u} accessibilityRole=\"button\" accessibilityLabel={unitName(f, u)} onPress={() => { if (u !== unit",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/facility.tsx",
+   "line": 154,
+   "kind": "card",
+   "look": "card radius radii.lg, fill c.cardLift, padding 14",
+   "fn": "FacilityScreen",
+   "text": "<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, backg",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/facility.tsx",
+   "line": 155,
+   "kind": "icon badge",
+   "look": "icon tile 40 px, radius radii.md",
+   "fn": "FacilityScreen",
+   "text": "<View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: c.accentSoft, alignItems: 'cent",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "app/gym/facility.tsx",
+   "line": 184,
+   "kind": "card",
+   "look": "card radius radii.card, fill c.surface",
+   "fn": "RowCard",
+   "text": "<View style={{ borderRadius: radii.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, padd",
+   "onPurpose": false,
+   "group": "Gym tab"
+  },
+  {
+   "file": "features/facilities/FacilityOffer.tsx",
+   "line": 59,
+   "kind": "icon badge",
+   "look": "icon tile 32 px, radius radii.sm",
+   "fn": "FacilityOffer",
+   "text": "<View style={{ width: 32, height: 32, borderRadius: radii.sm, backgroundColor: c.surface2, alignItems: 'center",
+   "onPurpose": false,
+   "group": "Other"
+  },
+  {
+   "file": "features/facilities/FacilityOffer.tsx",
+   "line": 123,
+   "kind": "button or pill",
+   "look": "button 150 px high, radius radii.lg",
+   "fn": "FacilityOffer",
+   "text": "<Pressy key={i} accessibilityRole=\"button\" accessibilityLabel=\"Open photo full screen\" onPress={() => setViewe",
+   "onPurpose": false,
+   "group": "Other"
+  },
+  {
    "file": "app/gym/membership-detail.tsx",
-   "line": 39,
+   "line": 40,
    "kind": "card",
    "look": "card radius radii.lg, fill now ? c.warnSoft : c.sur, padding 14",
    "fn": "PauseTile",
@@ -630,7 +910,7 @@
   },
   {
    "file": "app/gym/membership-detail.tsx",
-   "line": 147,
+   "line": 154,
    "kind": "card",
    "look": "card radius radii.lg, fill c.cardLift, padding 16",
    "fn": "MembershipDetail",
@@ -670,7 +950,7 @@
   },
   {
    "file": "app/gym/membership.tsx",
-   "line": 120,
+   "line": 153,
    "kind": "card",
    "look": "card radius radii.lg, fill c.cardLift, padding 24",
    "fn": "Memberships",
@@ -900,7 +1180,7 @@
   },
   {
    "file": "app/plans/entries.tsx",
-   "line": 71,
+   "line": 72,
    "kind": "card",
    "look": "card radius radii.xl, fill c.cardLift",
    "fn": "EditLoggedEntries",
@@ -910,7 +1190,7 @@
   },
   {
    "file": "app/plans/entries.tsx",
-   "line": 103,
+   "line": 104,
    "kind": "icon badge",
    "look": "icon tile 26 px, radius radii.pill",
    "fn": "EditLoggedEntries",
@@ -920,7 +1200,7 @@
   },
   {
    "file": "app/plans/entries.tsx",
-   "line": 130,
+   "line": 131,
    "kind": "icon button",
    "look": "icon button 28 px, radius radii.pill",
    "fn": "EditLoggedEntries",
@@ -1050,21 +1330,11 @@
   },
   {
    "file": "app/profile/index.tsx",
-   "line": 159,
+   "line": 160,
    "kind": "button or pill",
    "look": "button 84 px high, radius radii.lg",
    "fn": "GoalSummaryTile",
    "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel={`${title} goal ${value}. Edit`} onPressIn={grow.prime} ",
-   "onPurpose": false,
-   "group": "Profile and settings"
-  },
-  {
-   "file": "app/profile/index.tsx",
-   "line": 177,
-   "kind": "button or pill",
-   "look": "button 196 px high, radius radii.xl",
-   "fn": "TrackerPromo",
-   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Tracker designs. Choose how your trackers look\" onPress",
    "onPurpose": false,
    "group": "Profile and settings"
   },
@@ -1220,11 +1490,41 @@
   },
   {
    "file": "app/progress/photos.tsx",
-   "line": 32,
+   "line": 38,
    "kind": "button or pill",
    "look": "button 210 px high, radius radii.lg",
    "fn": "PhotoTile",
-   "text": "<Pressy accessibilityRole=\"imagebutton\" accessibilityLabel={`Progress photo ${d}${zoomed ? ', zoomed' : ''}. D",
+   "text": "<Pressy accessibilityRole=\"imagebutton\" accessibilityLabel={`Progress photo ${d}, ${shared ? 'shared with Coac",
+   "onPurpose": false,
+   "group": "Progress"
+  },
+  {
+   "file": "app/progress/photos.tsx",
+   "line": 42,
+   "kind": "chip",
+   "look": "chip 24 px high, radius radii.pill",
+   "fn": "PhotoTile",
+   "text": "<View pointerEvents=\"none\" style={{ position: 'absolute', right: 10, top: 10, flexDirection: 'row', alignItems",
+   "onPurpose": false,
+   "group": "Progress"
+  },
+  {
+   "file": "app/progress/photos.tsx",
+   "line": 106,
+   "kind": "button or pill",
+   "look": "button 72 px high, radius radii.md",
+   "fn": "Photos",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Keep private. Only you can see it\" onPress={() => close",
+   "onPurpose": false,
+   "group": "Progress"
+  },
+  {
+   "file": "app/progress/photos.tsx",
+   "line": 114,
+   "kind": "button or pill",
+   "look": "button 72 px high, radius radii.md",
+   "fn": "Photos",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Share with Coach Vikram\" onPress={() => closeSheet(() =",
    "onPurpose": false,
    "group": "Progress"
   },
@@ -1300,7 +1600,7 @@
   },
   {
    "file": "app/workout.tsx",
-   "line": 333,
+   "line": 343,
    "kind": "button or pill",
    "look": "button 38 px high, radius 19",
    "fn": "Workout",
@@ -1379,6 +1679,36 @@
    "group": "Bottom sheets"
   },
   {
+   "file": "features/today/CheckInBar.tsx",
+   "line": 67,
+   "kind": "card",
+   "look": "card radius 20, fill fixed.white",
+   "fn": "MiniWorkout",
+   "text": "<View style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, backgroundColor: fixed.white, justifyConte",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "features/today/CheckInBar.tsx",
+   "line": 132,
+   "kind": "chip",
+   "look": "chip 20 px high, radius radii.sm",
+   "fn": "CheckInItem",
+   "text": "<View style={{ height: 20, paddingHorizontal: 8, borderRadius: radii.sm, backgroundColor: c.goodSoft, justifyC",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
+   "file": "features/today/CheckInBar.tsx",
+   "line": 142,
+   "kind": "bar",
+   "look": "bar 3 px high, radius radii.xs",
+   "fn": "CheckInItem",
+   "text": "<View pointerEvents=\"none\" style={{ position: 'absolute', left: 18, right: 18, bottom: 0, height: 3, borderRad",
+   "onPurpose": false,
+   "group": "Today"
+  },
+  {
    "file": "components/ui.tsx",
    "line": 42,
    "kind": "card",
@@ -1405,6 +1735,36 @@
    "look": "button 8 px high, radius size",
    "fn": "CircleNav",
    "text": "<Pressable key={r.key} accessibilityRole=\"tab\" accessibilityState={{ selected: on }} accessibilityLabel={LABEL",
+   "onPurpose": false,
+   "group": "Shared components (outside the library)"
+  },
+  {
+   "file": "features/facilities/BookingsSheet.tsx",
+   "line": 72,
+   "kind": "card",
+   "look": "card radius radii.lg, fill c.cardLift, padding 14",
+   "fn": "PastRow",
+   "text": "<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, borde",
+   "onPurpose": false,
+   "group": "Bottom sheets"
+  },
+  {
+   "file": "features/facilities/BookingsSheet.tsx",
+   "line": 95,
+   "kind": "icon button",
+   "look": "icon button 44 px, radius radii.pill",
+   "fn": "BookingsSheet",
+   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Close\" onPress={onClose} style={{ width: 44, height: 44",
+   "onPurpose": false,
+   "group": "Bottom sheets"
+  },
+  {
+   "file": "components/bits.tsx",
+   "line": 57,
+   "kind": "card",
+   "look": "card radius radii.xl, fill c.surface2, padding 4",
+   "fn": "UnitPill",
+   "text": "<View accessibilityRole=\"tablist\" accessibilityLabel={label} style={{ flexDirection: 'row', alignSelf: 'center",
    "onPurpose": false,
    "group": "Shared components (outside the library)"
   },
@@ -1459,16 +1819,6 @@
    "group": "Bottom sheets"
   },
   {
-   "file": "components/bits.tsx",
-   "line": 57,
-   "kind": "card",
-   "look": "card radius radii.xl, fill c.surface2, padding 4",
-   "fn": "UnitPill",
-   "text": "<View accessibilityRole=\"tablist\" accessibilityLabel={label} style={{ flexDirection: 'row', alignSelf: 'center",
-   "onPurpose": false,
-   "group": "Shared components (outside the library)"
-  },
-  {
    "file": "features/today/TopCards.tsx",
    "line": 44,
    "kind": "button or pill",
@@ -1500,7 +1850,7 @@
   },
   {
    "file": "features/today/StepsCards.tsx",
-   "line": 242,
+   "line": 245,
    "kind": "button or pill",
    "look": "button 36 px high, radius radii.md",
    "fn": "StepsSheet",
@@ -1610,7 +1960,7 @@
   },
   {
    "file": "features/progress/TrendUI.tsx",
-   "line": 181,
+   "line": 184,
    "kind": "bar",
    "look": "bar 3 px high, radius radii.xs",
    "fn": "TrendChart",
@@ -1620,41 +1970,11 @@
   },
   {
    "file": "features/today/AteSomethingElse.tsx",
-   "line": 69,
-   "kind": "icon button",
-   "look": "icon button 56 px, radius round",
+   "line": 128,
+   "kind": "card",
+   "look": "card radius radii.md, fill c.warnSoft",
    "fn": "AteSomethingElse",
-   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Take a photo of your plate\" onPress={shoot} disabled={!",
-   "onPurpose": false,
-   "group": "Today"
-  },
-  {
-   "file": "features/today/AteSomethingElse.tsx",
-   "line": 75,
-   "kind": "button or pill",
-   "look": "button 168 px high, radius radii.card",
-   "fn": "AteSomethingElse",
-   "text": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Choose a photo from your phone\" onPress={choose} scaleT",
-   "onPurpose": false,
-   "group": "Today"
-  },
-  {
-   "file": "features/today/AteSomethingElse.tsx",
-   "line": 79,
-   "kind": "chip",
-   "look": "chip 32 px high, radius radii.pill",
-   "fn": "AteSomethingElse",
-   "text": "<View style={{ borderRadius: radii.pill, backgroundColor: c.surface2, paddingHorizontal: 14, height: 32, justi",
-   "onPurpose": false,
-   "group": "Today"
-  },
-  {
-   "file": "features/today/QuickLogClassic.tsx",
-   "line": 149,
-   "kind": "button or pill",
-   "look": "button 34 px high, radius radii.md",
-   "fn": "QuickLogClassic",
-   "text": "<Pressy key={t} accessibilityRole=\"button\" accessibilityLabel={`Add ${t}`} onPress={() => setText((v) => (v.tr",
+   "text": "<View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: radii.md, backgroundColor: c.warnSoft",
    "onPurpose": false,
    "group": "Today"
   },
@@ -1699,14 +2019,14 @@
    "group": "Today"
   },
   {
-   "file": "features/plans/PlansCalendarSheet.tsx",
-   "line": 58,
-   "kind": "icon button",
-   "look": "icon button 40 px, radius radii.pill",
-   "fn": "PlansCalendarSheet",
-   "text": "<Pressy accessibilityRole=\"button\" accessibilityState={{ selected: on, disabled: off }} accessibilityLabel={d.",
+   "file": "features/facilities/PoolDimensions.tsx",
+   "line": 35,
+   "kind": "chip",
+   "look": "chip 24 px high, radius radii.sm",
+   "fn": "PoolDimensions",
+   "text": "<View style={{ paddingHorizontal: 10, height: 24, borderRadius: radii.sm, justifyContent: 'center', background",
    "onPurpose": false,
-   "group": "Bottom sheets"
+   "group": "Other"
   }
  ]
 }

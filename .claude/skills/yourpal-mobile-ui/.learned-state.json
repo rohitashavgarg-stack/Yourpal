@@ -1,5 +1,5 @@
 {
- "lastCommit": "f2e07c4aa9b25b739488aa8c929d6fe507294152",
+ "lastCommit": "62193148cff882dad4547915e8cec89415bab5ac",
  "components": [
   "AmountStepper",
   "Button, IconButton",
@@ -10,6 +10,7 @@
   "IconBadge",
   "Field, NoteField",
   "ListCard",
+  "Club membership",
   "ProgressBar, ProgressSegments",
   "Callout",
   "Option",
@@ -19,6 +20,7 @@
   "ScanBracket",
   "SectionLabel",
   "Sheet, SheetFooter",
+  "ContextMenu",
   "Snackbar",
   "StatusDot",
   "Stepper",
