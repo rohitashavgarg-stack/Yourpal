@@ -11,6 +11,18 @@ export const ABOUT: Record<FacilityId, { floor: string; hours: string; amenities
   steam: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['changing', 'locker', 'towel', 'water'] },
   yoga: { floor: 'Second floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'ac', 'water', 'locker'] },
   squash: { floor: 'First floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'ac', 'lights', 'water', 'locker'] },
+  tennis: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'lights', 'water', 'seating'] },
+  pickleball: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'lights', 'water', 'seating'] },
+  basketball: { floor: 'First floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'ac', 'lights', 'water', 'seating'] },
+  football: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['lights', 'water', 'changing', 'seating'] },
+  cricket: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'lights', 'water'] },
+  snooker: { floor: 'Second floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['equipment', 'ac', 'water', 'seating', 'cafe'] },
+  sauna: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['changing', 'locker', 'towel', 'water'] },
+  jacuzzi: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['changing', 'locker', 'towel', 'water'] },
+  spa: { floor: 'Second floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['changing', 'locker', 'towel', 'water', 'ac'] },
+  kidspool: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['changing', 'locker', 'towel', 'water', 'seating'] },
+  kidsplay: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['water', 'seating', 'ac'] },
+  restaurant: { floor: 'Ground floor', hours: 'Open daily 6 AM to 10 PM', amenities: ['seating', 'water', 'ac'] },
 };
 
 export const AMENITY_LABEL: Record<Amenity, string> = {

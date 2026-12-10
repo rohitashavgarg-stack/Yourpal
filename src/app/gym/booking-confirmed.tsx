@@ -13,7 +13,7 @@ import { facilityById, minutesLabel, useFacilityAccess, type FacilityId } from '
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { dayLabel, useBookings, useSessions } from '@/features/facilities/bookings';
 import { CLUB, openDirections } from '@/features/facilities/location';
-import { clock, unitName } from '@/features/facilities/slots';
+import { clock, unitName, unitTitle } from '@/features/facilities/slots';
 
 // What to bring, per facility. Sample text; the real one comes from the gym.
 const BRING: Record<FacilityId, string> = {
@@ -24,6 +24,18 @@ const BRING: Record<FacilityId, string> = {
   steam: 'Bring a towel and water. Lockers are next to the rooms.',
   yoga: 'Bring your own mat, or borrow one at the desk.',
   squash: 'Bring sports shoes and your racket, or borrow one at the desk.',
+  tennis: 'Bring sports shoes and your racket, or borrow one at the desk.',
+  pickleball: 'Paddles and balls are free at the desk. Wear sports shoes.',
+  basketball: 'Bring non-marking indoor shoes. Balls are free at the desk.',
+  football: 'Bring turf or sports shoes. Balls are free at the desk.',
+  cricket: 'Bring your own bat, or borrow one at the desk. Wear sports shoes.',
+  snooker: 'Cues and balls are at the table. Keep drinks off the cloth.',
+  sauna: 'Bring a towel and water. Lockers are next to the rooms.',
+  jacuzzi: 'Bring your swimsuit and a towel. Lockers are next to the jacuzzi.',
+  spa: 'Arrive 10 minutes early. Towels and lockers are in the spa.',
+  kidspool: 'Bring swimwear and a towel for your child. Stay with them at the pool.',
+  kidsplay: 'Stay with your child while they play. Socks are needed.',
+  restaurant: 'Tell the host your slot. Your plan covers it.',
 };
 
 // The page after a booking is confirmed (or moved): what was booked and when, what to bring, and where to go next.
@@ -65,7 +77,7 @@ export default function BookingConfirmedScreen() {
           <FacilityTile f={f} unit={b.unit} size={52} />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt v="caption" muted>Your booking</Txt>
-            <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{`${f.name} · ${unitName(f, b.unit)}`}</Txt>
+            <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md }}>{unitTitle(f, b.unit)}</Txt>
           </View>
         </View>
         <View style={{ height: 1, backgroundColor: c.chipLine }} />
