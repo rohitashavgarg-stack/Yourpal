@@ -1,5 +1,7 @@
 # Design changelog (generated)
 
+- 2026-12-11 `5b02aa2` Juice Bar illustration moved down a little (screens, features)
+
 - 2026-12-11 `18cab5e` Juice Bar illustration drawn bigger (features)
 
 - 2026-12-11 `f0cd390` Add Library and Juice Bar to My Facilities, with their illustrations in Storybook and the design handoff (docs)
