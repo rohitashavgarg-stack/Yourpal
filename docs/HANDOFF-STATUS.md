@@ -3,17 +3,17 @@
 Checked on 26 Oct 2026 on branch `design-system-handoff`, after round 5 (see `docs/progress.md`). Each line was checked by running the command or opening the file or link. Light mode is out of scope by the designer's instruction, so nothing here covers it.
 
 <!-- numbers:start -->
-Numbers written by `scripts/publish.js` on 2026-11-24 12:15 from branch `remove-self-assessment` at `f2e07c4`:
+Numbers written by `scripts/publish.js` on 2026-12-11 09:39 from branch `main` at `0578007`:
 
 | Measure | Value |
 |---|---|
 | Typecheck | 0 errors |
-| Lint | 0 errors, 731 warnings |
-| New hard-coded values on changed lines | 0 |
-| Library files | 53 (43 primitives, 10 patterns) |
-| Storybook stories | 271 |
-| Hand-built elements (outside the demo panel) | 165 (3 on purpose, 162 to build) |
-| Dot-separator lines left | 199 in 76 files |
+| Lint | 0 errors, 747 warnings |
+| New hard-coded values on changed lines | null |
+| Library files | 56 (46 primitives, 10 patterns) |
+| Storybook stories | 282 |
+| Hand-built elements (outside the demo panel) | 197 (3 on purpose, 194 to build) |
+| Dot-separator lines left | 220 in 87 files |
 <!-- numbers:end -->
 
 ## What changed since the last status (23 Oct)

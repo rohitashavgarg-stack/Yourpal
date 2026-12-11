@@ -1,13 +1,13 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-12-11",
  "library": [
   {
    "name": "AmountStepper",
    "group": "primitives",
    "file": "src/design-system/primitives/AmountStepper.tsx",
    "doc": true,
-   "uses": 12,
-   "files": 4,
+   "uses": 15,
+   "files": 6,
    "inLibrary": 0
   },
   {
@@ -60,17 +60,17 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Button.tsx",
    "doc": true,
-   "uses": 204,
-   "files": 85,
-   "inLibrary": 11
+   "uses": 236,
+   "files": 95,
+   "inLibrary": 13
   },
   {
    "name": "IconButton",
    "group": "primitives",
    "file": "src/design-system/primitives/Button.tsx",
    "doc": true,
-   "uses": 32,
-   "files": 22,
+   "uses": 41,
+   "files": 25,
    "inLibrary": 2
   },
   {
@@ -87,8 +87,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Card.tsx",
    "doc": true,
-   "uses": 55,
-   "files": 28,
+   "uses": 60,
+   "files": 30,
    "inLibrary": 5
   },
   {
@@ -96,18 +96,18 @@
    "group": "primitives",
    "file": "src/design-system/primitives/CardEdge.tsx",
    "doc": false,
-   "uses": 63,
-   "files": 40,
-   "inLibrary": 7
+   "uses": 67,
+   "files": 43,
+   "inLibrary": 8
   },
   {
    "name": "CheckCircle",
    "group": "primitives",
    "file": "src/design-system/primitives/CheckCircle.tsx",
    "doc": true,
-   "uses": 5,
-   "files": 5,
-   "inLibrary": 3
+   "uses": 7,
+   "files": 6,
+   "inLibrary": 4
   },
   {
    "name": "Chevron",
@@ -123,17 +123,35 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Chip.tsx",
    "doc": true,
-   "uses": 31,
-   "files": 18,
+   "uses": 32,
+   "files": 19,
    "inLibrary": 8
+  },
+  {
+   "name": "ContextMenu",
+   "group": "primitives",
+   "file": "src/design-system/primitives/ContextMenu.tsx",
+   "doc": true,
+   "uses": 1,
+   "files": 1,
+   "inLibrary": 0
+  },
+  {
+   "name": "Dialog",
+   "group": "primitives",
+   "file": "src/design-system/primitives/Dialog.tsx",
+   "doc": false,
+   "uses": 1,
+   "files": 1,
+   "inLibrary": 0
   },
   {
    "name": "EffortSlider",
    "group": "primitives",
    "file": "src/design-system/primitives/EffortSlider.tsx",
    "doc": true,
-   "uses": 1,
-   "files": 1,
+   "uses": 2,
+   "files": 2,
    "inLibrary": 0
   },
   {
@@ -141,9 +159,18 @@
    "group": "primitives",
    "file": "src/design-system/primitives/FadeIn.tsx",
    "doc": true,
-   "uses": 149,
-   "files": 47,
+   "uses": 157,
+   "files": 51,
    "inLibrary": 4
+  },
+  {
+   "name": "FloatingPanel",
+   "group": "primitives",
+   "file": "src/design-system/primitives/FloatingPanel.tsx",
+   "doc": false,
+   "uses": 1,
+   "files": 1,
+   "inLibrary": 0
   },
   {
    "name": "FoodMark",
@@ -159,8 +186,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Glass.tsx",
    "doc": true,
-   "uses": 11,
-   "files": 7,
+   "uses": 21,
+   "files": 12,
    "inLibrary": 7
   },
   {
@@ -177,9 +204,9 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Glass.tsx",
    "doc": true,
-   "uses": 13,
-   "files": 8,
-   "inLibrary": 1
+   "uses": 17,
+   "files": 11,
+   "inLibrary": 3
   },
   {
    "name": "HeartIcon",
@@ -195,8 +222,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/IconBadge.tsx",
    "doc": true,
-   "uses": 72,
-   "files": 45,
+   "uses": 75,
+   "files": 46,
    "inLibrary": 1
   },
   {
@@ -213,8 +240,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/ListCard.tsx",
    "doc": true,
-   "uses": 28,
-   "files": 17,
+   "uses": 32,
+   "files": 19,
    "inLibrary": 3
   },
   {
@@ -258,8 +285,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Option.tsx",
    "doc": true,
-   "uses": 9,
-   "files": 7,
+   "uses": 11,
+   "files": 8,
    "inLibrary": 0
   },
   {
@@ -276,8 +303,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Pill.tsx",
    "doc": true,
-   "uses": 42,
-   "files": 24,
+   "uses": 46,
+   "files": 26,
    "inLibrary": 0
   },
   {
@@ -285,9 +312,9 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Pressy.tsx",
    "doc": true,
-   "uses": 128,
-   "files": 67,
-   "inLibrary": 36
+   "uses": 159,
+   "files": 77,
+   "inLibrary": 38
   },
   {
    "name": "ProgressBar",
@@ -321,8 +348,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Row.tsx",
    "doc": true,
-   "uses": 319,
-   "files": 95,
+   "uses": 350,
+   "files": 99,
    "inLibrary": 55
   },
   {
@@ -339,8 +366,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/ScanBracket.tsx",
    "doc": true,
-   "uses": 8,
-   "files": 2,
+   "uses": 12,
+   "files": 3,
    "inLibrary": 0
   },
   {
@@ -348,8 +375,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/SectionLabel.tsx",
    "doc": true,
-   "uses": 25,
-   "files": 13,
+   "uses": 36,
+   "files": 14,
    "inLibrary": 1
   },
   {
@@ -357,8 +384,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Sheet.tsx",
    "doc": true,
-   "uses": 3,
-   "files": 3,
+   "uses": 6,
+   "files": 6,
    "inLibrary": 1
   },
   {
@@ -411,8 +438,8 @@
    "group": "primitives",
    "file": "src/design-system/primitives/SubPage.tsx",
    "doc": true,
-   "uses": 53,
-   "files": 46,
+   "uses": 66,
+   "files": 54,
    "inLibrary": 0
   },
   {
@@ -447,9 +474,9 @@
    "group": "primitives",
    "file": "src/design-system/primitives/Txt.tsx",
    "doc": true,
-   "uses": 1140,
-   "files": 129,
-   "inLibrary": 142
+   "uses": 1319,
+   "files": 145,
+   "inLibrary": 149
   },
   {
    "name": "Wheel",
@@ -492,8 +519,8 @@
    "group": "patterns",
    "file": "src/design-system/patterns/ChatBar.tsx",
    "doc": true,
-   "uses": 2,
-   "files": 2,
+   "uses": 1,
+   "files": 1,
    "inLibrary": 0
   },
   {
@@ -501,8 +528,8 @@
    "group": "patterns",
    "file": "src/design-system/patterns/FoodCard.tsx",
    "doc": true,
-   "uses": 8,
-   "files": 6,
+   "uses": 10,
+   "files": 8,
    "inLibrary": 0
   },
   {
@@ -557,7 +584,7 @@
    "doc": true,
    "uses": 0,
    "files": 0,
-   "inLibrary": 4
+   "inLibrary": 5
   },
   {
    "name": "BottleFigma",
@@ -623,33 +650,33 @@
    "inLibrary": 0
   }
  ],
- "count": 165,
- "toBuild": 162,
+ "count": 197,
+ "toBuild": 194,
  "onPurpose": 3,
- "demoPanelExcluded": 21,
+ "demoPanelExcluded": 20,
  "byGroup": {
   "Other": {
-   "total": 22,
+   "total": 27,
    "onPurpose": 0
   },
   "Today": {
-   "total": 17,
+   "total": 24,
    "onPurpose": 0
   },
   "Plans and food logging": {
    "total": 26,
    "onPurpose": 1
   },
+  "Bottom sheets": {
+   "total": 19,
+   "onPurpose": 0
+  },
   "Progress": {
-   "total": 13,
+   "total": 16,
    "onPurpose": 0
   },
   "Gym tab": {
-   "total": 24,
-   "onPurpose": 0
-  },
-  "Bottom sheets": {
-   "total": 15,
+   "total": 38,
    "onPurpose": 0
   },
   "Onboarding and login": {
@@ -657,7 +684,7 @@
    "onPurpose": 1
   },
   "Profile and settings": {
-   "total": 25,
+   "total": 24,
    "onPurpose": 0
   },
   "Workout session": {
@@ -727,7 +754,7 @@
    "group": "Plans and food logging"
   },
   {
-   "where": "src/features/progress/TrendUI.tsx:181",
+   "where": "src/features/progress/TrendUI.tsx:184",
    "kind": "bar",
    "look": "bar 3 px high, radius radii.xs",
    "jsx": "<View style={{ width: barW, height: 3, borderRadius: radii.xs, backgroundColor: c.surface2 }} />",
@@ -755,7 +782,7 @@
    "group": "Profile and settings"
   },
   {
-   "where": "src/features/today/CheckInBar.tsx:137",
+   "where": "src/features/today/CheckInBar.tsx:142",
    "kind": "bar",
    "look": "bar 3 px high, radius radii.xs",
    "jsx": "<View pointerEvents=\"none\" style={{ position: 'absolute', left: 18, right: 18, bottom: 0, height: 3, borderRad",
@@ -776,13 +803,6 @@
    "group": "Today"
   },
   {
-   "where": "src/app/(tabs)/plans.tsx:74",
-   "kind": "button or pill",
-   "look": "button 66 px high, radius radii.lg",
-   "jsx": "<Pressy key={i} accessibilityRole=\"button\" accessibilityState={{ selected: on }} accessibilityLabel={`${DAYL[i",
-   "group": "Plans and food logging"
-  },
-  {
    "where": "src/app/exercise-search.tsx:74",
    "kind": "button or pill",
    "look": "button 68 px high, radius 20",
@@ -790,14 +810,28 @@
    "group": "Plans and food logging"
   },
   {
-   "where": "src/app/food.tsx:105",
+   "where": "src/app/food-new.tsx:276",
+   "kind": "button or pill",
+   "look": "button 48 px high, radius round",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Add micros\" onPress={addMicro} scaleTo={0.98} style={{ ",
+   "group": "Today"
+  },
+  {
+   "where": "src/app/food-new.tsx:304",
+   "kind": "button or pill",
+   "look": "button 48 px high, radius round",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Add an ingredient\" onPress={() => editIng({ id: '', nam",
+   "group": "Today"
+  },
+  {
+   "where": "src/app/food.tsx:120",
    "kind": "button or pill",
    "look": "button 40 px high, radius 20",
    "jsx": "<Pressy accessibilityRole=\"button\" onPress={() => askCoach(fd!.n, `Is ${fd!.n.toLowerCase()} right for my plan",
    "group": "Today"
   },
   {
-   "where": "src/app/food.tsx:129",
+   "where": "src/app/food.tsx:144",
    "kind": "button or pill",
    "look": "button auto px high, radius radii.md",
    "jsx": "<Pressy accessibilityRole=\"button\" accessibilityState={{ expanded: micro }} onPress={() => setMicro((v) => !v)",
@@ -809,6 +843,48 @@
    "look": "button 76 px high, radius radii.lg",
    "jsx": "<Pressy key={g.id} accessibilityRole=\"radio\" accessibilityState={{ selected: on }} accessibilityLabel={`${goal",
    "group": "Progress"
+  },
+  {
+   "where": "src/app/gym/facilities.tsx:177",
+   "kind": "button or pill",
+   "look": "button 34 px high, radius radii.lg",
+   "jsx": "<Pressy accessibilityRole=\"link\" accessibilityLabel={`Directions to ${CLUB.name}`} onPress={() => openDirectio",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facilities.tsx:91",
+   "kind": "button or pill",
+   "look": "button 52 px high, radius radii.pill",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel={`View all ${f.name.toLowerCase()}`} onPress={onViewAll}",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facility-slots.tsx:106",
+   "kind": "button or pill",
+   "look": "button 64 px high, radius radii.md",
+   "jsx": "<Pressy key={t.start} accessibilityRole=\"button\" accessibilityState={{ selected: on, disabled: !selectable }} ",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facility-slots.tsx:89",
+   "kind": "button or pill",
+   "look": "button 64 px high, radius radii.md",
+   "jsx": "<Pressy key={d} accessibilityRole=\"button\" accessibilityState={{ selected: on }} accessibilityLabel={dayLabel(",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facility.tsx:104",
+   "kind": "button or pill",
+   "look": "button 38 px high, radius radii.pill",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"View all photos\" onPress={() => openGallery(0)} style={",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facility.tsx:144",
+   "kind": "button or pill",
+   "look": "button 44 px high, radius radii.md",
+   "jsx": "<Pressy key={u} accessibilityRole=\"button\" accessibilityLabel={unitName(f, u)} onPress={() => { if (u !== unit",
+   "group": "Gym tab"
   },
   {
    "where": "src/app/onboarding.tsx:320",
@@ -846,28 +922,35 @@
    "group": "Profile and settings"
   },
   {
-   "where": "src/app/profile/index.tsx:159",
+   "where": "src/app/profile/index.tsx:160",
    "kind": "button or pill",
    "look": "button 84 px high, radius radii.lg",
    "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel={`${title} goal ${value}. Edit`} onPressIn={grow.prime} ",
    "group": "Profile and settings"
   },
   {
-   "where": "src/app/profile/index.tsx:177",
+   "where": "src/app/progress/photos.tsx:106",
    "kind": "button or pill",
-   "look": "button 196 px high, radius radii.xl",
-   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Tracker designs. Choose how your trackers look\" onPress",
-   "group": "Profile and settings"
-  },
-  {
-   "where": "src/app/progress/photos.tsx:32",
-   "kind": "button or pill",
-   "look": "button 210 px high, radius radii.lg",
-   "jsx": "<Pressy accessibilityRole=\"imagebutton\" accessibilityLabel={`Progress photo ${d}${zoomed ? ', zoomed' : ''}. D",
+   "look": "button 72 px high, radius radii.md",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Keep private. Only you can see it\" onPress={() => close",
    "group": "Progress"
   },
   {
-   "where": "src/app/workout.tsx:333",
+   "where": "src/app/progress/photos.tsx:114",
+   "kind": "button or pill",
+   "look": "button 72 px high, radius radii.md",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Share with Coach Vikram\" onPress={() => closeSheet(() =",
+   "group": "Progress"
+  },
+  {
+   "where": "src/app/progress/photos.tsx:38",
+   "kind": "button or pill",
+   "look": "button 210 px high, radius radii.lg",
+   "jsx": "<Pressy accessibilityRole=\"imagebutton\" accessibilityLabel={`Progress photo ${d}, ${shared ? 'shared with Coac",
+   "group": "Progress"
+  },
+  {
+   "where": "src/app/workout.tsx:343",
    "kind": "button or pill",
    "look": "button 38 px high, radius 19",
    "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Play form video\" onPress={() => api.current.formTips()}",
@@ -895,6 +978,20 @@
    "group": "Bottom sheets"
   },
   {
+   "where": "src/features/facilities/FacilityOffer.tsx:123",
+   "kind": "button or pill",
+   "look": "button 150 px high, radius radii.lg",
+   "jsx": "<Pressy key={i} accessibilityRole=\"button\" accessibilityLabel=\"Open photo full screen\" onPress={() => setViewe",
+   "group": "Other"
+  },
+  {
+   "where": "src/features/facilities/SlotChip.tsx:13",
+   "kind": "button or pill",
+   "look": "button 44 px high, radius radii.sm",
+   "jsx": "<Pressy onPress={onPress} disabled={off} accessibilityRole=\"button\" accessibilityState={{ selected: !!selected",
+   "group": "Other"
+  },
+  {
    "where": "src/features/feedback/FeedbackCard.tsx:17",
    "kind": "button or pill",
    "look": "button auto px high, radius radii.block",
@@ -902,10 +999,17 @@
    "group": "Other"
   },
   {
-   "where": "src/features/plans/DietPlan.tsx:190",
+   "where": "src/features/plans/DietPlan.tsx:223",
    "kind": "button or pill",
    "look": "button 32 px high, radius radii.pill",
    "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel={`Ate at ${fmtClock(at)}. Change the time`} onPress={pic",
+   "group": "Plans and food logging"
+  },
+  {
+   "where": "src/features/plans/QuickChip.tsx:18",
+   "kind": "button or pill",
+   "look": "button 36 px high, radius radii.pill",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel={`Add ${food.n}, ${food.k} kcal`} onPress={onAdd} scaleT",
    "group": "Plans and food logging"
   },
   {
@@ -930,13 +1034,6 @@
    "group": "Progress"
   },
   {
-   "where": "src/features/today/AteSomethingElse.tsx:75",
-   "kind": "button or pill",
-   "look": "button 168 px high, radius radii.card",
-   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Choose a photo from your phone\" onPress={choose} scaleT",
-   "group": "Today"
-  },
-  {
    "where": "src/features/today/ForYou.tsx:149",
    "kind": "button or pill",
    "look": "button 40 px high, radius 20",
@@ -951,7 +1048,7 @@
    "group": "Today"
   },
   {
-   "where": "src/features/today/StepsCards.tsx:242",
+   "where": "src/features/today/StepsCards.tsx:245",
    "kind": "button or pill",
    "look": "button 36 px high, radius radii.md",
    "jsx": "<Pressy key={m} accessibilityRole=\"button\" accessibilityLabel={m === 'steps' ? 'Enter steps' : 'Enter walking ",
@@ -986,63 +1083,70 @@
    "group": "Bottom sheets"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:161",
+   "where": "src/app/(tabs)/gym.tsx:167",
    "kind": "card",
    "look": "card radius radii.lg, fill c.surface2, padding 12",
    "jsx": "<View style={{ gap: 12, padding: 12, borderRadius: radii.lg, backgroundColor: c.surface2 }}>",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:173",
+   "where": "src/app/(tabs)/gym.tsx:179",
    "kind": "card",
    "look": "card radius radii.md, fill c.surface",
    "jsx": "<View key={r.k} style={{ flex: 1, borderRadius: radii.md, backgroundColor: c.surface, paddingVertical: 8, padd",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:203",
+   "where": "src/app/(tabs)/gym.tsx:209",
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "jsx": "<View style={{ backgroundColor: onDark.card, borderRadius: radii.xl, padding: 18, gap: 14 }}>",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:217",
+   "where": "src/app/(tabs)/gym.tsx:223",
    "kind": "card",
    "look": "card radius radii.lg, fill 'rgba(255, padding 14",
    "jsx": "<View accessible accessibilityLabel={`Last message: ${last.t}. ${last.meta}`} style={{ gap: 6, padding: 14, bo",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:252",
+   "where": "src/app/(tabs)/gym.tsx:258",
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "jsx": "<View ref={grow.ref} collapsable={false} onTouchStart={grow.prime} onPointerDown={grow.prime} style={{ backgro",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:262",
+   "where": "src/app/(tabs)/gym.tsx:268",
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "jsx": "<View ref={grow.ref} collapsable={false} onTouchStart={grow.prime} onPointerDown={grow.prime} style={{ backgro",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:279",
+   "where": "src/app/(tabs)/gym.tsx:285",
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "jsx": "<View ref={grow.ref} collapsable={false} onTouchStart={grow.prime} onPointerDown={grow.prime} style={{ backgro",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:291",
+   "where": "src/app/(tabs)/gym.tsx:297",
    "kind": "card",
    "look": "card radius radii.xl, fill onDark.card, padding 18",
    "jsx": "<View ref={grow.ref} collapsable={false} onTouchStart={grow.prime} onPointerDown={grow.prime} style={{ backgro",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:66",
+   "where": "src/app/(tabs)/gym.tsx:338",
+   "kind": "card",
+   "look": "card radius radii.lg, fill c.cardLift, padding 14",
+   "jsx": "<View style={{ borderRadius: radii.lg, backgroundColor: c.cardLift, padding: 14, gap: 12 }}>",
+   "group": "Other"
+  },
+  {
+   "where": "src/app/(tabs)/gym.tsx:72",
    "kind": "card",
    "look": "card radius radii.md, fill c.surface2, padding 12",
    "jsx": "<View key={m.id} style={{ flex: 1, borderRadius: radii.md, backgroundColor: c.surface2, padding: 12, gap: 8 }}",
@@ -1056,7 +1160,28 @@
    "group": "Progress"
   },
   {
-   "where": "src/app/food.tsx:99",
+   "where": "src/app/food-new.tsx:250",
+   "kind": "card",
+   "look": "card radius radii.card, fill c.cardLift, padding 18",
+   "jsx": "<View style={{ borderRadius: radii.card, backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.line, pad",
+   "group": "Today"
+  },
+  {
+   "where": "src/app/food-new.tsx:295",
+   "kind": "card",
+   "look": "card radius radii.card, fill c.cardLift, padding 20",
+   "jsx": "<View style={{ borderRadius: radii.card, backgroundColor: c.cardLift, borderWidth: 1, borderColor: c.line, pad",
+   "group": "Today"
+  },
+  {
+   "where": "src/app/food-new.tsx:60",
+   "kind": "card",
+   "look": "card radius radii.xl, fill c.surface",
+   "jsx": "<View style={{ minWidth: 130, height: 56, borderRadius: radii.xl, borderWidth: 1, borderColor: c.line, backgro",
+   "group": "Today"
+  },
+  {
+   "where": "src/app/food.tsx:114",
    "kind": "card",
    "look": "card radius radii.md, fill c.surface",
    "jsx": "<View key={l} style={{ gap: 2, paddingVertical: 9, paddingHorizontal: 14, borderRadius: radii.md, backgroundCo",
@@ -1084,35 +1209,70 @@
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/attendance.tsx:62",
+   "where": "src/app/gym/attendance.tsx:115",
+   "kind": "card",
+   "look": "card radius radii.md, fill c.surface2",
+   "jsx": "<View accessible accessibilityLabel={`Checked in ${clock(v.inAt)}`} style={{ flex: 1, gap: 2, borderRadius: ra",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/attendance.tsx:119",
+   "kind": "card",
+   "look": "card radius radii.md, fill v.auto ? c.accentSoft : ",
+   "jsx": "<View accessible accessibilityLabel={v.auto ? `Auto checked out ${clock(v.outAt)}` : `Checked out ${clock(v.ou",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/attendance.tsx:61",
    "kind": "card",
    "look": "card radius radii.xl, fill c.cardLift, padding 16",
    "jsx": "<View style={[{ backgroundColor: c.cardLift, borderRadius: radii.xl, padding: 16 }, cardShadow(isDark)]}>",
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/chat.tsx:160",
+   "where": "src/app/gym/booking-confirmed.tsx:97",
+   "kind": "card",
+   "look": "card radius radii.md, fill c.surface2, padding 14",
+   "jsx": "<View style={{ gap: 4, padding: 14, borderRadius: radii.md, backgroundColor: c.surface2 }}>",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/chat.tsx:159",
    "kind": "card",
    "look": "card radius 20, fill m.me ? c.accent : c.surf",
    "jsx": "<View style={{ flexShrink: 1, paddingVertical: m.img ? 6 : 10, paddingHorizontal: m.img ? 6 : 14, borderRadius",
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/membership-detail.tsx:147",
+   "where": "src/app/gym/facility.tsx:154",
+   "kind": "card",
+   "look": "card radius radii.lg, fill c.cardLift, padding 14",
+   "jsx": "<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, backg",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facility.tsx:184",
+   "kind": "card",
+   "look": "card radius radii.card, fill c.surface",
+   "jsx": "<View style={{ borderRadius: radii.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, padd",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/membership-detail.tsx:154",
    "kind": "card",
    "look": "card radius radii.lg, fill c.cardLift, padding 16",
    "jsx": "<View style={{ borderRadius: radii.lg, backgroundColor: c.cardLift, padding: 16, gap: 14 }}>",
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/membership-detail.tsx:39",
+   "where": "src/app/gym/membership-detail.tsx:40",
    "kind": "card",
    "look": "card radius radii.lg, fill now ? c.warnSoft : c.sur, padding 14",
    "jsx": "<View style={{ width: '48%', flexGrow: 1, minHeight: 104, borderRadius: radii.lg, padding: 14, gap: 4, justify",
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/membership.tsx:120",
+   "where": "src/app/gym/membership.tsx:153",
    "kind": "card",
    "look": "card radius radii.lg, fill c.cardLift, padding 24",
    "jsx": "<View style={{ padding: 24, borderRadius: radii.lg, backgroundColor: c.cardLift, alignItems: 'center' }}>",
@@ -1175,7 +1335,7 @@
    "group": "Plans and food logging"
   },
   {
-   "where": "src/app/plans/entries.tsx:71",
+   "where": "src/app/plans/entries.tsx:72",
    "kind": "card",
    "look": "card radius radii.xl, fill c.cardLift",
    "jsx": "<View style={{ borderRadius: radii.xl, backgroundColor: c.cardLift, paddingHorizontal: 16, paddingVertical: 12",
@@ -1259,6 +1419,20 @@
    "group": "Shared components (outside the library)"
   },
   {
+   "where": "src/features/facilities/BookingsSheet.tsx:72",
+   "kind": "card",
+   "look": "card radius radii.lg, fill c.cardLift, padding 14",
+   "jsx": "<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radii.lg, borde",
+   "group": "Bottom sheets"
+  },
+  {
+   "where": "src/features/facilities/ReviewSheet.tsx:64",
+   "kind": "card",
+   "look": "card radius radii.md, fill s.warning.bg, padding 12",
+   "jsx": "<View style={{ gap: 4, padding: 12, borderRadius: radii.md, backgroundColor: s.warning.bg }}>",
+   "group": "Bottom sheets"
+  },
+  {
    "where": "src/features/gym/PtInviteSheet.tsx:77",
    "kind": "card",
    "look": "card radius radii.xl, fill c.cardLift, padding 18",
@@ -1329,7 +1503,14 @@
    "group": "Other"
   },
   {
-   "where": "src/features/today/CheckInBar.tsx:62",
+   "where": "src/features/today/AteSomethingElse.tsx:128",
+   "kind": "card",
+   "look": "card radius radii.md, fill c.warnSoft",
+   "jsx": "<View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: radii.md, backgroundColor: c.warnSoft",
+   "group": "Today"
+  },
+  {
+   "where": "src/features/today/CheckInBar.tsx:67",
    "kind": "card",
    "look": "card radius 20, fill fixed.white",
    "jsx": "<View style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, backgroundColor: fixed.white, justifyConte",
@@ -1364,6 +1545,13 @@
    "group": "Profile and settings"
   },
   {
+   "where": "src/app/progress/photos.tsx:42",
+   "kind": "chip",
+   "look": "chip 24 px high, radius radii.pill",
+   "jsx": "<View pointerEvents=\"none\" style={{ position: 'absolute', right: 10, top: 10, flexDirection: 'row', alignItems",
+   "group": "Progress"
+  },
+  {
    "where": "src/app/welcome.tsx:79",
    "kind": "chip",
    "look": "chip 30 px high, radius 15",
@@ -1371,14 +1559,14 @@
    "group": "Onboarding and login"
   },
   {
-   "where": "src/features/today/AteSomethingElse.tsx:79",
+   "where": "src/features/facilities/PoolDimensions.tsx:35",
    "kind": "chip",
-   "look": "chip 32 px high, radius radii.pill",
-   "jsx": "<View style={{ borderRadius: radii.pill, backgroundColor: c.surface2, paddingHorizontal: 14, height: 32, justi",
-   "group": "Today"
+   "look": "chip 24 px high, radius radii.sm",
+   "jsx": "<View style={{ paddingHorizontal: 10, height: 24, borderRadius: radii.sm, justifyContent: 'center', background",
+   "group": "Other"
   },
   {
-   "where": "src/features/today/CheckInBar.tsx:127",
+   "where": "src/features/today/CheckInBar.tsx:132",
    "kind": "chip",
    "look": "chip 20 px high, radius radii.sm",
    "jsx": "<View style={{ height: 20, paddingHorizontal: 8, borderRadius: radii.sm, backgroundColor: c.goodSoft, justifyC",
@@ -1399,32 +1587,53 @@
    "group": "Workout session"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:152",
+   "where": "src/app/(tabs)/gym.tsx:158",
    "kind": "icon badge",
    "look": "icon tile 36 px, radius radii.pill",
    "jsx": "<View style={{ width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center'",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/gym.tsx:56",
+   "where": "src/app/(tabs)/gym.tsx:62",
    "kind": "icon badge",
    "look": "icon tile 44 px, radius radii.md",
    "jsx": "<View style={{ width: 44, height: 44, borderRadius: radii.md, backgroundColor: c.accentSoft, alignItems: 'cent",
    "group": "Other"
   },
   {
-   "where": "src/app/(tabs)/plans.tsx:84",
+   "where": "src/app/(tabs)/plans.tsx:120",
    "kind": "icon badge",
    "look": "dot 12 px",
-   "jsx": "<View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c",
+   "jsx": "<View style={{ width: 12, height: 12, borderRadius: round(12), borderWidth: 1.5, borderStyle: 'dashed', border",
    "group": "Plans and food logging"
   },
   {
-   "where": "src/app/(tabs)/plans.tsx:85",
+   "where": "src/app/(tabs)/plans.tsx:121",
    "kind": "icon badge",
    "look": "dot 4 px",
    "jsx": "<View style={{ width: 4, height: 4, borderRadius: radii.xs, backgroundColor: dot }} />",
    "group": "Plans and food logging"
+  },
+  {
+   "where": "src/app/food-library.tsx:145",
+   "kind": "icon badge",
+   "look": "icon tile 48 px, radius round",
+   "jsx": "<View style={{ position: 'absolute', right: 2, bottom: 6, width: 48, height: 48, borderRadius: round(48), back",
+   "group": "Today"
+  },
+  {
+   "where": "src/app/food-new.tsx:296",
+   "kind": "icon badge",
+   "look": "icon tile 56 px, radius round",
+   "jsx": "<View accessibilityElementsHidden importantForAccessibility=\"no-hide-descendants\" style={{ width: 56, height: ",
+   "group": "Today"
+  },
+  {
+   "where": "src/app/food-new.tsx:75",
+   "kind": "icon badge",
+   "look": "dot 8 px",
+   "jsx": "<View style={{ width: 8, height: 8, borderRadius: round(8), backgroundColor: dot }} />",
+   "group": "Today"
   },
   {
    "where": "src/app/goal.tsx:56",
@@ -1448,17 +1657,38 @@
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/attendance.tsx:100",
+   "where": "src/app/gym/attendance.tsx:110",
    "kind": "icon badge",
-   "look": "icon tile 36 px, radius radii.md",
-   "jsx": "<View accessible accessibilityLabel={r.tag === 'Location' ? 'Checked in with the phone' : 'Checked in with bio",
+   "look": "icon tile 32 px, radius radii.md",
+   "jsx": "<View accessible accessibilityLabel={v.tag === 'Location' ? 'Checked in with the phone' : 'Checked in with bio",
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/chat.tsx:40",
+   "where": "src/app/gym/chat.tsx:39",
    "kind": "icon badge",
    "look": "dot 6 px",
    "jsx": "<Animated.View style={[{ width: 6, height: 6, borderRadius: radii.xs, backgroundColor: c.muted, marginHorizont",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facilities.tsx:71",
+   "kind": "icon badge",
+   "look": "icon tile 52 px, radius radii.md",
+   "jsx": "<View style={{ width: 52, height: 52, borderRadius: radii.md, overflow: 'hidden', backgroundColor: c.surface2,",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facility-slots.tsx:129",
+   "kind": "icon badge",
+   "look": "icon tile 26 px, radius radii.sm",
+   "jsx": "<View style={{ width: 26, height: 26, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', ",
+   "group": "Gym tab"
+  },
+  {
+   "where": "src/app/gym/facility.tsx:155",
+   "kind": "icon badge",
+   "look": "icon tile 40 px, radius radii.md",
+   "jsx": "<View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: c.accentSoft, alignItems: 'cent",
    "group": "Gym tab"
   },
   {
@@ -1490,7 +1720,7 @@
    "group": "Onboarding and login"
   },
   {
-   "where": "src/app/plans/entries.tsx:103",
+   "where": "src/app/plans/entries.tsx:104",
    "kind": "icon badge",
    "look": "icon tile 26 px, radius radii.pill",
    "jsx": "<View style={{ width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center'",
@@ -1567,6 +1797,20 @@
    "group": "Today"
   },
   {
+   "where": "src/features/facilities/FacilityOffer.tsx:59",
+   "kind": "icon badge",
+   "look": "icon tile 32 px, radius radii.sm",
+   "jsx": "<View style={{ width: 32, height: 32, borderRadius: radii.sm, backgroundColor: c.surface2, alignItems: 'center",
+   "group": "Other"
+  },
+  {
+   "where": "src/features/facilities/ReviewSheet.tsx:31",
+   "kind": "icon badge",
+   "look": "icon tile 36 px, radius radii.sm",
+   "jsx": "<View style={{ width: 36, height: 36, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', ",
+   "group": "Bottom sheets"
+  },
+  {
    "where": "src/features/feedback/FeedbackCard.tsx:20",
    "kind": "icon badge",
    "look": "icon tile 36 px, radius radii.sm",
@@ -1595,7 +1839,7 @@
    "group": "Plans and food logging"
   },
   {
-   "where": "src/features/plans/DietPlan.tsx:114",
+   "where": "src/features/plans/DietPlan.tsx:119",
    "kind": "icon badge",
    "look": "dot 8 px",
    "jsx": "<View accessibilityLabel=\"Changed from plan\" style={{ position: 'absolute', top: 0, right: 0, width: 8, height",
@@ -1630,7 +1874,7 @@
    "group": "Plans and food logging"
   },
   {
-   "where": "src/features/profile/WaiverCard.tsx:31",
+   "where": "src/features/profile/WaiverCard.tsx:32",
    "kind": "icon badge",
    "look": "icon tile 36 px, radius radii.sm",
    "jsx": "<View style={{ width: 36, height: 36, borderRadius: radii.sm, backgroundColor: c.warn + '2E', alignItems: 'cen",
@@ -1707,25 +1951,32 @@
    "group": "Workout session"
   },
   {
-   "where": "src/app/gym/attendance.tsx:65",
+   "where": "src/app/gym/attendance.tsx:64",
    "kind": "icon button",
    "look": "icon button 40 px, radius radii.md",
-   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Earlier month\" onPress={() => setBack((n) => Math.min(6",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Earlier month\" onPress={() => { setSel(null); setBack((",
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/attendance.tsx:70",
+   "where": "src/app/gym/attendance.tsx:69",
    "kind": "icon button",
    "look": "icon button 40 px, radius radii.md",
-   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Later month\" onPress={() => setBack((n) => Math.max(0, ",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Later month\" onPress={() => { setSel(null); setBack((n)",
    "group": "Gym tab"
   },
   {
-   "where": "src/app/plans/entries.tsx:130",
+   "where": "src/app/plans/entries.tsx:131",
    "kind": "icon button",
    "look": "icon button 28 px, radius radii.pill",
    "jsx": "<Pressy accessibilityRole=\"checkbox\" accessibilityState={{ checked: s.done }} accessibilityLabel={`Set ${i + 1",
    "group": "Plans and food logging"
+  },
+  {
+   "where": "src/features/facilities/BookingsSheet.tsx:95",
+   "kind": "icon button",
+   "look": "icon button 44 px, radius radii.pill",
+   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Close\" onPress={onClose} style={{ width: 44, height: 44",
+   "group": "Bottom sheets"
   },
   {
    "where": "src/features/plans/LogPastWorkoutSheet.tsx:121",
@@ -1742,10 +1993,10 @@
    "group": "Bottom sheets"
   },
   {
-   "where": "src/features/today/AteSomethingElse.tsx:69",
-   "kind": "icon button",
-   "look": "icon button 56 px, radius round",
-   "jsx": "<Pressy accessibilityRole=\"button\" accessibilityLabel=\"Take a photo of your plate\" onPress={shoot} disabled={!",
+   "where": "src/app/food-new.tsx:91",
+   "kind": "input",
+   "look": "text input",
+   "jsx": "<TextInput value={value} onChangeText={onChange} keyboardType=\"number-pad\" placeholder=\"0\" placeholderTextColo",
    "group": "Today"
   },
   {
@@ -1822,7 +2073,7 @@
    "why": "An image button. `IconButton` draws a fill and an icon; it does not clip a photo to its corners. One place in the app."
   },
   {
-   "where": "src/web/WebFrame.tsx:363",
+   "where": "src/web/WebFrame.tsx:415",
    "what": "Collapse / expand on the demo controls panel (web only, beside the phone)",
    "why": "Part of the demo tooling, not the app. It uses a plain Pressable on purpose (no press scale, no haptic); `IconButton` would add both."
   }
