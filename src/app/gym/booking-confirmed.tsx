@@ -55,7 +55,7 @@ export default function BookingConfirmedScreen() {
   return (
     <SubPage title="" fallback="/gym/facilities" floatingFooter footer={footer} onBack={toList} backdrop={glow}>
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 8 }}>
-        <Image source={require('../../../assets/facilities/booking-confirmed.webp')} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: 330, height: 220, marginVertical: -26 }} />
+        <Image accessible={false} source={require('../../../assets/facilities/booking-confirmed.webp')} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: 330, height: 220, marginVertical: -26 }} />
         <Txt accessibilityRole="header" v="display" style={{ textAlign: 'center', includeFontPadding: false }}>{moved ? 'Booking moved!' : 'Booking confirmed!'}</Txt>
         <Txt muted style={{ textAlign: 'center' }}>{`Your ${f.name.toLowerCase()} slot is booked. Get ready to play!`}</Txt>
       </View>

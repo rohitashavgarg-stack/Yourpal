@@ -351,7 +351,7 @@ function FacilitiesCard() {
             <Pressy key={f.id} accessibilityRole="button" accessibilityLabel={`${f.name}, ${viewOnly ? unitsLine(f) : count === 0 ? 'full today' : `${count} of ${total} slots open today`}. Details`} onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })} scaleTo={0.97}
               style={{ flex: 1, minWidth: 0, paddingHorizontal: 4, alignItems: 'center', gap: 6 }}>
               {illustrationFor(f.id)
-                ? <Image source={illustrationFor(f.id)} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: 72, height: 54, opacity: !viewOnly && count === 0 ? 0.5 : 1 }} />
+                ? <Image accessible={false} source={illustrationFor(f.id)} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: 72, height: 54, opacity: !viewOnly && count === 0 ? 0.5 : 1 }} />
                 : <FacilityTile f={f} unit={1} size={48} />}
               <View style={{ alignItems: 'center', gap: 1 }}>
                 <Txt numberOfLines={1} style={{ fontFamily: font.medium, fontSize: fontSizes.sm, lineHeight: 19 }}>{f.name}</Txt>

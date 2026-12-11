@@ -132,7 +132,7 @@ export default function LogChat() {
           <FadeIn key={m.id} style={{ alignSelf: m.from === 'me' ? 'flex-end' : 'flex-start', maxWidth: m.from === 'me' ? '80%' : 'logged' in m ? '100%' : '90%' }}>
             {m.from === 'me' ? (
               <View style={{ backgroundColor: c.accent, borderRadius: radii.lg, borderBottomRightRadius: radii.xs, padding: m.photo ? 4 : 12, paddingHorizontal: m.photo ? 4 : 14 }}>
-                {m.photo ? <Image source={{ uri: m.photo }} accessibilityIgnoresInvertColors style={{ width: 200, height: 150, borderRadius: radii.md }} /> : <Txt style={{ color: c.accentInk }}>{m.text}</Txt>}
+                {m.photo ? <Image accessible={false} source={{ uri: m.photo }} accessibilityIgnoresInvertColors style={{ width: 200, height: 150, borderRadius: radii.md }} /> : <Txt style={{ color: c.accentInk }}>{m.text}</Txt>}
               </View>
             ) : 'logged' in m ? (
               // the reply: one line that says what happened, then each food as the same FoodCard the diet page uses, then what is left and Undo

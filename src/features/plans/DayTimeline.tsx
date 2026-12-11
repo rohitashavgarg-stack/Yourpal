@@ -23,7 +23,7 @@ function ExercisePhotos({ ex }: { ex: DayPlan['ex'] }) {
       {ex.slice(0, 5).map((e) => {
         const src = THUMBS_CLEAR[clipIdFor(e.name) ?? ''];
         return src
-          ? <Image key={e.id} source={src} resizeMode="contain" style={{ width: 48, height: 44 }} />
+          ? <Image accessible={false} key={e.id} source={src} resizeMode="contain" style={{ width: 48, height: 44 }} />
           : <View key={e.id} style={{ width: 48, height: 44, alignItems: 'center', justifyContent: 'center' }}><Dumbbell size={20} color={c.muted} /></View>;
       })}
       {ex.length > 5 && <Txt muted style={{ fontFamily: font.semibold, fontSize: fontSizes.sm, lineHeight: 19 }}>{`+${ex.length - 5}`}</Txt>}

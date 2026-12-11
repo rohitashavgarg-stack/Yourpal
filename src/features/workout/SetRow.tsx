@@ -90,7 +90,7 @@ export function SetRow(p: Props) {
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View collapsable={false} style={[{ borderRadius: 20, borderWidth: 1.5, borderColor: p.active ? c.accent : 'transparent' }, fg]}>
-          <Pressable accessibilityHint="Swipe right to log, left to swap or skip, hold for options" delayLongPress={480}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Set ${lbl}`} accessibilityHint="Swipe right to log, left to swap or skip, hold for options" delayLongPress={480}
             onLongPress={() => { if (swiped.current) return; haptic.medium(); p.onMenu(); }}
             onPress={() => { if (swiped.current) return; if (p.revealed) p.onReveal(false); else if (x.st === 'todo' && !p.active) { haptic.tap(); p.onActivate(); } }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60, paddingLeft: 10, paddingRight: 8 }}>

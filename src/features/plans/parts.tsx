@@ -99,7 +99,7 @@ export function ExTile({ name, num, size = 56 }: { name: string; num?: string; s
   const photo = !!thumb || (!!art && hasPhoto(art));
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radii.md, backgroundColor: photo ? '#F4F6FA' : c.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {thumb ? <Image source={thumb} resizeMode="cover" style={{ position: 'absolute', width: size, height: size }} /> : null}
+      {thumb ? <Image accessible={false} source={thumb} resizeMode="cover" style={{ position: 'absolute', width: size, height: size }} /> : null}
       {art ? <View style={{ width: size - 4, height: size - 4 }}><ExerciseArt id={art} fill /></View> : null}
       <Svg width={size} height={size} viewBox="0 0 56 56" style={{ position: 'absolute' }}><Circle cx={46} cy={6} r={26} fill={fixed.white} opacity={0.1} /></Svg>
       {!art && !thumb && <Svg width={size * 0.54} height={size * 0.54} viewBox="0 0 24 24"><Path d={iconFor(name)} fill="none" stroke={c.accentText} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" /></Svg>}

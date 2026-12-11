@@ -19,7 +19,7 @@ const COACH = require('../../../assets/brand/trainer.jpg');
 function Photo({ src, style, fallback, resizeMode }: { src: ImageSourcePropType; style: StyleProp<ImageStyle>; fallback: React.ReactNode; resizeMode?: ImageResizeMode }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <>{fallback}</>;
-  return <Image source={src} onError={() => setFailed(true)} resizeMode={resizeMode} accessibilityIgnoresInvertColors style={style} />;
+  return <Image accessible={false} source={src} onError={() => setFailed(true)} resizeMode={resizeMode} accessibilityIgnoresInvertColors style={style} />;
 }
 
 // Gym logo: the wolf on black (1064 x 1064), shown in a rounded square (corner 28% of the size). Zoomed a little so the wolf fills the badge.

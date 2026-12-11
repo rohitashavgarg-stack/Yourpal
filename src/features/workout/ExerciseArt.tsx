@@ -41,7 +41,7 @@ export function ExerciseArt({ id, width = 230, fill }: { id: string; width?: num
     const mr = photo.mr ? photo.mr + (isDark ? 20 : 0) : 0;
     return (
       <View accessibilityLabel="Exercise demonstration" style={{ width: w + (isDark ? 24 : 0), height: h + (isDark ? 16 : 0), borderRadius: radii.xl, marginRight: mr, marginTop: photo.mt ?? 0, backgroundColor: isDark ? '#F4F6FA' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-        <Image source={photo.src} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: w, height: h, ...(isDark ? null : ({ mixBlendMode: 'multiply' } as any)) }} />
+        <Image accessible={false} source={photo.src} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: w, height: h, ...(isDark ? null : ({ mixBlendMode: 'multiply' } as any)) }} />
       </View>
     );
   }

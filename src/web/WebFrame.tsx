@@ -95,7 +95,7 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
               </SafeAreaInsetsContext.Provider>
             </View>
           </View>
-          <Image pointerEvents="none" accessibilityIgnoresInvertColors source={require('../../assets/device/iphone-frame.png')} style={[{ position: 'absolute', left: 0, top: 0, width: FRAME_W * k, height: FRAME_H * k }]} />
+          <Image accessible={false} pointerEvents="none" accessibilityIgnoresInvertColors source={require('../../assets/device/iphone-frame.png')} style={[{ position: 'absolute', left: 0, top: 0, width: FRAME_W * k, height: FRAME_H * k }]} />
         </View>
       </View>
       <SidePanel open={panel} onToggle={() => setPanel((v) => !v)} />

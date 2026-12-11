@@ -52,7 +52,7 @@ function MoveThumb({ id, onOpen }: { id: string; onOpen?: () => void }) {
   const still = key ? THUMBS[key] : undefined;
   return (
     <Pressy accessibilityRole="button" accessibilityLabel="Watch the clip" disabled={!key} onPress={onOpen} scaleTo={0.94} style={{ width: 64, height: 64, borderRadius: radii.md, overflow: 'hidden', backgroundColor: still ? fixed.white : c.surface2, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
-      {still ? <Image source={still} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%' }} /> : null}
+      {still ? <Image accessible={false} source={still} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%' }} /> : null}
       <IconBadge size={26} bg="rgba(11,14,20,0.72)">
         <Play size={12} color={fixed.white} fill={fixed.white} style={{ marginLeft: 1 }} />
       </IconBadge>
@@ -86,7 +86,7 @@ function ClipCardInner({ source, thumb, onFull, onHide }: { source: number; thum
   return (
     <View style={{ height: 212, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: fixed.white }}>
       <VideoView ref={view} player={player} nativeControls={full} contentFit="contain" allowsPictureInPicture={false} fullscreenOptions={{ enable: true, orientation: 'landscape' }} onFullscreenExit={() => setFull(false)} pointerEvents="none" style={{ width: '100%', height: '100%' }} />
-      {!isPlaying && !!thumb && <Image source={thumb} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }} />}
+      {!isPlaying && !!thumb && <Image accessible={false} source={thumb} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }} />}
       <Pressy accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause the clip' : 'Play the clip'} onPress={toggle} scaleTo={1} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
         {!isPlaying && (
           <IconBadge size={64} bg="rgba(11,14,20,0.72)">
@@ -111,7 +111,7 @@ function ClipRow({ thumb, onOpen }: { thumb?: number; onOpen: () => void }) {
     <Pressy accessibilityRole="button" accessibilityLabel="Show the clip" onPress={onOpen} scaleTo={0.98}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6, paddingLeft: 6, paddingRight: 14, borderRadius: 20, backgroundColor: c.surface }}>
       <IconBadge size={44} radius={radii.sm} bg={fixed.white} style={{ overflow: 'hidden' }}>
-        {!!thumb && <Image source={thumb} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%' }} />}
+        {!!thumb && <Image accessible={false} source={thumb} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%' }} />}
         <IconBadge size={22} radius={radii.sm} bg="rgba(11,14,20,0.72)"><Play size={10} color={fixed.white} fill={fixed.white} style={{ marginLeft: 1 }} /></IconBadge>
       </IconBadge>
       <Txt style={{ flex: 1, fontFamily: font.medium, fontSize: fontSizes.base, lineHeight: 21 }}>Watch form</Txt>

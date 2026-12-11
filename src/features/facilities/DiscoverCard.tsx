@@ -42,12 +42,12 @@ export function DiscoverCard({ f, full }: { f: Facility; full?: boolean }) {
   return (
     <Pressy accessibilityRole="button" accessibilityLabel={`${f.name}, ${label}`} onPress={() => router.push({ pathname: '/gym/facility', params: { id: f.id } })} scaleTo={0.98}
       style={{ ...(full ? { alignSelf: 'stretch' } : { width: 288 }), height: full ? 360 : 290, borderRadius: radii.card, overflow: 'hidden', backgroundColor: c.surface2, borderWidth: 1, borderColor: c.chipLine, justifyContent: 'flex-end' }}>
-      {photo ? <Image source={photo} accessibilityIgnoresInvertColors resizeMode="cover" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} />
+      {photo ? <Image accessible={false} source={photo} accessibilityIgnoresInvertColors resizeMode="cover" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} />
         : (
           <>
             <LinearGradient pointerEvents="none" colors={[`${tint}99`, `${tint}33`, `${tint}00`]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
             <View pointerEvents="none" style={{ position: 'absolute', top: 60, left: 0, right: 0, alignItems: 'center' }}>
-              {art ? <Image source={art} resizeMode="contain" style={{ width: 150, height: 100 }} /> : <FacilityIcon f={f} size={72} color={c.ink} />}
+              {art ? <Image accessible={false} source={art} resizeMode="contain" style={{ width: 150, height: 100 }} /> : <FacilityIcon f={f} size={72} color={c.ink} />}
             </View>
           </>
         )}

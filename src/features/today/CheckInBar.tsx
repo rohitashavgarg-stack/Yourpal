@@ -161,7 +161,7 @@ function useCheckInShown(): boolean {
 // The member's next facility booking, as a bar like the check-in one. Tapping the bar opens the facilities; Manage opens the bookings.
 function BookingItem() {
   const { c } = useTheme();
-  const { openSheet } = useOverlay();
+  const { openFloating, closeFloating } = useOverlay();
   const next = useBookings()[0];
   const f = next ? facilityById(next.facility) : undefined;
   if (!next || !f) return null;
@@ -176,7 +176,7 @@ function BookingItem() {
           <Txt numberOfLines={1} style={{ fontSize: fontSizes.xs, color: c.accentText }}>{`Next booking · ${when}`}</Txt>
         </View>
       </Pressy>
-      <PillBtn h={36} label="Manage" tone="white" onPress={() => openSheet(<BookingsSheet />, { label: 'Your bookings' })} style={{ paddingHorizontal: 14 }} />
+      <PillBtn h={36} label="Manage" tone="white" onPress={() => openFloating(<BookingsSheet onClose={closeFloating} />)} style={{ paddingHorizontal: 14 }} />
     </View>
   );
 }

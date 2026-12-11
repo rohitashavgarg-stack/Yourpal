@@ -27,7 +27,7 @@ function PhotoBackdrop({ source }: { source: ImageSourcePropType }) {
   const { c } = useTheme();
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 760, overflow: 'hidden' }}>
-      <Image source={source} accessibilityIgnoresInvertColors blurRadius={Platform.OS === 'web' ? undefined : 60}
+      <Image accessible={false} source={source} accessibilityIgnoresInvertColors blurRadius={Platform.OS === 'web' ? undefined : 60}
         style={[{ position: 'absolute', top: -80, left: -80, right: -80, width: '130%', height: 700, opacity: 0.5 }, Platform.OS === 'web' ? ({ filter: 'blur(60px)' } as object) : null]} />
       <LinearGradient colors={[`${c.bg}00`, `${c.bg}99`, c.bg]} locations={[0, 0.6, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 360 }} />
     </View>
@@ -83,7 +83,7 @@ export function FacilityOffer({ f }: { f: Facility }) {
       {/* the photo as a poster: lifted with a shadow (the shadow sits on an outer view, since the clipped photo would cut it off), with a fine gradient edge */}
       <View style={[{ borderRadius: radii.card, backgroundColor: c.surface2 }, shadows.photo]}>
         <View style={{ height: 320, borderRadius: radii.card, overflow: 'hidden' }}>
-          {hero ? <Image source={hero} accessibilityIgnoresInvertColors resizeMode="cover" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} />
+          {hero ? <Image accessible={false} source={hero} accessibilityIgnoresInvertColors resizeMode="cover" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} />
             : <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}><FacilityIcon f={f} size={72} color={c.ink} /></View>}
           <CardEdge radius={radii.card} />
         </View>
@@ -121,7 +121,7 @@ export function FacilityOffer({ f }: { f: Facility }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
             {shots.map((s, i) => (
               <Pressy key={i} accessibilityRole="button" accessibilityLabel="Open photo full screen" onPress={() => setViewer(i)} scaleTo={0.98} style={{ width: 210, height: 150, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
-                <Image source={s} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+                <Image accessible={false} source={s} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
               </Pressy>
             ))}
           </ScrollView>
@@ -138,7 +138,7 @@ export function FacilityOffer({ f }: { f: Facility }) {
               return (
                 <Pressy key={o.id} accessibilityRole="button" accessibilityLabel={o.name} onPress={() => router.push({ pathname: '/gym/facility', params: { id: o.id } })} scaleTo={0.97} style={{ width: 168, gap: 8 }}>
                   <View style={{ height: 124, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                    {p ? <Image source={p} accessibilityIgnoresInvertColors resizeMode="cover" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} /> : <FacilityIcon f={o} size={32} color={c.muted} />}
+                    {p ? <Image accessible={false} source={p} accessibilityIgnoresInvertColors resizeMode="cover" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} /> : <FacilityIcon f={o} size={32} color={c.muted} />}
                   </View>
                   <View style={{ gap: 2 }}>
                     <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{o.name}</Txt>

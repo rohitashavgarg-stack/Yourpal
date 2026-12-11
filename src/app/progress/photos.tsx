@@ -37,7 +37,7 @@ function PhotoTile({ d, shared, zoomed, onDouble, onHold }: { d: string; shared:
     <View ref={box} collapsable={false}>
     <Pressy accessibilityRole="imagebutton" accessibilityLabel={`Progress photo ${d}, ${shared ? 'shared with Coach Vikram' : 'private'}${zoomed ? ', zoomed' : ''}. Double tap to zoom`} accessibilityHint="Double tap to zoom. Hold for more actions" accessibilityActions={[{ name: 'longpress', label: 'Photo actions' }]} onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'longpress') hold(); }} onPress={tap} onLongPress={hold} delayLongPress={380} haptics={false}
       style={{ height: 210, borderRadius: radii.lg, backgroundColor: c.surface, overflow: 'hidden' }}>
-      <Animated.View style={[{ flex: 1 }, a]}><Image source={photoOf(d)} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /></Animated.View>
+      <Animated.View style={[{ flex: 1 }, a]}><Image accessible={false} source={photoOf(d)} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /></Animated.View>
       <Tag label={d} bg={SCRIM} fg={fixed.white} style={{ position: 'absolute', left: 10, bottom: 10 }} />
       <View pointerEvents="none" style={{ position: 'absolute', right: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, paddingHorizontal: 8, borderRadius: radii.pill, backgroundColor: shared ? fixed.white : SCRIM }}>
         {shared ? <Eye size={12} color={fixed.dark} /> : <Lock size={12} color={fixed.white} />}
@@ -66,9 +66,9 @@ function Compare({ latest }: { latest: string }) {
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e) => setPos((p) => (e.nativeEvent.actionName === 'increment' ? Math.min(100, p + 5) : Math.max(0, p - 5)))}
           style={{ height: 440, borderRadius: radii.xl, overflow: 'hidden', backgroundColor: c.surface, cursor: 'ew-resize' as any }}>
-          <Image source={AFTER_PHOTO} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+          <Image accessible={false} source={AFTER_PHOTO} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
           <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pos}%`, overflow: 'hidden' }}>
-            <Image source={BEFORE_PHOTO} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: w || 358, height: 440 }} />
+            <Image accessible={false} source={BEFORE_PHOTO} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: w || 358, height: 440 }} />
           </View>
           <Tag label="Sep 2" bg={SCRIM} fg={fixed.white} style={{ position: 'absolute', left: 12, top: 12 }} />
           <Tag label={latest} bg={SCRIM} fg={fixed.white} style={{ position: 'absolute', right: 12, top: 12 }} />
@@ -151,7 +151,7 @@ export default function Photos() {
               {r.map((p) => (
                 <Animated.View key={p.i} entering={ps.photos[p.i].fresh ? fade() : undefined} style={{ flex: 1 }}>
                   <PhotoTile d={p.d} shared={p.shared} zoomed={zoom === p.i} onDouble={() => setZoom((z) => (z === p.i ? null : p.i))} onHold={(a) => openMenu({ anchor: a, label: 'Photo actions', items: [{ label: p.shared ? 'Make private' : 'Share with Coach Vikram', icon: (col) => (p.shared ? <Lock size={20} color={col} /> : <Eye size={20} color={col} />), onPress: () => setShared(p.i, !p.shared) }, { label: 'Delete', destructive: true, icon: (col) => <Trash2 size={20} color={col} />, onPress: () => remove(p.i) }],
-                    preview: <View style={{ width: '100%', height: '100%', borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface }}><Image source={photoOf(p.d)} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /><Tag label={p.d} bg={SCRIM} fg={fixed.white} style={{ position: 'absolute', left: 10, bottom: 10 }} /></View> })} />
+                    preview: <View style={{ width: '100%', height: '100%', borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface }}><Image accessible={false} source={photoOf(p.d)} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /><Tag label={p.d} bg={SCRIM} fg={fixed.white} style={{ position: 'absolute', left: 10, bottom: 10 }} /></View> })} />
                 </Animated.View>
               ))}
               {r.length === 1 && <View style={{ flex: 1 }} />}

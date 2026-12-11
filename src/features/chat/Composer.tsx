@@ -187,7 +187,7 @@ export function Composer({ draft, setDraft, onSend, bottomInset, disabled }: { d
             {img && (
               <FadeIn exiting={fadeOut()} style={{ padding: 10, paddingBottom: 0, flexDirection: 'row', zIndex: 2 }}>
                 <View>
-                  <Image source={{ uri: img }} accessibilityIgnoresInvertColors style={{ width: 76, height: 76, borderRadius: radii.md, backgroundColor: c.surface3 }} />
+                  <Image accessible={false} source={{ uri: img }} accessibilityIgnoresInvertColors style={{ width: 76, height: 76, borderRadius: radii.md, backgroundColor: c.surface3 }} />
                   <IconButton label="Remove photo" onPress={() => setImg(undefined)} scaleTo={0.9} hitSlop={10} size={24} radius={radii.sm} bg={c.ink} style={{ position: 'absolute', top: -6, right: -6 }}>
                     <X size={14} color={c.bg} strokeWidth={2.6} />
                   </IconButton>

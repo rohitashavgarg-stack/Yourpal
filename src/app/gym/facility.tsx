@@ -86,7 +86,7 @@ export default function FacilityScreen() {
   // the strip: a tall tile, then two stacked, and so on, sliding sideways
   const tile = (src: (typeof shots)[number], h: number, key: string) => (
     <Pressy key={key} accessibilityRole="button" accessibilityLabel="Open photo full screen" onPress={() => openGallery(Math.max(0, shots.indexOf(src)))} scaleTo={0.98} style={{ width: TILE, height: h, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface2 }}>
-      <Image source={src} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+      <Image accessible={false} source={src} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} />
     </Pressy>
   );
   const strip: React.ReactNode[] = [];

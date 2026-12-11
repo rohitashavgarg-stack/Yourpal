@@ -159,7 +159,7 @@ export function QuickLogClassic({ mealId, mode: initial = 'scan', replaceIdx, ba
         <>
           <View accessibilityLiveRegion="polite" accessibilityLabel={cap} style={{ height: 210, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: fixed.dark }}>
             {live ? <CameraView ref={cam} facing="back" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-              : shot ? <Image source={{ uri: shot }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+              : shot ? <Image accessible={false} source={{ uri: shot }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               : (
             <Svg width="100%" height="100%" viewBox="0 0 358 210" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', opacity: scan === 'idle' ? 0.5 : 1 }}>
               <Ellipse cx={179} cy={110} rx={112} ry={76} fill={plateArt.rim} /><Ellipse cx={179} cy={110} rx={90} ry={58} fill={plateArt.plate} />

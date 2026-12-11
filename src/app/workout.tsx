@@ -66,7 +66,7 @@ export default function Workout() {
   const { openSheet, closeSheet, toast } = useOverlay();
   // Opened by Start: the page makes the new session itself, so it shows the workout from its first frame, and gives it to the app once the page covers Today.
   const startParam = useLocalSearchParams<{ start?: string }>().start;
-  const [pending, setPending] = useState(() => (!d.session && startParam === '1' ? newSession() : null));
+  const [pending, setPending] = useState(() => (!d.session && (startParam === '1' || startParam === 'main') ? { ...newSession(), ...(startParam === 'main' ? { phase: 'main' as const } : {}) } : null));
   useEffect(() => {
     if (!pending) return undefined;
     const t = setTimeout(() => { set({ session: pending }); setPending(null); }, 340);

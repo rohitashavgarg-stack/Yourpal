@@ -109,7 +109,7 @@ export function AteSomethingElse({ mealId, replaceIdx, backTo, fromLibrary, star
       {/* the photo while the plate is read, with four white corners */}
       {reading ? (
         <View accessibilityLiveRegion="polite" accessibilityLabel={scan === 'busy' ? 'Looking at your plate' : undefined} style={{ height: 200, borderRadius: radii.card, overflow: 'hidden', backgroundColor: fixed.dark, alignItems: 'center', justifyContent: 'center' }}>
-          {shot ? <Image source={{ uri: shot }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+          {shot ? <Image accessible={false} source={{ uri: shot }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
           <ScanBracket pos="tl" /><ScanBracket pos="tr" /><ScanBracket pos="bl" /><ScanBracket pos="br" />
           {scan === 'busy' ? <Txt style={{ position: 'absolute', bottom: 14, color: fixed.white, fontSize: fontSizes.md, lineHeight: 20, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>Looking at your plate…</Txt> : null}
         </View>

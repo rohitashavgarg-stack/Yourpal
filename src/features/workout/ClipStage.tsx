@@ -27,7 +27,7 @@ function Clip({ source, thumb, top: top0, bottom: bottom0, wide, setWide }: { so
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top, bottom, overflow: 'hidden' }}>
         <VideoView ref={view} player={player} nativeControls={full} contentFit="contain" allowsPictureInPicture={false} fullscreenOptions={{ enable: true, orientation: 'landscape' }} onFullscreenExit={() => setFull(false)} style={{ width: '100%', height: '100%' }} />
         {/* before the clip plays (or while it is paused) show its still frame */}
-        {!isPlaying && !!thumb && <Image source={thumb} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }} />}
+        {!isPlaying && !!thumb && <Image accessible={false} source={thumb} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }} />}
       </View>
       {/* big play / pause in the middle of the part of the clip that is showing */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top, bottom, alignItems: 'center', justifyContent: 'center', zIndex: 5, elevation: 5 }}>

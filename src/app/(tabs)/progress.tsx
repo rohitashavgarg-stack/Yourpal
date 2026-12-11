@@ -141,7 +141,7 @@ function ProgressCard({ k }: { k: CardKey }) {
           <Row style={{ gap: 8 }}>
             {['Sep 2', ps.photos[ps.photos.length - 1]?.d ?? 'Sep 30'].map((l, i) => (
               <View key={i} style={{ flex: 1, height: 130, borderRadius: radii.md, overflow: 'hidden', backgroundColor: c.surface2 }}>
-                <Image source={i === 0 ? BEFORE_PHOTO : AFTER_PHOTO} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} />
+                <Image accessible={false} source={i === 0 ? BEFORE_PHOTO : AFTER_PHOTO} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} />
                 <View style={{ position: 'absolute', left: 8, bottom: 8, paddingHorizontal: 9, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: 'rgba(0,0,0,0.55)' }}><Txt style={{ fontFamily: font.semibold, fontSize: fontSizes.xs, lineHeight: 17, color: fixed.white }}>{l}</Txt></View>
               </View>
             ))}

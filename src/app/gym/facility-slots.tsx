@@ -119,7 +119,7 @@ export default function FacilitySlotsScreen() {
       <Pressable key={u.unit} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={unitName(f, u.unit)} onPress={() => setChosenUnit(u.unit)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ width: 84, height: 64, borderRadius: radii.sm, overflow: 'hidden', backgroundColor: c.surface2 }}>
-          {photo ? <Image source={photo} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : null}
+          {photo ? <Image accessible={false} source={photo} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : null}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.md, color: c.ink }}>{unitName(f, u.unit)}</Text>

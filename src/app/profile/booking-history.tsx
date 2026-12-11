@@ -22,7 +22,7 @@ type Item = Booking & { status: 'upcoming' | PastBooking['status'] };
 // One booking: the photo, when and where on top; what became of it and what to do next underneath.
 function BookingCard({ b }: { b: Item }) {
   const { c, s } = useTheme();
-  const { openSheet } = useOverlay();
+  const { openFloating, closeFloating } = useOverlay();
   const f = facilityById(b.facility)!;
   const cancelled = b.status === 'cancelled';
   const when = `${dayLabel(b.dayOffset)} · ${clock(b.start)}`;
@@ -35,7 +35,7 @@ function BookingCard({ b }: { b: Item }) {
         : { icon: <CalendarX size={16} color={c.muted} />, text: 'Cancelled', color: c.muted };
   const act = b.status === 'upcoming' ? 'Manage' : 'Book again';
   const go = () => b.status === 'upcoming'
-    ? openSheet(<BookingsSheet initial="up" />, { label: 'Your bookings' })
+    ? openFloating(<BookingsSheet initial="up" onClose={closeFloating} />)
     : router.push({ pathname: '/gym/facility-slots', params: { id: b.facility, unit: String(b.unit) } });
   return (
     <View style={{ borderRadius: radii.lg, borderWidth: 1, borderColor: c.chipLine, overflow: 'hidden' }}>

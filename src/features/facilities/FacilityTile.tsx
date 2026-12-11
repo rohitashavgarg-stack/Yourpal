@@ -12,7 +12,7 @@ export function FacilityTile({ f, unit = 1, size = 56 }: { f: Facility; unit?: n
   const photo = photoFor(f.id, unit);
   return (
     <View style={{ width: size, height: size, borderRadius: radii.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface2 }}>
-      {photo ? <Image source={photo} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /> : <FacilityIcon f={f} size={size * 0.45} color={c.accentText} />}
+      {photo ? <Image accessible={false} source={photo} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} /> : <FacilityIcon f={f} size={size * 0.45} color={c.accentText} />}
     </View>
   );
 }
