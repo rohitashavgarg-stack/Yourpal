@@ -1,4 +1,4 @@
-# Hand-built on purpose
+﻿# Hand-built on purpose
 
 Elements from the near-match list that stay hand-built, and why. Everything else from that list now uses a library component (see [coverage-decisions.md](coverage-decisions.md)).
 
