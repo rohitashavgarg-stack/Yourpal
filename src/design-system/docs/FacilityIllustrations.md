@@ -6,7 +6,7 @@
 
 One 3D illustration for each of the club's 21 facilities. It sits in the top right corner of the facility's card on My Facilities (156 by 104, `resizeMode="contain"`, on a soft tint of the facility's colour), and as the small round thumbnail of a resource when the facility has no photo of its own (Steam Room, Yoga Studio and Squash Court use stand-in photos, so they show the illustration there).
 
-A picture of a whole court or room (tennis, squash, yoga, sauna) fills its frame, so `illustrationScale(id)` draws it at 78% of the box, centred in the same spot; the steam room is 92% and the jacuzzi 88%, and the cricket nets cage, which sits small in its frame, is drawn at 130%, and so is the juice bar blender and glass. Every other picture is drawn at 100%.
+A picture of a whole court or room (tennis, squash, yoga, sauna) fills its frame, so `illustrationScale(id)` draws it at 78% of the box, centred in the same spot; the steam room is 92% and the jacuzzi 88%, and the cricket nets cage, which sits small in its frame, is drawn at 130%, and so is the juice bar blender and glass. The juice bar is also moved down 10 points (`illustrationShift(id)`) so the larger picture stays inside the card. Every other picture is drawn at 100% and not moved.
 
 ## Files
 

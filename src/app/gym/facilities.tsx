@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Dimensions, Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { hasStandInPhotos, illustrationFor, illustrationScale, photoFor } from '@/features/facilities/photos';
+import { hasStandInPhotos, illustrationFor, illustrationScale, illustrationShift, photoFor } from '@/features/facilities/photos';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { CalendarClock, ChevronRight, ChevronUp, Clock, Navigation, Users } from '@/lib/icons';
@@ -55,7 +55,7 @@ function FacilityCard({ f, caps, live, onViewAll }: { f: Facility; caps: Facilit
       <LinearGradient pointerEvents="none" colors={[`${tint}66`, `${tint}44`, `${tint}26`, `${tint}10`, `${tint}00`]} locations={[0, 0.3, 0.55, 0.8, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 170 }} />
       <LinearGradient pointerEvents="none" start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} colors={[`${c.cardLift}F2`, `${c.cardLift}A6`, `${c.cardLift}40`, `${c.cardLift}00`]} locations={[0, 0.3, 0.6, 0.9]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 170 }} />
       {/* drawn in a 156 by 104 box in the corner; a picture of a whole court or room is drawn smaller inside it, so it does not outweigh the others */}
-      <Image source={art} resizeMode="contain" pointerEvents="none" style={{ position: 'absolute', top: 8 + (104 - 104 * illustrationScale(f.id)) / 2, right: (156 - 156 * illustrationScale(f.id)) / 2, width: 156 * illustrationScale(f.id), height: 104 * illustrationScale(f.id) }} />
+      <Image source={art} resizeMode="contain" pointerEvents="none" style={{ position: 'absolute', top: 8 + illustrationShift(f.id) + (104 - 104 * illustrationScale(f.id)) / 2, right: (156 - 156 * illustrationScale(f.id)) / 2, width: 156 * illustrationScale(f.id), height: 104 * illustrationScale(f.id) }} />
       <View style={{ minHeight: 80, justifyContent: 'center', paddingRight: 120, gap: 2 }}>
         <Txt v="headline" accessibilityRole="header">{f.name}</Txt>
         <Txt v="caption" muted>{openCount > 0 ? 'slots available today' : 'No slots left today'}</Txt>

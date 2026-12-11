@@ -45,6 +45,10 @@ export const hasStandInPhotos = (id: FacilityId) => id === 'steam' || id === 'yo
 const ILLUSTRATION_SCALE: Partial<Record<FacilityId, number>> = { tennis: 0.78, yoga: 0.78, squash: 0.78, steam: 0.92, sauna: 0.78, jacuzzi: 0.88, cricket: 1.3, juicebar: 1.3 };
 export const illustrationScale = (id: FacilityId): number => ILLUSTRATION_SCALE[id] ?? 1;
 
+/** How far an illustration is moved down from its usual spot, in points: a picture drawn larger than its box would otherwise reach above the card's top edge. */
+const ILLUSTRATION_SHIFT: Partial<Record<FacilityId, number>> = { juicebar: 10 };
+export const illustrationShift = (id: FacilityId): number => ILLUSTRATION_SHIFT[id] ?? 0;
+
 export const illustrationFor = (id: FacilityId): ImageSourcePropType => ILLUSTRATIONS[id];
 
 /** Every photo of a facility, for its gallery. */
