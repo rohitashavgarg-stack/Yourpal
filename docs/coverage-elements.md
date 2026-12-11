@@ -164,7 +164,7 @@ For each row of `docs/coverage.md`: the design-system components it uses (count 
 - Files: `app/gym/booking-confirmed.tsx`
 - Library components used: Txt x10, Button x2
 - Hand-built:
-  - `app/gym/booking-confirmed.tsx:97` card: `<View style={{ gap: 4, padding: 14, borderRadius: radii.md, backgroundColor: c.surface2 }}`
+  - `app/gym/booking-confirmed.tsx:99` card: `<View style={{ gap: 4, padding: 14, borderRadius: radii.md, backgroundColor: c.surface2 }}`
 
 ## Coach chat (routes)
 

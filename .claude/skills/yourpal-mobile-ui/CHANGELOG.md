@@ -1,5 +1,7 @@
 # Design changelog (generated)
 
+- 2026-12-11 `1a29f63` Add Library and Juice Bar to My Facilities, with their illustrations in Storybook and the design handoff (docs, screens, features)
+
 - 2026-12-10 `b9b5c34` Handoff: facility illustrations and other pictures in Storybook and the design handoff, coverage exception line updated (docs)
 
 - 2026-12-10 `7d028be` Handoff: facility illustrations and other pictures in Storybook and the design handoff (docs)

@@ -1248,7 +1248,7 @@
      "kind": "card",
      "sig": "card radius radii.md, fill c.surface2, padding 14",
      "fn": "BookingConfirmedScreen",
-     "line": 97,
+     "line": 99,
      "tag": "View",
      "text": "<View style={{ gap: 4, padding: 14, borderRadius: radii.md, backgroundColor: c.surface2 }}>",
      "file": "app/gym/booking-confirmed.tsx"

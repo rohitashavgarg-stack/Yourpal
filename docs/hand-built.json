@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-11",
  "rule": "unique elements outside src/web; on purpose = rows of docs/coverage-exceptions.md",
  "count": 197,
  "onPurpose": 3,
@@ -680,7 +680,7 @@
   },
   {
    "file": "app/gym/booking-confirmed.tsx",
-   "line": 97,
+   "line": 99,
    "kind": "card",
    "look": "card radius radii.md, fill c.surface2, padding 14",
    "fn": "BookingConfirmedScreen",

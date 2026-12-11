@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-11",
  "library": [
   {
    "name": "AmountStepper",
@@ -1221,7 +1221,7 @@
    "group": "Gym tab"
   },
   {
-   "where": "src/app/gym/booking-confirmed.tsx:97",
+   "where": "src/app/gym/booking-confirmed.tsx:99",
    "kind": "card",
    "look": "card radius radii.md, fill c.surface2, padding 14",
    "jsx": "<View style={{ gap: 4, padding: 14, borderRadius: radii.md, backgroundColor: c.surface2 }}>",
