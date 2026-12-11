@@ -42,7 +42,7 @@ const ILLUSTRATIONS: Record<FacilityId, ImageSourcePropType> = {
 export const hasStandInPhotos = (id: FacilityId) => id === 'steam' || id === 'yoga' || id === 'squash';
 
 /** How big an illustration is drawn, as a share of its box (a picture that sits small in its frame can be drawn larger than 100%). A picture of a whole court or room fills its frame to the edges, so it reads bigger than a picture of one object with space around it; those are drawn smaller. */
-const ILLUSTRATION_SCALE: Partial<Record<FacilityId, number>> = { tennis: 0.78, yoga: 0.78, squash: 0.78, steam: 0.92, sauna: 0.78, jacuzzi: 0.88, cricket: 1.3 };
+const ILLUSTRATION_SCALE: Partial<Record<FacilityId, number>> = { tennis: 0.78, yoga: 0.78, squash: 0.78, steam: 0.92, sauna: 0.78, jacuzzi: 0.88, cricket: 1.3, juicebar: 1.3 };
 export const illustrationScale = (id: FacilityId): number => ILLUSTRATION_SCALE[id] ?? 1;
 
 export const illustrationFor = (id: FacilityId): ImageSourcePropType => ILLUSTRATIONS[id];
