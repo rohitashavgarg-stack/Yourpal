@@ -37,7 +37,7 @@ const bleed = { marginHorizontal: -16 } as const;
 // The colour that tints the top of each facility's card (warm for racket and ball games and food, green for field sports, blue for water, violet for rest).
 const TINT: Record<FacilityId, 'cAct' | 'cNutri' | 'cWater' | 'cSleep'> = {
   pool: 'cWater', tabletennis: 'cAct', badminton: 'cNutri', tennis: 'cNutri', squash: 'cAct', pickleball: 'cWater', basketball: 'cAct', football: 'cNutri', cricket: 'cNutri', snooker: 'cNutri',
-  steam: 'cSleep', sauna: 'cAct', jacuzzi: 'cWater', spa: 'cSleep', yoga: 'cSleep', kidspool: 'cWater', kidsplay: 'cWater', cafe: 'cAct', restaurant: 'cAct',
+  steam: 'cSleep', sauna: 'cAct', jacuzzi: 'cWater', spa: 'cSleep', yoga: 'cSleep', kidspool: 'cWater', kidsplay: 'cWater', cafe: 'cAct', restaurant: 'cAct', library: 'cSleep', juicebar: 'cNutri',
 };
 
 // Section 1: one card per facility the plan includes (the ones it does not include are not listed). Each resource with its next open times, then View all.

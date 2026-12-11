@@ -36,6 +36,8 @@ const BRING: Record<FacilityId, string> = {
   kidspool: 'Bring swimwear and a towel for your child. Stay with them at the pool.',
   kidsplay: 'Stay with your child while they play. Socks are needed.',
   restaurant: 'Tell the host your slot. Your plan covers it.',
+  library: 'Keep your voice low and phones on silent. Your plan covers it.',
+  juicebar: 'Order at the counter. Your plan covers it.',
 };
 
 // The page after a booking is confirmed (or moved): what was booked and when, what to bring, and where to go next.

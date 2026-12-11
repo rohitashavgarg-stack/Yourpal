@@ -13,7 +13,7 @@ const OPEN = 6 * 60;   // sample opening hours: 6 am to 9 pm
 const CLOSE = 21 * 60;
 export const SHARED_CAPACITY = 20;
 // What makes each facility's sample slots differ. The first seven keep the numbers they had; new facilities go on the end.
-const SEED: string[] = ['pool', 'tabletennis', 'badminton', 'cafe', 'steam', 'yoga', 'squash', 'tennis', 'pickleball', 'basketball', 'football', 'cricket', 'snooker', 'sauna', 'jacuzzi', 'spa', 'kidspool', 'kidsplay', 'restaurant'];
+const SEED: string[] = ['pool', 'tabletennis', 'badminton', 'cafe', 'steam', 'yoga', 'squash', 'tennis', 'pickleball', 'basketball', 'football', 'cricket', 'snooker', 'sauna', 'jacuzzi', 'spa', 'kidspool', 'kidsplay', 'restaurant', 'library', 'juicebar'];
 
 const hash = (n: number) => { let x = (n ^ 0x9e3779b9) >>> 0; x = Math.imul(x ^ (x >>> 16), 0x45d3d36b) >>> 0; x = Math.imul(x ^ (x >>> 13), 0x45d3d36b) >>> 0; return (x ^ (x >>> 16)) >>> 0; };
 

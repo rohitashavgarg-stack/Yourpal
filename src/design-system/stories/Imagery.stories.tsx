@@ -5,7 +5,7 @@ import { Txt } from '@/components/ui';
 import { font, fontSizes, radii } from '@/design-system/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
-/** Every picture the app ships besides the 19 facility illustrations (those are under "Facility illustrations"): where it lives in `assets/` and where it is used. */
+/** Every picture the app ships besides the 21 facility illustrations (those are under "Facility illustrations"): where it lives in `assets/` and where it is used. */
 const meta = { title: 'Patterns/Imagery' } satisfies Meta;
 export default meta;
 type S = StoryObj<typeof meta>;

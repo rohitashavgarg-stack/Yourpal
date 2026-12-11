@@ -34,6 +34,8 @@ const ILLUSTRATIONS: Record<FacilityId, ImageSourcePropType> = {
   kidsplay: require('../../../assets/facilities/illo-kids-play-area.webp'),
   cafe: require('../../../assets/facilities/illo-cafe.webp'),
   restaurant: require('../../../assets/facilities/illo-restaurant.webp'),
+  library: require('../../../assets/facilities/illo-library.webp'),
+  juicebar: require('../../../assets/facilities/illo-juice-bar.webp'),
 };
 
 /** Facilities whose photos above are stand-ins for the gym's own: a small thumbnail shows the illustration instead, so it is not a picture of something else. */

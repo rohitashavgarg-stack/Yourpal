@@ -6,7 +6,7 @@ Storybook: Patterns / Imagery
 
 ## Purpose
 
-Every picture the app ships besides the 19 facility illustrations (see [Facility illustrations](FacilityIllustrations.md)). Each tile shows the picture, its file in `assets/` and where it is used.
+Every picture the app ships besides the 21 facility illustrations (see [Facility illustrations](FacilityIllustrations.md)). Each tile shows the picture, its file in `assets/` and where it is used.
 
 ## Groups
 
