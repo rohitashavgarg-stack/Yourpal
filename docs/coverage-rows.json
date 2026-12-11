@@ -4,7 +4,7 @@
   "screen": "Gym",
   "group": "Routes",
   "status": "done",
-  "hand": 11,
+  "hand": 12,
   "files": [
    "app/(tabs)/gym.tsx"
   ]
@@ -19,12 +19,10 @@
    "app/(tabs)/index.tsx",
    "features/today/WorkoutCard.tsx",
    "features/today/OtherWorkouts.tsx",
-   "features/today/WeekCard.tsx",
    "features/today/timeline.ts",
    "features/today/ForYou.tsx",
    "features/today/ui.ts",
    "features/today/PaymentBanner.tsx",
-   "features/today/CheckInBar.tsx",
    "features/today/ViewOnly.tsx",
    "features/today/TodayBudget.tsx",
    "features/today/TodayGreeting.tsx",
@@ -47,7 +45,10 @@
   "files": [
    "app/(tabs)/plans.tsx",
    "features/plans/DietPlan.tsx",
+   "features/plans/PastDiet.tsx",
+   "features/plans/PlansCalendarSheet.tsx",
    "features/plans/DayTimeline.tsx",
+   "features/plans/QuickChip.tsx",
    "features/plans/QtySheet.tsx",
    "features/plans/FoodActionsSheet.tsx",
    "features/plans/mealTime.ts"
@@ -103,9 +104,19 @@
   "screen": "/food-library",
   "group": "Routes",
   "status": "not started",
-  "hand": 0,
+  "hand": 1,
   "files": [
    "app/food-library.tsx"
+  ]
+ },
+ {
+  "id": "route:/food-new",
+  "screen": "/food-new",
+  "group": "Routes",
+  "status": "not started",
+  "hand": 8,
+  "files": [
+   "app/food-new.tsx"
   ]
  },
  {
@@ -113,9 +124,10 @@
   "screen": "Food detail",
   "group": "Routes",
   "status": "not started",
-  "hand": 3,
+  "hand": 4,
   "files": [
-   "app/food.tsx"
+   "app/food.tsx",
+   "features/today/QuickLogClassic.tsx"
   ]
  },
  {
@@ -164,10 +176,20 @@
   "screen": "Attendance",
   "group": "Routes",
   "status": "not started",
-  "hand": 4,
+  "hand": 6,
   "files": [
    "app/gym/attendance.tsx",
    "features/gym/attendanceMonths.ts"
+  ]
+ },
+ {
+  "id": "route:/gym/booking-confirmed",
+  "screen": "/gym/booking-confirmed",
+  "group": "Routes",
+  "status": "not started",
+  "hand": 1,
+  "files": [
+   "app/gym/booking-confirmed.tsx"
   ]
  },
  {
@@ -194,13 +216,59 @@
   ]
  },
  {
+  "id": "route:/gym/facilities",
+  "screen": "/gym/facilities",
+  "group": "Routes",
+  "status": "not started",
+  "hand": 4,
+  "files": [
+   "app/gym/facilities.tsx",
+   "features/facilities/SlotChip.tsx"
+  ]
+ },
+ {
+  "id": "route:/gym/facility-rules",
+  "screen": "/gym/facility-rules",
+  "group": "Routes",
+  "status": "not started",
+  "hand": 0,
+  "files": [
+   "app/gym/facility-rules.tsx"
+  ]
+ },
+ {
+  "id": "route:/gym/facility-slots",
+  "screen": "/gym/facility-slots",
+  "group": "Routes",
+  "status": "not started",
+  "hand": 3,
+  "files": [
+   "app/gym/facility-slots.tsx",
+   "features/facilities/ReviewSheet.tsx"
+  ]
+ },
+ {
+  "id": "route:/gym/facility",
+  "screen": "/gym/facility",
+  "group": "Routes",
+  "status": "not started",
+  "hand": 7,
+  "files": [
+   "app/gym/facility.tsx",
+   "features/facilities/PhotoViewer.tsx",
+   "features/facilities/FacilityOffer.tsx",
+   "features/facilities/RequestSheet.tsx"
+  ]
+ },
+ {
   "id": "route:/gym/membership-detail",
   "screen": "/gym/membership-detail",
   "group": "Routes",
   "status": "not started",
   "hand": 2,
   "files": [
-   "app/gym/membership-detail.tsx"
+   "app/gym/membership-detail.tsx",
+   "features/facilities/IncludedFacilities.tsx"
   ]
  },
  {
@@ -211,6 +279,16 @@
   "hand": 4,
   "files": [
    "app/gym/membership.tsx"
+  ]
+ },
+ {
+  "id": "route:/gym/more-facilities",
+  "screen": "/gym/more-facilities",
+  "group": "Routes",
+  "status": "not started",
+  "hand": 0,
+  "files": [
+   "app/gym/more-facilities.tsx"
   ]
  },
  {
@@ -443,6 +521,16 @@
   ]
  },
  {
+  "id": "route:/profile/booking-history",
+  "screen": "/profile/booking-history",
+  "group": "Routes",
+  "status": "not started",
+  "hand": 0,
+  "files": [
+   "app/profile/booking-history.tsx"
+  ]
+ },
+ {
   "id": "route:/profile/delete",
   "screen": "Delete account",
   "group": "Routes",
@@ -497,7 +585,7 @@
   "screen": "Profile",
   "group": "Routes",
   "status": "not started",
-  "hand": 4,
+  "hand": 3,
   "files": [
    "app/profile/index.tsx",
    "features/shell/sheets.tsx"
@@ -707,7 +795,7 @@
   "screen": "Photos",
   "group": "Routes",
   "status": "not started",
-  "hand": 1,
+  "hand": 4,
   "files": [
    "app/progress/photos.tsx"
   ]
@@ -993,6 +1081,36 @@
   "hand": 0,
   "files": [
    "features/checkin/CheckInEngine.tsx"
+  ]
+ },
+ {
+  "id": "sheet:BookingsSheet",
+  "screen": "BookingsSheet",
+  "group": "Bottom sheets",
+  "status": "not started",
+  "hand": 1,
+  "files": [
+   "features/facilities/BookingsSheet.tsx"
+  ]
+ },
+ {
+  "id": "sheet:RequestSheet",
+  "screen": "RequestSheet",
+  "group": "Bottom sheets",
+  "status": "not started",
+  "hand": 0,
+  "files": [
+   "features/facilities/RequestSheet.tsx"
+  ]
+ },
+ {
+  "id": "sheet:ReviewSheet",
+  "screen": "ReviewSheet",
+  "group": "Bottom sheets",
+  "status": "not started",
+  "hand": 2,
+  "files": [
+   "features/facilities/ReviewSheet.tsx"
   ]
  },
  {
@@ -1560,7 +1678,7 @@
   "screen": "Check-in bar and mini workout",
   "group": "Overlays and popups",
   "status": "not started",
-  "hand": 3,
+  "hand": 1,
   "files": [
    "features/today/CheckInBar.tsx"
   ]
@@ -1706,6 +1824,16 @@
   ]
  },
  {
+  "id": "shared:features/today/CheckInBar.tsx",
+  "screen": "features/today/CheckInBar.tsx",
+  "group": "Shared components and features",
+  "status": "not started",
+  "hand": 2,
+  "files": [
+   "features/today/CheckInBar.tsx"
+  ]
+ },
+ {
   "id": "shared:components/GymHeader.tsx",
   "screen": "components/GymHeader.tsx",
   "group": "Shared components and features",
@@ -1746,6 +1874,36 @@
   ]
  },
  {
+  "id": "shared:features/facilities/BookingsSheet.tsx",
+  "screen": "features/facilities/BookingsSheet.tsx",
+  "group": "Shared components and features",
+  "status": "not started",
+  "hand": 1,
+  "files": [
+   "features/facilities/BookingsSheet.tsx"
+  ]
+ },
+ {
+  "id": "shared:components/bits.tsx",
+  "screen": "components/bits.tsx",
+  "group": "Shared components and features",
+  "status": "not started",
+  "hand": 1,
+  "files": [
+   "components/bits.tsx"
+  ]
+ },
+ {
+  "id": "shared:features/today/WeekCard.tsx",
+  "screen": "features/today/WeekCard.tsx",
+  "group": "Shared components and features",
+  "status": "not started",
+  "hand": 0,
+  "files": [
+   "features/today/WeekCard.tsx"
+  ]
+ },
+ {
   "id": "shared:features/shell/Switcher.tsx",
   "screen": "features/shell/Switcher.tsx",
   "group": "Shared components and features",
@@ -1773,16 +1931,6 @@
   "hand": 0,
   "files": [
    "features/today/PersonalCards.tsx"
-  ]
- },
- {
-  "id": "shared:components/bits.tsx",
-  "screen": "components/bits.tsx",
-  "group": "Shared components and features",
-  "status": "not started",
-  "hand": 1,
-  "files": [
-   "components/bits.tsx"
   ]
  },
  {
@@ -1890,19 +2038,9 @@
   "screen": "features/today/AteSomethingElse.tsx",
   "group": "Shared components and features",
   "status": "not started",
-  "hand": 3,
-  "files": [
-   "features/today/AteSomethingElse.tsx"
-  ]
- },
- {
-  "id": "shared:features/today/QuickLogClassic.tsx",
-  "screen": "features/today/QuickLogClassic.tsx",
-  "group": "Shared components and features",
-  "status": "not started",
   "hand": 1,
   "files": [
-   "features/today/QuickLogClassic.tsx"
+   "features/today/AteSomethingElse.tsx"
   ]
  },
  {
@@ -1956,13 +2094,13 @@
   ]
  },
  {
-  "id": "shared:features/plans/PlansCalendarSheet.tsx",
-  "screen": "features/plans/PlansCalendarSheet.tsx",
+  "id": "shared:features/facilities/PoolDimensions.tsx",
+  "screen": "features/facilities/PoolDimensions.tsx",
   "group": "Shared components and features",
   "status": "not started",
-  "hand": 0,
+  "hand": 1,
   "files": [
-   "features/plans/PlansCalendarSheet.tsx"
+   "features/facilities/PoolDimensions.tsx"
   ]
  }
 ]

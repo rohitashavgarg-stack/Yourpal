@@ -18,6 +18,7 @@ const FILE: Record<FacilityId, string> = {
   pickleball: 'illo-pickleball-court.webp', basketball: 'illo-basketball-court.webp', football: 'illo-football-turf.webp', cricket: 'illo-cricket-nets.webp', snooker: 'illo-snooker-pool.webp',
   steam: 'illo-steam-room.webp', sauna: 'illo-sauna.webp', jacuzzi: 'illo-jacuzzi.webp', spa: 'illo-spa.webp', yoga: 'illo-yoga-studio.webp',
   kidspool: 'illo-kids-pool.webp', kidsplay: 'illo-kids-play-area.webp', cafe: 'illo-cafe.webp', restaurant: 'illo-restaurant.webp',
+  library: 'illo-library.webp', juicebar: 'illo-juice-bar.webp',
 };
 
 function Tile({ name, file, source, scale = 1 }: { name: string; file: string; source: React.ComponentProps<typeof Image>['source']; scale?: number }) {

@@ -3,7 +3,7 @@ import { useAccessMode } from '@/features/facilities/access';
 
 // The club's facilities. Sample list; the real one comes from the gym. What a member may do at each one
 // (daily and weekly bookings, how far ahead, free cancellation) is set by their Club plan, not here.
-export type FacilityId = 'pool' | 'tabletennis' | 'badminton' | 'tennis' | 'squash' | 'pickleball' | 'basketball' | 'football' | 'cricket' | 'snooker' | 'steam' | 'sauna' | 'jacuzzi' | 'spa' | 'yoga' | 'kidspool' | 'kidsplay' | 'cafe' | 'restaurant';
+export type FacilityId = 'pool' | 'tabletennis' | 'badminton' | 'tennis' | 'squash' | 'pickleball' | 'basketball' | 'football' | 'cricket' | 'snooker' | 'steam' | 'sauna' | 'jacuzzi' | 'spa' | 'yoga' | 'kidspool' | 'kidsplay' | 'cafe' | 'restaurant' | 'library' | 'juicebar';
 /** The rules a Club plan sets for one facility (the same ones the gym sets in the admin panel). */
 export type FacilityCaps = {
   slotMinutes: number;                       // slot length
@@ -37,6 +37,8 @@ export const FACILITIES: Facility[] = [
   { id: 'kidsplay', name: 'Kids Play Area', blurb: 'A safe space to play', icon: 'sport', units: 1, unit: 'area' },
   { id: 'cafe', name: 'Cafe', blurb: 'Smoothies, coffee and light meals', icon: 'cafe', units: 1, unit: 'cafe' },
   { id: 'restaurant', name: 'Restaurant', blurb: 'Sit-down meals', icon: 'cafe', units: 1, unit: 'restaurant' },
+  { id: 'library', name: 'Library', blurb: 'Quiet reading and study space', icon: 'yoga', units: 1, unit: 'library' },
+  { id: 'juicebar', name: 'Juice Bar', blurb: 'Fresh juices and smoothies', icon: 'cafe', units: 1, unit: 'bar' },
 ];
 
 export { OFFER_CAPS } from '@/features/facilities/offerCaps';

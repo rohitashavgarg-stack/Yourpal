@@ -21,5 +21,7 @@ export const OFFER_CAPS: Record<FacilityId, FacilityCaps> = {
   kidspool: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 7, dailyCap: 1, weeklyCap: 4, lastMinuteMinutes: 60, freeCancelMinutes: 120 },
   kidsplay: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 3, dailyCap: 1, weeklyCap: 4, lastMinuteMinutes: 30, freeCancelMinutes: 60 },
   cafe: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 30, freeCancelMinutes: 60 },
+  library: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 7, dailyCap: 1, weeklyCap: 5, lastMinuteMinutes: 30, freeCancelMinutes: 60 },
+  juicebar: { slotMinutes: 30, bookingType: 'Shared', advanceDays: 3, dailyCap: 1, weeklyCap: 4, lastMinuteMinutes: 15, freeCancelMinutes: 30 },
   restaurant: { slotMinutes: 60, bookingType: 'Shared', advanceDays: 3, dailyCap: 1, weeklyCap: 3, lastMinuteMinutes: 30, freeCancelMinutes: 60 },
 };
