@@ -34,14 +34,20 @@ const ILLUSTRATIONS: Record<FacilityId, ImageSourcePropType> = {
   kidsplay: require('../../../assets/facilities/illo-kids-play-area.webp'),
   cafe: require('../../../assets/facilities/illo-cafe.webp'),
   restaurant: require('../../../assets/facilities/illo-restaurant.webp'),
+  library: require('../../../assets/facilities/illo-library.webp'),
+  juicebar: require('../../../assets/facilities/illo-juice-bar.webp'),
 };
 
 /** Facilities whose photos above are stand-ins for the gym's own: a small thumbnail shows the illustration instead, so it is not a picture of something else. */
 export const hasStandInPhotos = (id: FacilityId) => id === 'steam' || id === 'yoga' || id === 'squash';
 
 /** How big an illustration is drawn, as a share of its box (a picture that sits small in its frame can be drawn larger than 100%). A picture of a whole court or room fills its frame to the edges, so it reads bigger than a picture of one object with space around it; those are drawn smaller. */
-const ILLUSTRATION_SCALE: Partial<Record<FacilityId, number>> = { tennis: 0.78, yoga: 0.78, squash: 0.78, steam: 0.92, sauna: 0.78, jacuzzi: 0.88, cricket: 1.3 };
+const ILLUSTRATION_SCALE: Partial<Record<FacilityId, number>> = { tennis: 0.78, yoga: 0.78, squash: 0.78, steam: 0.92, sauna: 0.78, jacuzzi: 0.88, cricket: 1.3, juicebar: 1.3 };
 export const illustrationScale = (id: FacilityId): number => ILLUSTRATION_SCALE[id] ?? 1;
+
+/** How far an illustration is moved down from its usual spot, in points: a picture drawn larger than its box would otherwise reach above the card's top edge. */
+const ILLUSTRATION_SHIFT: Partial<Record<FacilityId, number>> = { juicebar: 10 };
+export const illustrationShift = (id: FacilityId): number => ILLUSTRATION_SHIFT[id] ?? 0;
 
 export const illustrationFor = (id: FacilityId): ImageSourcePropType => ILLUSTRATIONS[id];
 
