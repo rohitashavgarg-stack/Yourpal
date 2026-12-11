@@ -74,6 +74,7 @@ const check = () => {
   step('no new hard-coded colours, radii or font sizes', () => {
     const r = run('npm run lint:changed -- main'); const m = r.out.match(/New hard-coded values: (\d+)/);
     metrics.newHardcoded = m ? Number(m[1]) : null;
+    if (!m && /No changed TypeScript files/.test(r.out)) return { ok: true, note: 'no changed files against main' };
     return { ok: !!m && Number(m[1]) === 0, note: m ? `${m[1]} new` : r.out.split('\n').slice(-3).join(' / ') };
   });
 };
