@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Dimensions, Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { illustrationFor, photoFor } from '@/features/facilities/photos';
+import { hasStandInPhotos, illustrationFor, illustrationScale, photoFor } from '@/features/facilities/photos';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { CalendarClock, ChevronRight, ChevronUp, Clock, Navigation, Users } from '@/lib/icons';
@@ -20,13 +20,13 @@ import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native
 import { duration } from '@/design-system/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SubPage } from '@/features/progress/parts';
-import { FACILITIES, accessFor, minutesLabel, type Facility, type FacilityCaps, type FacilityId } from '@/features/facilities/data';
+import { FACILITIES, OFFER_CAPS, accessFor, lockedFacilities, minutesLabel, type Facility, type FacilityCaps, type FacilityId } from '@/features/facilities/data';
 import { DiscoverCard } from '@/features/facilities/DiscoverCard';
 import { FacilityIcon } from '@/features/facilities/FacilityIcon';
 import { SlotChip } from '@/features/facilities/SlotChip';
 import { BookingsSheet } from '@/features/facilities/BookingsSheet';
 import { dayLabel, useBookings } from '@/features/facilities/bookings';
-import { bookedIn, clock, nextOpen, slotsFor, unitName, type Slot } from '@/features/facilities/slots';
+import { bookedIn, clock, nextOpen, slotsFor, unitName, unitTitle, type Slot } from '@/features/facilities/slots';
 import { useClubMemberships } from '@/features/gym/memberships';
 import { useAccessMode } from '@/features/facilities/access';
 
@@ -34,21 +34,28 @@ const open = (id: string, extra?: Record<string, string>) => router.push({ pathn
 const openSlots = (id: string, extra?: Record<string, string>) => router.push({ pathname: '/gym/facility-slots', params: { id, ...extra } });
 const bleed = { marginHorizontal: -16 } as const;
 
+// The colour that tints the top of each facility's card (warm for racket and ball games and food, green for field sports, blue for water, violet for rest).
+const TINT: Record<FacilityId, 'cAct' | 'cNutri' | 'cWater' | 'cSleep'> = {
+  pool: 'cWater', tabletennis: 'cAct', badminton: 'cNutri', tennis: 'cNutri', squash: 'cAct', pickleball: 'cWater', basketball: 'cAct', football: 'cNutri', cricket: 'cNutri', snooker: 'cNutri',
+  steam: 'cSleep', sauna: 'cAct', jacuzzi: 'cWater', spa: 'cSleep', yoga: 'cSleep', kidspool: 'cWater', kidsplay: 'cWater', cafe: 'cAct', restaurant: 'cAct',
+};
+
 // Section 1: one card per facility the plan includes (the ones it does not include are not listed). Each resource with its next open times, then View all.
-function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps; onViewAll: () => void }) {
+function FacilityCard({ f, caps, live, onViewAll }: { f: Facility; caps: FacilityCaps; /** the plan includes it: its slots and View all open. Another facility's card is only shown (its pages are not built yet) */ live: boolean; onViewAll: () => void }) {
   const { c } = useTheme();
   const all = slotsFor(f, caps, 0);
   const openCount = all.filter((s) => s.left > 0).length;
   const units = Array.from({ length: Math.min(f.units, 2) }, (_, i) => i + 1);
   const art = illustrationFor(f.id);
-  const tint = f.id === 'tabletennis' ? c.cAct : f.id === 'badminton' ? c.cNutri : c.cWater;
+  const tint = c[TINT[f.id]];
   return (
     <Card variant="tight" gap={14} style={{ width: 288, overflow: 'hidden' }}>
       {/* the top of the card: a soft tint with the 3D illustration reaching into the corner */}
       {/* a colour per facility: it fades out down the card (so no hard edge at the bottom) and, with the card colour laid from the left, out to the left too */}
       <LinearGradient pointerEvents="none" colors={[`${tint}66`, `${tint}44`, `${tint}26`, `${tint}10`, `${tint}00`]} locations={[0, 0.3, 0.55, 0.8, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 170 }} />
       <LinearGradient pointerEvents="none" start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} colors={[`${c.cardLift}F2`, `${c.cardLift}A6`, `${c.cardLift}40`, `${c.cardLift}00`]} locations={[0, 0.3, 0.6, 0.9]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 170 }} />
-      {art ? <Image accessible={false} source={art} resizeMode="contain" pointerEvents="none" style={{ position: 'absolute', top: 8, right: 0, width: 156, height: 104 }} /> : null}
+      {/* drawn in a 156 by 104 box in the corner; a picture of a whole court or room is drawn smaller inside it, so it does not outweigh the others */}
+      <Image accessible={false} source={art} resizeMode="contain" pointerEvents="none" style={{ position: 'absolute', top: 8 + (104 - 104 * illustrationScale(f.id)) / 2, right: (156 - 156 * illustrationScale(f.id)) / 2, width: 156 * illustrationScale(f.id), height: 104 * illustrationScale(f.id) }} />
       <View style={{ minHeight: 80, justifyContent: 'center', paddingRight: 120, gap: 2 }}>
         <Txt v="headline" accessibilityRole="header">{f.name}</Txt>
         <Txt v="caption" muted>{openCount > 0 ? 'slots available today' : 'No slots left today'}</Txt>
@@ -57,12 +64,12 @@ function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps;
         const next = nextOpen(all, u);
         // where nothing is left today: tomorrow's first open times, each with a Tomorrow tag under the time
         const later = next.length === 0 ? nextOpen(slotsFor(f, caps, 1), u, 3) : [];
-        const photo = photoFor(f.id, u);
+        const photo = hasStandInPhotos(f.id) ? undefined : photoFor(f.id, u);
         return (
           <View key={u} style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 52, height: 52, borderRadius: radii.md, overflow: 'hidden', backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                {photo ? <Image accessible={false} source={photo} resizeMode="cover" style={{ width: 52, height: 52 }} /> : <FacilityIcon f={f} size={22} color={c.muted} />}
+                {photo ? <Image accessible={false} source={photo} resizeMode="cover" style={{ width: 52, height: 52 }} /> : <Image accessible={false} source={art} resizeMode="contain" style={{ width: 44, height: 44 }} />}
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{unitName(f, u)}</Txt>
@@ -71,11 +78,11 @@ function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps;
             </View>
             {next.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {next.map((s) => <View key={s.start} style={{ flex: 1 }}><SlotChip slot={s} sub="Today" onPress={() => openSlots(f.id, { unit: String(u), start: String(s.start) })} /></View>)}
+                {next.map((s) => <View key={s.start} style={{ flex: 1 }}><SlotChip slot={s} sub="Today" onPress={() => live && openSlots(f.id, { unit: String(u), start: String(s.start) })} /></View>)}
               </View>
             ) : later.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {later.map((s) => <View key={s.start} style={{ flex: 1 }}><SlotChip slot={s} sub="Tomorrow" onPress={() => openSlots(f.id, { unit: String(u), start: String(s.start), day: '1' })} /></View>)}
+                {later.map((s) => <View key={s.start} style={{ flex: 1 }}><SlotChip slot={s} sub="Tomorrow" onPress={() => live && openSlots(f.id, { unit: String(u), start: String(s.start), day: '1' })} /></View>)}
               </View>
             ) : <Txt v="caption" muted>Full today</Txt>}
           </View>
@@ -88,11 +95,6 @@ function FacilityCard({ f, caps, onViewAll }: { f: Facility; caps: FacilityCaps;
       </Pressy>
     </Card>
   );
-}
-
-// A left-aligned section title.
-function SectionTitle({ label }: { label: string }) {
-  return <Txt v="headline" accessibilityRole="header" style={{ paddingTop: 12 }}>{label}</Txt>;
 }
 
 type Res = { f: Facility; caps: FacilityCaps; unit: number };
@@ -109,6 +111,11 @@ function GlassPill(props: React.ComponentProps<typeof Pill>) {
 }
 
 // A centred section title with a line either side, with room above it.
+// A left-aligned section title.
+function SectionTitle({ label }: { label: string }) {
+  return <Txt v="headline" accessibilityRole="header" style={{ paddingTop: 12 }}>{label}</Txt>;
+}
+
 function DividerTitle({ label }: { label: string }) {
   const { c } = useTheme();
   return (
@@ -247,7 +254,7 @@ function BookingsBar() {
       </View>
       <View style={{ flex: 1, gap: 2, zIndex: 2 }}>
         {gymBooks ? <Txt v="caption" muted>Booked by staff</Txt> : null}
-        <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{`${f?.name} · ${unitName(f!, b.unit)}`}</Txt>
+        <Txt numberOfLines={1} style={{ fontFamily: font.semibold }}>{unitTitle(f!, b.unit)}</Txt>
         <Txt v="caption" numberOfLines={1} style={{ color: c.accentText, fontFamily: font.medium }}>{`${dayLabel(b.dayOffset)} · ${clock(b.start)}`}</Txt>
       </View>
             <View style={{ zIndex: 2 }}><ChevronUp size={20} color={c.muted} /></View>
@@ -263,17 +270,20 @@ export default function Facilities() {
   const insets = useSafeAreaInsets();
   const [facility, setFacility] = useState<FacilityId | 'all'>('all');
   const included = FACILITIES.filter((f) => accessFor(f.id, plans).included);
+  const locked = lockedFacilities(plans);
   const resources: Res[] = included.flatMap((f) => {
     const caps = accessFor(f.id, plans).caps!;
     return Array.from({ length: f.units }, (_, i) => ({ f, caps, unit: i + 1 }));
   }).filter((r) => (facility === 'all' || r.f.id === facility));
-  const locked = FACILITIES.filter((f) => !accessFor(f.id, plans).included);
   return (
     <SubPage title="My Facilities" fallback="/gym" blurReach={24} blurStrength={1.8} right={<RoundBtn label="My bookings and history" onPress={() => router.push('/profile/booking-history')} glass><CalendarClock size={20} color={c.ink} /></RoundBtn>} floatingFooter={bookings.length > 0} footer={bookings.length > 0 ? <BookingsBar /> : undefined}>
       {included.length > 0 ? (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={bleed} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-            {included.map((f) => <FacilityCard key={f.id} f={f} caps={accessFor(f.id, plans).caps!} onViewAll={() => open(f.id)} />)}
+            {FACILITIES.map((f) => {
+              const a = accessFor(f.id, plans);
+              return <FacilityCard key={f.id} f={f} caps={a.caps ?? OFFER_CAPS[f.id]} live={a.included} onViewAll={() => { if (a.included) open(f.id); }} />;
+            })}
           </ScrollView>
         </>
       ) : null}

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { FacilityCaps, FacilityId } from '@/features/facilities/data';
 import { clock, minutesNow } from '@/features/facilities/slots';
+import { OFFER_CAPS } from '@/features/facilities/offerCaps';
 
 // The member's upcoming bookings and how many sessions they have used. Sample data for now; the real ones come from the gym.
 export type Booking = { id: string; facility: FacilityId; unit: number; dayOffset: number; start: number; end: number };
@@ -19,7 +20,7 @@ let past: PastBooking[] = [
   { id: 'p4', facility: 'pool', unit: 2, dayOffset: -6, start: 6 * 60, end: 7 * 60, status: 'missed' },
 ];
 // Sessions used so far per facility: past visits plus the upcoming bookings above (a booking takes its session when it is made).
-let used: Record<FacilityId, number> = { pool: 6, tabletennis: 3, badminton: 1, cafe: 0, steam: 0, yoga: 0, squash: 0 };
+let used: Record<FacilityId, number> = { ...(Object.fromEntries(Object.keys(OFFER_CAPS).map((id) => [id, 0])) as Record<FacilityId, number>), pool: 6, tabletennis: 3, badminton: 1 };
 const subs = new Set<() => void>();
 const sub = (fn: () => void) => { subs.add(fn); return () => { subs.delete(fn); }; };
 const snap = () => list;

@@ -12,6 +12,8 @@ export type Slot = {
 const OPEN = 6 * 60;   // sample opening hours: 6 am to 9 pm
 const CLOSE = 21 * 60;
 export const SHARED_CAPACITY = 20;
+// What makes each facility's sample slots differ. The first seven keep the numbers they had; new facilities go on the end.
+const SEED: string[] = ['pool', 'tabletennis', 'badminton', 'cafe', 'steam', 'yoga', 'squash', 'tennis', 'pickleball', 'basketball', 'football', 'cricket', 'snooker', 'sauna', 'jacuzzi', 'spa', 'kidspool', 'kidsplay', 'restaurant'];
 
 const hash = (n: number) => { let x = (n ^ 0x9e3779b9) >>> 0; x = Math.imul(x ^ (x >>> 16), 0x45d3d36b) >>> 0; x = Math.imul(x ^ (x >>> 13), 0x45d3d36b) >>> 0; return (x ^ (x >>> 16)) >>> 0; };
 
@@ -33,7 +35,7 @@ export function daySlots(f: Facility, caps: FacilityCaps, dayOffset: number, now
   const out: DaySlot[] = [];
   const shared = caps.bookingType === 'Shared';
   const day = Math.floor(now.getTime() / 86400000) + dayOffset;
-  const fi = ['pool', 'tabletennis', 'badminton', 'cafe', 'steam', 'yoga', 'squash'].indexOf(f.id);
+  const fi = SEED.indexOf(f.id);
   for (let unit = 1; unit <= f.units; unit++) {
     for (let s = OPEN; s + caps.slotMinutes <= CLOSE; s += caps.slotMinutes) {
       const h = hash(day * 1009 + fi * 97 + unit * 13 + s);
@@ -54,6 +56,12 @@ export function slotsFor(f: Facility, caps: FacilityCaps, dayOffset: number, now
 }
 
 export const unitName = (f: Facility, unit: number) => `${f.unit.charAt(0).toUpperCase()}${f.unit.slice(1)} ${unit}`;
+
+/** Where a booking is, as one line: "Table Tennis · Table 2". A name that already ends in the unit word ("Badminton Court") reads "Badminton Court 2", and a facility with one unit is just its name. */
+export function unitTitle(f: Facility, unit: number) {
+  if (f.name.toLowerCase().endsWith(f.unit)) return f.units === 1 ? f.name : `${f.name} ${unit}`;
+  return `${f.name} · ${unitName(f, unit)}`;
+}
 
 /** The next few open slots of one unit today, for the chips on the Facilities screen. */
 export const nextOpen = (all: Slot[], unit: number, n = 3) => all.filter((s) => s.unit === unit && s.left > 0).slice(0, n);

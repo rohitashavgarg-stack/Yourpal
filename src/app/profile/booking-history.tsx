@@ -15,7 +15,7 @@ import { FacilityTile } from '@/features/facilities/FacilityTile';
 import { BookingsSheet } from '@/features/facilities/BookingsSheet';
 import { dayLabel, useBookings, usePastBookings, type Booking, type PastBooking } from '@/features/facilities/bookings';
 import { CLUB } from '@/features/facilities/location';
-import { clock, unitName } from '@/features/facilities/slots';
+import { clock, unitName, unitTitle } from '@/features/facilities/slots';
 
 type Item = Booking & { status: 'upcoming' | PastBooking['status'] };
 
@@ -43,7 +43,7 @@ function BookingCard({ b }: { b: Item }) {
         <FacilityTile f={f} unit={b.unit} size={64} />
         <View style={{ flex: 1, gap: 3 }}>
           <Txt v="caption" muted numberOfLines={1} style={cancelled ? { textDecorationLine: 'line-through' } : undefined}>{`${when} · ${minutesLabel(b.end - b.start)}`}</Txt>
-          <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.lg }}>{`${f.name} · ${unitName(f, b.unit)}`}</Txt>
+          <Txt numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: fontSizes.lg }}>{unitTitle(f, b.unit)}</Txt>
           <Txt v="caption" muted numberOfLines={1}>{CLUB.name}</Txt>
         </View>
       </View>
